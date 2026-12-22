@@ -9,32 +9,36 @@
     :root { --red:#8e1616; --red-dark:#5e0c0c; --gold:#f5b82e; --bg:#f6f3ee; --card:#fff; --text:#1c1917; --muted:#6b6560; --green:#16a34a; --border:#e5dfd7; }
     * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
     body { margin:0; background:#1c1917; display:flex; justify-content:center; min-height:100vh; }
-    .app-shell { width:100%; max-width:430px; background:var(--bg); min-height:100vh; display:flex; flex-direction:column; position:relative; }
+    .app-shell { width:100%; max-width:430px; background:var(--bg); min-height:100vh; display:flex; flex-direction:column; position:relative; box-shadow:0 20px 60px rgba(0,0,0,.45); }
     header { background:var(--red); color:#fff; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:20; }
     .brand { display:flex; align-items:center; gap:10px; }
-    .brand-badge { width:38px; height:38px; border-radius:50%; background:var(--gold); color:var(--red-dark); font-weight:900; display:grid; place-items:center; }
-    .brand h1 { margin:0; font-size:16px; } .brand small { font-size:11px; opacity:.9; }
+    .brand-badge { width:38px; height:38px; border-radius:50%; background:var(--gold); color:var(--red-dark); font-weight:900; display:grid; place-items:center; font-size:15px; }
+    .brand h1 { margin:0; font-size:16px; letter-spacing:.3px; }
+    .brand small { font-size:11px; opacity:.9; }
     .tabs { display:flex; background:var(--red-dark); }
     .tabs button { flex:1; border:0; background:transparent; color:#f5d0d0; padding:10px 4px; font-size:12px; font-weight:700; cursor:pointer; }
     .tabs button.active { color:var(--gold); border-bottom:3px solid var(--gold); }
     main { padding:14px; padding-bottom:96px; flex:1; }
-    .screen { display:none; } .screen.active { display:block; }
+    .screen { display:none; }
+    .screen.active { display:block; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; margin-bottom:12px; }
     .banner { background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; padding:10px 12px; border-radius:12px; font-size:12px; margin-bottom:12px; font-weight:600; }
     .menu-row { display:flex; gap:12px; align-items:center; }
-    .menu-thumb { width:70px; height:70px; border-radius:12px; background:#fde68a; display:grid; place-items:center; font-size:28px; flex-shrink:0; }
+    .menu-thumb { width:72px; height:72px; border-radius:12px; background:#fde68a; display:grid; place-items:center; font-size:28px; flex-shrink:0; overflow:hidden; }
     .qty-box { display:flex; align-items:center; gap:8px; margin-top:8px; }
     .qty-box button { width:30px; height:30px; border-radius:8px; border:1px solid var(--border); background:var(--gold); font-weight:800; cursor:pointer; }
-    .btn { width:100%; border:0; border-radius:12px; padding:12px; font-weight:800; font-size:14px; cursor:pointer; margin-top:8px; }
-    .btn-primary { background:var(--red); color:#fff; } .btn-green { background:var(--green); color:#fff; }
+    .btn { width:100%; border:0; border-radius:12px; padding:12px 14px; font-weight:800; font-size:14px; cursor:pointer; margin-top:8px; }
+    .btn-primary { background:var(--red); color:#fff; }
+    .btn-green { background:var(--green); color:#fff; }
     .btn-outline { background:#fff; color:var(--red); border:1.5px solid var(--red); }
-    label { display:block; font-size:12px; font-weight:700; margin:8px 0 4px; }
+    label { display:block; font-size:12px; font-weight:700; margin:8px 0 4px; color:var(--text); }
     input, select, textarea { width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); font-size:13px; }
     .summary-line { display:flex; justify-content:space-between; font-size:13px; margin:6px 0; }
     .total-line { font-weight:900; font-size:15px; border-top:1px dashed var(--border); padding-top:8px; }
-    #map { height:230px; border-radius:12px; border:1px solid var(--border); margin-bottom:10px; }
-    .pill { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:#92400e; }
-    .stars span { font-size:24px; cursor:pointer; color:#d1d5db; } .stars span.active { color:var(--gold); }
+    #map { height:240px; border-radius:12px; border:1px solid var(--border); margin-bottom:10px; }
+    .pill { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:var(--red-dark); }
+    .stars span { font-size:24px; cursor:pointer; color:#d1d5db; }
+    .stars span.active { color:var(--gold); }
     .sticky-bar { position:fixed; bottom:0; width:100%; max-width:430px; background:var(--red-dark); color:#fff; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; z-index:30; }
     .sticky-bar button { background:var(--green); color:#fff; border:0; padding:9px 14px; border-radius:10px; font-weight:800; cursor:pointer; }
   </style>
@@ -44,147 +48,410 @@
   <header>
     <div class="brand">
       <div class="brand-badge">CS</div>
-      <div><h1>CHASO MOMOS</h1><small>Padiyur, Kangayam Rd • 4–7 PM</small></div>
+      <div>
+        <h1>CHASO MOMOS</h1>
+        <small>Padiyur, Kangayam Rd • 4–7 PM</small>
+      </div>
     </div>
     <span class="pill" id="prepBadge">Prep: +60m</span>
   </header>
+
   <div class="tabs">
-    <button class="active" onclick="showScreen('menu',this)">Menu</button>
-    <button onclick="showScreen('checkout',this)">Checkout</button>
-    <button onclick="showScreen('track',this)">Track</button>
-    <button onclick="showScreen('history',this)">History</button>
-    <button onclick="showScreen('rider',this)">Rider</button>
+    <button class="active" onclick="showScreen('menu', this)">Menu</button>
+    <button onclick="showScreen('checkout', this)">Checkout</button>
+    <button onclick="showScreen('track', this)">Track</button>
+    <button onclick="showScreen('history', this)">History</button>
+    <button onclick="showScreen('rider', this)">Rider</button>
   </div>
+
   <main>
     <section id="menu" class="screen active">
-      <div class="banner">Freshly steamed: +60m prep. 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ plates Free.</div>
-      <div class="card menu-row"><div class="menu-thumb">🥟</div><div style="flex:1"><strong>Veg Momos (10 pcs)</strong><div style="color:var(--muted);font-size:12px">₹70 / plate</div><div class="qty-box"><button onclick="changeQty('veg',-1)">-</button><span id="qty-veg">0</span><button onclick="changeQty('veg',1)">+</button></div></div></div>
-      <div class="card menu-row"><div class="menu-thumb">🍗</div><div style="flex:1"><strong>Chicken Momos (5 pcs)</strong><div style="color:var(--muted);font-size:12px">₹70 / plate</div><div class="qty-box"><button onclick="changeQty('chk5',-1)">-</button><span id="qty-chk5">0</span><button onclick="changeQty('chk5',1)">+</button></div></div></div>
-      <div class="card menu-row"><div class="menu-thumb">🍖</div><div style="flex:1"><strong>Chicken Momos (10 pcs)</strong><div style="color:var(--muted);font-size:12px">₹140 / plate</div><div class="qty-box"><button onclick="changeQty('chk10',-1)">-</button><span id="qty-chk10">0</span><button onclick="changeQty('chk10',1)">+</button></div></div></div>
+      <div class="banner">Freshly steamed: ஆர்டர் போட்ட 1 மணி நேரம் கழித்து (60 mins) ரெடி ஆகும். 0–5 km Free; 5–10 km-ல் 1 பிளேட் = ₹25, 2+ பிளேட் = Free.</div>
+
+      <div class="card menu-row">
+        <div class="menu-thumb">🥟</div>
+        <div style="flex:1">
+          <strong>Veg Momos (10 pcs)</strong>
+          <div style="color:var(--muted);font-size:12px">₹70 / plate</div>
+          <div class="qty-box">
+            <button onclick="changeQty('veg', -1)">-</button>
+            <span id="qty-veg">0</span>
+            <button onclick="changeQty('veg', 1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card menu-row">
+        <div class="menu-thumb">🍗</div>
+        <div style="flex:1">
+          <strong>Chicken Momos (5 pcs)</strong>
+          <div style="color:var(--muted);font-size:12px">₹70 / plate</div>
+          <div class="qty-box">
+            <button onclick="changeQty('chk5', -1)">-</button>
+            <span id="qty-chk5">0</span>
+            <button onclick="changeQty('chk5', 1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card menu-row">
+        <div class="menu-thumb">🍖</div>
+        <div style="flex:1">
+          <strong>Chicken Momos (10 pcs)</strong>
+          <div style="color:var(--muted);font-size:12px">₹140 / plate</div>
+          <div class="qty-box">
+            <button onclick="changeQty('chk10', -1)">-</button>
+            <span id="qty-chk10">0</span>
+            <button onclick="changeQty('chk10', 1)">+</button>
+          </div>
+        </div>
+      </div>
+
       <button class="btn btn-primary" onclick="goCheckout()">Next: Checkout & Timing →</button>
     </section>
+
     <section id="checkout" class="screen">
       <div class="card">
-        <label>Customer Name</label><input id="custName" placeholder="உங்கள் பெயர்" />
-        <label>Address (Required)</label><input id="custAddr" placeholder="வீடு / தெரு / Landmark" />
-        <label>Current GPS Location</label>
-        <div style="display:flex;gap:8px"><input id="custLat" placeholder="Lat" style="width:36%" /><input id="custLng" placeholder="Lng" style="width:36%" /><button class="btn-outline" style="width:28%;border-radius:10px;font-weight:700" onclick="fetchGPS()">GPS</button></div>
+        <label>Customer Name</label>
+        <input id="custName" placeholder="உங்கள் பெயர்" />
+
+        <label>Customer Address (Required)</label>
+        <input id="custAddr" placeholder="வீடு / தெரு / Landmark" />
+
+        <label>Current GPS Location (km calc)</label>
+        <div style="display:flex;gap:8px">
+          <input id="custLat" placeholder="Lat" style="width:36%" />
+          <input id="custLng" placeholder="Lng" style="width:36%" />
+          <button class="btn-outline" style="width:28%;border-radius:10px;font-weight:700;cursor:pointer" onclick="fetchGPS()">GPS</button>
+        </div>
         <small id="distInfo" style="color:var(--muted)"></small>
-        <label>Order Type</label><select id="orderType" onchange="calcSummary()"><option value="Delivery">Home Delivery</option><option value="Pickup">Self Pickup</option></select>
-        <label>Ready Time (+60 min)</label><input id="readyTime" readonly />
-        <label>Payment Mode</label><select id="payMode"><option value="COD">Cash on Delivery (COD)</option><option value="UPI">UPI (GPay / PhonePe)</option></select>
-        <div id="upiBox" style="font-size:12px;color:var(--muted);margin-top:6px">UPI ID: <strong id="upiDisplay"></strong></div>
+
+        <label>Order Type</label>
+        <select id="orderType" onchange="calcSummary()">
+          <option value="Delivery">Home Delivery</option>
+          <option value="Pickup">Self Pickup (Chaso Momos)</option>
+        </select>
+
+        <label>Ready / Pickup Time (+60 min minimum)</label>
+        <input id="readyTime" readonly />
+
+        <label>Payment Mode</label>
+        <select id="payMode">
+          <option value="COD">Cash on Delivery (COD)</option>
+          <option value="UPI">UPI (GPay / PhonePe)</option>
+        </select>
+        <div id="upiBox" style="font-size:12px;color:var(--muted);margin-top:6px">
+          UPI ID: <strong id="upiDisplay"></strong>
+        </div>
       </div>
+
       <div class="card">
-        <div class="summary-line"><span>Plates</span><strong id="sumPlates">0</strong></div>
+        <div class="summary-line"><span>Plates Count</span><strong id="sumPlates">0</strong></div>
         <div class="summary-line"><span>Items Total</span><strong id="sumItems">₹0</strong></div>
         <div class="summary-line"><span>Delivery Charge</span><strong id="sumDelivery">₹0</strong></div>
         <div class="summary-line total-line"><span>Grand Total</span><strong id="sumTotal">₹0</strong></div>
         <button class="btn btn-green" onclick="placeOrder()">Confirm Order & Send to WhatsApp</button>
       </div>
     </section>
+
     <section id="track" class="screen">
       <div class="card">
-        <div style="display:flex;justify-content:space-between"><strong id="trackOrderId">No Active Order</strong><span class="pill" id="trackStatus">Idle</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong id="trackOrderId">No Active Order</strong>
+          <span class="pill" id="trackStatus">Idle</span>
+        </div>
         <div id="trackTimer" style="font-size:12px;color:var(--muted);margin:6px 0"></div>
-        <div id="map"></div><div id="cancelArea"></div>
+        <div id="map"></div>
+        <div id="cancelArea"></div>
       </div>
-      <div class="card"><strong>Order Bill / Receipt</strong><pre id="billText" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Place an order to view bill.</pre></div>
+
+      <div class="card" id="billCard">
+        <strong>Order Bill / Receipt</strong>
+        <pre id="billText" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Place an order to view bill.</pre>
+      </div>
+
       <div class="card">
         <strong>Rate Chaso Momos</strong>
-        <div class="stars" id="starBox"><span onclick="setRating(1)">★</span><span onclick="setRating(2)">★</span><span onclick="setRating(3)">★</span><span onclick="setRating(4)">★</span><span onclick="setRating(5)">★</span></div>
-        <textarea id="reviewComment" rows="2" placeholder="Taste எப்படி இருந்துச்சு?"></textarea>
+        <div class="stars" id="starBox">
+          <span onclick="setRating(1)">★</span>
+          <span onclick="setRating(2)">★</span>
+          <span onclick="setRating(3)">★</span>
+          <span onclick="setRating(4)">★</span>
+          <span onclick="setRating(5)">★</span>
+        </div>
+        <textarea id="reviewComment" rows="2" placeholder="Taste எப்படி இருந்துச்சு? Comment எழுதுங்க..."></textarea>
         <button class="btn btn-outline" onclick="saveReview()">Submit Rating</button>
       </div>
     </section>
-    <section id="history" class="screen"><div id="historyList"></div></section>
+
+    <section id="history" class="screen">
+      <div id="historyList"></div>
+    </section>
+
     <section id="rider" class="screen">
       <div class="card">
         <strong>Rider Controls (CHANDRAN)</strong>
+        <p style="font-size:12px;color:var(--muted)">டெலிவரி கிளம்பும்போது Live GPS ஆன் பண்ணுங்க; கொடுத்ததும் Complete கொடுங்க.</p>
         <button class="btn btn-primary" onclick="startRiderGPS()">Start Live Tracking (GPS)</button>
         <button class="btn btn-green" onclick="markDelivered()">Mark Delivery Complete</button>
         <button class="btn btn-outline" onclick="openGoogleMapsToCustomer()">Open Customer in Google Maps</button>
       </div>
     </section>
   </main>
-  <div class="sticky-bar"><span id="barSummary">0 plates • ₹0</span><button onclick="goCheckout()">Order Now</button></div>
+
+  <div class="sticky-bar">
+    <span id="barSummary">0 plates • ₹0</span>
+    <button onclick="goCheckout()">Order Now</button>
+  </div>
 </div>
+
 <script src="./config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
   const CFG = window.CHASO_CONFIG;
-  const qty = { veg:0, chk5:0, chk10:0 };
+  const qty = { veg: 0, chk5: 0, chk10: 0 };
   let currentOrder = JSON.parse(localStorage.getItem("chaso_active") || "null");
   let historyOrders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
-  let ratingVal = 0, map, stallMarker, custMarker, riderMarker, riderWatchId = null;
+  let ratingVal = 0;
+  let map, stallMarker, custMarker, riderMarker, riderWatchId = null;
+
   document.getElementById("upiDisplay").textContent = CFG.upiId;
   document.getElementById("prepBadge").textContent = `Prep: +${CFG.prepMinutes}m`;
-  function showScreen(id, btn){ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active")); document.getElementById(id).classList.add("active"); if(btn){ document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active")); btn.classList.add("active"); } if(id==="track") setTimeout(initMap,150); if(id==="history") renderHistory(); }
-  function changeQty(k,d){ qty[k]=Math.max(0,qty[k]+d); document.getElementById("qty-"+k).textContent=qty[k]; updateBar(); calcSummary(); }
-  function totalPlates(){ return qty.veg+qty.chk5+qty.chk10; }
-  function itemsTotal(){ return qty.veg*CFG.prices.veg + qty.chk5*CFG.prices.chk5 + qty.chk10*CFG.prices.chk10; }
-  function updateBar(){ document.getElementById("barSummary").textContent=`${totalPlates()} plates • ₹${itemsTotal()}`; }
-  function haversineKm(a,b){ const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180; const x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2; return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x)); }
-  function fetchGPS(){ if(!navigator.geolocation) return alert("GPS unsupported"); navigator.geolocation.getCurrentPosition(p=>{ document.getElementById("custLat").value=p.coords.latitude.toFixed(5); document.getElementById("custLng").value=p.coords.longitude.toFixed(5); calcSummary(); },()=>alert("Location permission கொடுங்க")); }
-  function calcDelivery(dist,plates,type){
-    if(type==="Pickup") return { fee:0, allowed:true, note:"Self Pickup (Free)" };
-    if(dist===null) return { fee:0, allowed:true, note:"GPS pending (confirm on WhatsApp)" };
-    if(dist<=CFG.delivery.freeRadiusKm) return { fee:0, allowed:true, note:`${dist.toFixed(1)} km — Free Delivery` };
-    if(dist<=CFG.delivery.maxRadiusKm){ const fee=plates>=CFG.delivery.freePlatesThreshold?0:CFG.delivery.singlePlateFeeKm5To10; return { fee, allowed:true, note:`${dist.toFixed(1)} km — ${fee===0?"2+ plates Free":"1 plate ₹"+fee+" extra"}` }; }
-    return { fee:0, allowed:false, note:`${dist.toFixed(1)} km — >${CFG.delivery.maxRadiusKm} km no delivery` };
+
+  function showScreen(id, btn) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    if (btn) {
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+    if (id === "track") setTimeout(initMap, 150);
+    if (id === "history") renderHistory();
   }
-  function calcSummary(){
-    const plates=totalPlates(), items=itemsTotal(), type=document.getElementById("orderType").value;
-    const lat=parseFloat(document.getElementById("custLat").value), lng=parseFloat(document.getElementById("custLng").value);
-    const dist=(!isNaN(lat)&&!isNaN(lng))?haversineKm(CFG.stallCoords,{lat,lng}):null;
-    const d=calcDelivery(dist,plates,type);
-    document.getElementById("distInfo").textContent=d.note;
-    document.getElementById("sumPlates").textContent=plates; document.getElementById("sumItems").textContent=`₹${items}`;
-    document.getElementById("sumDelivery").textContent=d.allowed?`₹${d.fee}`:"N/A";
-    document.getElementById("sumTotal").textContent=`₹${items+(d.allowed?d.fee:0)}`;
-    const ready=new Date(Date.now()+CFG.prepMinutes*60000);
-    document.getElementById("readyTime").value=ready.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
-    return { plates,items,d,readyTime:document.getElementById("readyTime").value };
+
+  function changeQty(key, delta) {
+    qty[key] = Math.max(0, qty[key] + delta);
+    document.getElementById("qty-" + key).textContent = qty[key];
+    updateBar();
+    calcSummary();
   }
-  function goCheckout(){ calcSummary(); showScreen("checkout",document.querySelectorAll(".tabs button")[1]); }
-  function placeOrder(){
-    const name=document.getElementById("custName").value.trim(), addr=document.getElementById("custAddr").value.trim();
-    if(!name||!addr) return alert("Name மற்றும் Address கட்டாயம் போடுங்க.");
-    const s=calcSummary(); if(s.plates===0) return alert("குறைந்தது 1 plate செலக்ட் பண்ணுங்க.");
-    if(!s.d.allowed) return alert(`>${CFG.delivery.maxRadiusKm} km delivery இல்லை. Call: ${CFG.supportPhone}`);
-    const lat=parseFloat(document.getElementById("custLat").value)||null, lng=parseFloat(document.getElementById("custLng").value)||null;
-    const payMode=document.getElementById("payMode").value, orderType=document.getElementById("orderType").value;
-    const order={ id:"CS-"+Math.floor(1000+Math.random()*9000), createdAt:Date.now(), readyTime:s.readyTime, name, addr, lat, lng, orderType, payMode, qty:{...qty}, plates:s.plates, itemsTotal:s.items, deliveryFee:s.d.fee, total:s.items+s.d.fee, distNote:s.d.note, status:"Confirmed", riderCoords:{...CFG.stallCoords} };
-    currentOrder=order; localStorage.setItem("chaso_active",JSON.stringify(order)); upsertHistory(order);
-    const msg=`New Order - ${CFG.brandName} (${order.id})\nName: ${order.name}\nAddress: ${order.addr}\nType: ${order.orderType}\nItems: Veg(${qty.veg}), Chk5(${qty.chk5}), Chk10(${qty.chk10})\nDistance: ${order.distNote}\nDelivery Fee: ₹${order.deliveryFee}\nTotal: ₹${order.total}\nPayment: ${order.payMode} (${CFG.upiId})\nReady By: ${order.readyTime}\nMap: ${lat&&lng?`https://maps.google.com/?q=${lat},${lng}`:"Not shared"}`;
-    window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`,"_blank");
-    renderTrack(); showScreen("track",document.querySelectorAll(".tabs button")[2]);
+
+  function totalPlates() { return qty.veg + qty.chk5 + qty.chk10; }
+  function itemsTotal() { return qty.veg * CFG.prices.veg + qty.chk5 * CFG.prices.chk5 + qty.chk10 * CFG.prices.chk10; }
+
+  function updateBar() {
+    document.getElementById("barSummary").textContent = `${totalPlates()} plates • ₹${itemsTotal()}`;
   }
-  function upsertHistory(o){ const i=historyOrders.findIndex(x=>x.id===o.id); if(i>=0) historyOrders[i]=o; else historyOrders.unshift(o); localStorage.setItem("chaso_history",JSON.stringify(historyOrders)); }
-  function renderTrack(){
-    if(!currentOrder) return; const o=currentOrder;
-    document.getElementById("trackOrderId").textContent=`Order #${o.id}`; document.getElementById("trackStatus").textContent=o.status;
-    document.getElementById("trackTimer").textContent=`Ready by ${o.readyTime} (${CFG.prepMinutes}m prep)`;
-    const mins=(Date.now()-o.createdAt)/60000, area=document.getElementById("cancelArea");
-    if(o.status==="Delivered"||o.status==="Cancelled") area.innerHTML="";
-    else if(mins<=CFG.cancelWindowMinutes) area.innerHTML=`<button class="btn btn-outline" onclick="cancelOrder()">Cancel Order (${Math.ceil(CFG.cancelWindowMinutes-mins)}m left)</button>`;
-    else area.innerHTML=`<div class="banner">${CFG.cancelWindowMinutes}m முடிஞ்சிருச்சு — Call: <a href="tel:${CFG.supportPhone}">${CFG.supportPhone}</a></div>`;
-    document.getElementById("billText").textContent=`${CFG.brandName} BILL (#${o.id})\nCustomer: ${o.name} (${o.orderType})\nVeg 10pcs: ${o.qty.veg} | Chk 5pcs: ${o.qty.chk5} | Chk 10pcs: ${o.qty.chk10}\nItems: ₹${o.itemsTotal} | Delivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}\nStatus: ${o.status}`;
+
+  function haversineKm(a, b) {
+    const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+    const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
   }
-  function cancelOrder(){ if(!currentOrder) return; currentOrder.status="Cancelled"; localStorage.setItem("chaso_active",JSON.stringify(currentOrder)); upsertHistory(currentOrder); renderTrack(); }
-  function initMap(){
-    if(!map){ map=L.map("map").setView([CFG.stallCoords.lat,CFG.stallCoords.lng],13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(map); stallMarker=L.marker([CFG.stallCoords.lat,CFG.stallCoords.lng]).addTo(map).bindPopup(CFG.brandName); }
+
+  function fetchGPS() {
+    if (!navigator.geolocation) return alert("GPS unsupported");
+    navigator.geolocation.getCurrentPosition(pos => {
+      document.getElementById("custLat").value = pos.coords.latitude.toFixed(5);
+      document.getElementById("custLng").value = pos.coords.longitude.toFixed(5);
+      calcSummary();
+    }, () => alert("Location permission கொடுங்க"));
+  }
+
+  function calcDelivery(distKm, plates, type) {
+    if (type === "Pickup") return { fee: 0, allowed: true, note: "Self Pickup (Free)" };
+    if (distKm === null) return { fee: 0, allowed: true, note: "GPS pending (confirm on WhatsApp)" };
+    if (distKm <= CFG.delivery.freeRadiusKm) return { fee: 0, allowed: true, note: `${distKm.toFixed(1)} km — Free Delivery` };
+    if (distKm <= CFG.delivery.maxRadiusKm) {
+      const fee = plates >= CFG.delivery.freePlatesThreshold ? 0 : CFG.delivery.singlePlateFeeKm5To10;
+      return { fee, allowed: true, note: `${distKm.toFixed(1)} km — ${fee === 0 ? "2+ plates Free" : "1 plate ₹" + fee + " extra"}` };
+    }
+    return { fee: 0, allowed: false, note: `${distKm.toFixed(1)} km — >${CFG.delivery.maxRadiusKm} km no delivery` };
+  }
+
+  function calcSummary() {
+    const plates = totalPlates();
+    const items = itemsTotal();
+    const type = document.getElementById("orderType").value;
+    const lat = parseFloat(document.getElementById("custLat").value);
+    const lng = parseFloat(document.getElementById("custLng").value);
+    const dist = (!isNaN(lat) && !isNaN(lng)) ? haversineKm(CFG.stallCoords, { lat, lng }) : null;
+    const d = calcDelivery(dist, plates, type);
+
+    document.getElementById("distInfo").textContent = d.note;
+    document.getElementById("sumPlates").textContent = plates;
+    document.getElementById("sumItems").textContent = `₹${items}`;
+    document.getElementById("sumDelivery").textContent = d.allowed ? `₹${d.fee}` : "N/A";
+    document.getElementById("sumTotal").textContent = `₹${items + (d.allowed ? d.fee : 0)}`;
+
+    const ready = new Date(Date.now() + CFG.prepMinutes * 60 * 1000);
+    document.getElementById("readyTime").value = ready.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true });
+    return { plates, items, dist, d, readyTime: document.getElementById("readyTime").value };
+  }
+
+  function goCheckout() {
+    calcSummary();
+    showScreen("checkout", document.querySelectorAll(".tabs button")[1]);
+  }
+
+  function placeOrder() {
+    const name = document.getElementById("custName").value.trim();
+    const addr = document.getElementById("custAddr").value.trim();
+    if (!name || !addr) return alert("Name மற்றும் Address கட்டாயம் போடுங்க.");
+    const s = calcSummary();
+    if (s.plates === 0) return alert("குறைந்தது 1 plate செலக்ட் பண்ணுங்க.");
+    if (!s.d.allowed) return alert(`>${CFG.delivery.maxRadiusKm} km delivery இல்லை. Call: ${CFG.supportPhone}`);
+
+    const lat = parseFloat(document.getElementById("custLat").value) || null;
+    const lng = parseFloat(document.getElementById("custLng").value) || null;
+    const payMode = document.getElementById("payMode").value;
+    const orderType = document.getElementById("orderType").value;
+
+    const order = {
+      id: "CS-" + Math.floor(1000 + Math.random() * 9000),
+      createdAt: Date.now(),
+      readyTime: s.readyTime,
+      name, addr, lat, lng, orderType, payMode,
+      qty: { ...qty },
+      plates: s.plates,
+      itemsTotal: s.items,
+      deliveryFee: s.d.fee,
+      total: s.items + s.d.fee,
+      distNote: s.d.note,
+      status: "Confirmed",
+      riderCoords: { ...CFG.stallCoords }
+    };
+
+    currentOrder = order;
+    localStorage.setItem("chaso_active", JSON.stringify(order));
+    upsertHistory(order);
+
+    const msg =
+`New Order - ${CFG.brandName} (${order.id})
+Name: ${order.name}
+Address: ${order.addr}
+Type: ${order.orderType}
+Items: Veg(${qty.veg}), Chk5(${qty.chk5}), Chk10(${qty.chk10})
+Distance: ${order.distNote}
+Delivery Fee: ₹${order.deliveryFee}
+Total: ₹${order.total}
+Payment: ${order.payMode} (${CFG.upiId})
+Ready By: ${order.readyTime}
+Map: ${lat && lng ? `https://maps.google.com/?q=${lat},${lng}` : "Not shared"}`;
+
+    window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank");
+    renderTrack();
+    showScreen("track", document.querySelectorAll(".tabs button")[2]);
+  }
+
+  function upsertHistory(o) {
+    const i = historyOrders.findIndex(x => x.id === o.id);
+    if (i >= 0) historyOrders[i] = o; else historyOrders.unshift(o);
+    localStorage.setItem("chaso_history", JSON.stringify(historyOrders));
+  }
+
+  function renderTrack() {
+    if (!currentOrder) return;
+    const o = currentOrder;
+    document.getElementById("trackOrderId").textContent = `Order #${o.id}`;
+    document.getElementById("trackStatus").textContent = o.status;
+    document.getElementById("trackTimer").textContent = `Ready by ${o.readyTime} (${CFG.prepMinutes}m prep)`;
+
+    const mins = (Date.now() - o.createdAt) / 60000;
+    const area = document.getElementById("cancelArea");
+    if (o.status === "Delivered" || o.status === "Cancelled") {
+      area.innerHTML = "";
+    } else if (mins <= CFG.cancelWindowMinutes) {
+      area.innerHTML = `<button class="btn btn-outline" onclick="cancelOrder()">Cancel Order (${Math.ceil(CFG.cancelWindowMinutes - mins)}m left)</button>`;
+    } else {
+      area.innerHTML = `<div class="banner">${CFG.cancelWindowMinutes}m முடிஞ்சிருச்சு — Call: <a href="tel:${CFG.supportPhone}">${CFG.supportPhone}</a></div>`;
+    }
+
+    document.getElementById("billText").textContent =
+`${CFG.brandName} BILL (#${o.id})
+Customer: ${o.name} (${o.orderType})
+Veg 10pcs: ${o.qty.veg} | Chk 5pcs: ${o.qty.chk5} | Chk 10pcs: ${o.qty.chk10}
+Items: ₹${o.itemsTotal} | Delivery: ₹${o.deliveryFee} (${o.distNote})
+Total: ₹${o.total} | Pay: ${o.payMode}
+Status: ${o.status}`;
+  }
+
+  function cancelOrder() {
+    if (!currentOrder) return;
+    currentOrder.status = "Cancelled";
+    localStorage.setItem("chaso_active", JSON.stringify(currentOrder));
+    upsertHistory(currentOrder);
+    renderTrack();
+  }
+
+  function initMap() {
+    if (!map) {
+      map = L.map("map").setView([CFG.stallCoords.lat, CFG.stallCoords.lng], 13);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
+      stallMarker = L.marker([CFG.stallCoords.lat, CFG.stallCoords.lng]).addTo(map).bindPopup(CFG.brandName);
+    }
     map.invalidateSize();
-    if(currentOrder?.lat&&currentOrder?.lng){ if(custMarker) map.removeLayer(custMarker); custMarker=L.marker([currentOrder.lat,currentOrder.lng]).addTo(map).bindPopup("Customer"); map.fitBounds([[CFG.stallCoords.lat,CFG.stallCoords.lng],[currentOrder.lat,currentOrder.lng]],{padding:[30,30]}); }
-    if(currentOrder?.riderCoords){ if(riderMarker) map.removeLayer(riderMarker); riderMarker=L.marker([currentOrder.riderCoords.lat,currentOrder.riderCoords.lng]).addTo(map).bindPopup("Rider"); }
+    if (currentOrder?.lat && currentOrder?.lng) {
+      if (custMarker) map.removeLayer(custMarker);
+      custMarker = L.marker([currentOrder.lat, currentOrder.lng]).addTo(map).bindPopup("Customer");
+      map.fitBounds([[CFG.stallCoords.lat, CFG.stallCoords.lng], [currentOrder.lat, currentOrder.lng]], { padding: [30, 30] });
+    }
+    if (currentOrder?.riderCoords) {
+      if (riderMarker) map.removeLayer(riderMarker);
+      riderMarker = L.marker([currentOrder.riderCoords.lat, currentOrder.riderCoords.lng]).addTo(map).bindPopup("Rider");
+    }
   }
-  function startRiderGPS(){ if(!currentOrder||!navigator.geolocation) return alert("Active order / GPS இல்லை"); currentOrder.status="Out for Delivery"; riderWatchId=navigator.geolocation.watchPosition(p=>{ currentOrder.riderCoords={lat:p.coords.latitude,lng:p.coords.longitude}; localStorage.setItem("chaso_active",JSON.stringify(currentOrder)); upsertHistory(currentOrder); initMap(); }); alert("Live GPS started"); }
-  function markDelivered(){ if(!currentOrder) return; if(riderWatchId!==null) navigator.geolocation.clearWatch(riderWatchId); currentOrder.status="Delivered"; localStorage.setItem("chaso_active",JSON.stringify(currentOrder)); upsertHistory(currentOrder); renderTrack(); alert("Delivered!"); }
-  function openGoogleMapsToCustomer(){ if(!currentOrder?.lat||!currentOrder?.lng) return alert("Customer GPS இல்லை"); window.open(`https://www.google.com/maps/dir/?api=1&destination=${currentOrder.lat},${currentOrder.lng}`,"_blank"); }
-  function setRating(n){ ratingVal=n; document.querySelectorAll("#starBox span").forEach((s,i)=>s.classList.toggle("active",i<n)); }
-  function saveReview(){ const c=document.getElementById("reviewComment").value.trim(); if(!ratingVal) return alert("Star select பண்ணுங்க"); const r=JSON.parse(localStorage.getItem("chaso_reviews")||"[]"); r.unshift({orderId:currentOrder?.id||"N/A",rating:ratingVal,comment:c,at:new Date().toLocaleString()}); localStorage.setItem("chaso_reviews",JSON.stringify(r)); alert("Thanks for rating!"); }
-  function renderHistory(){ const b=document.getElementById("historyList"); b.innerHTML=historyOrders.length?historyOrders.map(o=>`<div class="card"><div style="display:flex;justify-content:space-between"><strong>#${o.id}</strong><span class="pill">${o.status}</span></div><div style="font-size:12px;color:var(--muted);margin-top:4px">${o.name} • ${o.plates} plates • ₹${o.total} (${o.payMode})</div></div>`).join(""):`<div class="card">No orders yet.</div>`; }
-  calcSummary(); renderTrack();
+
+  function startRiderGPS() {
+    if (!currentOrder || !navigator.geolocation) return alert("Active order / GPS இல்லை");
+    currentOrder.status = "Out for Delivery";
+    riderWatchId = navigator.geolocation.watchPosition(p => {
+      currentOrder.riderCoords = { lat: p.coords.latitude, lng: p.coords.longitude };
+      localStorage.setItem("chaso_active", JSON.stringify(currentOrder));
+      upsertHistory(currentOrder);
+      initMap();
+    });
+    alert("Live GPS started");
+  }
+
+  function markDelivered() {
+    if (!currentOrder) return;
+    if (riderWatchId !== null) navigator.geolocation.clearWatch(riderWatchId);
+     currentOrder.status = "Delivered";
+    localStorage.setItem("chaso_active", JSON.stringify(currentOrder));
+    upsertHistory(currentOrder);
+    renderTrack();
+    alert("Delivered!");
+  }
+
+  function openGoogleMapsToCustomer() {
+    if (!currentOrder?.lat || !currentOrder?.lng) return alert("Customer GPS இல்லை");
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${currentOrder.lat},${currentOrder.lng}`, "_blank");
+  }
+
+  function setRating(n) {
+    ratingVal = n;
+    document.querySelectorAll("#starBox span").forEach((s, i) => s.classList.toggle("active", i < n));
+  }
+
+  function saveReview() {
+    const c = document.getElementById("reviewComment").value.trim();
+    if (!ratingVal) return alert("Star select பண்ணுங்க");
+    const r = JSON.parse(localStorage.getItem("chaso_reviews") || "[]");
+    r.unshift({ orderId: currentOrder?.id || "N/A", rating: ratingVal, comment: c, at: new Date().toLocaleString() });
+    localStorage.setItem("chaso_reviews", JSON.stringify(r));
+    alert("Thanks for rating!");
+  }
+
+  function renderHistory() {
+    const b = document.getElementById("historyList");
+    b.innerHTML = historyOrders.length
+      ? historyOrders.map(o => `<div class="card"><div style="display:flex;justify-content:space-between"><strong>#${o.id}</strong><span class="pill">${o.status}</span></div><div style="font-size:12px;color:var(--muted);margin-top:4px">${o.name} • ${o.plates} plates • ₹${o.total} (${o.payMode})</div></div>`).join("")
+      : `<div class="card">No orders yet.</div>`;
+  }
+
+  calcSummary();
+  renderTrack();
 </script>
 </body>
 </html>
