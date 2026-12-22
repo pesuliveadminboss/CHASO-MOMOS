@@ -13,8 +13,7 @@
     header { background:var(--red); color:#fff; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; position:sticky; top:0; z-index:20; }
     .brand { display:flex; align-items:center; gap:9px; min-width:0; }
     .brand-badge { width:36px; height:36px; border-radius:50%; background:var(--gold); color:var(--red-dark); font-weight:900; display:grid; place-items:center; flex-shrink:0; }
-    .brand h1 { margin:0; font-size:15px; white-space:nowrap; }
-    .brand small { font-size:11px; opacity:.9; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:165px; }
+    .brand h1 { margin:0; font-size:16px; white-space:nowrap; }
     .header-right { display:flex; align-items:center; gap:6px; }
     #langSelect { width:auto; padding:5px 6px; font-size:11px; border-radius:8px; border:0; background:#fff; color:#1c1917; font-weight:700; }
     .pill { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:var(--red-dark); white-space:nowrap; }
@@ -32,17 +31,18 @@
     .btn { width:100%; border:0; border-radius:12px; padding:12px; font-weight:800; font-size:14px; cursor:pointer; margin-top:8px; text-decoration:none; display:block; text-align:center; }
     .btn-primary { background:var(--red); color:#fff; } .btn-green { background:var(--green); color:#fff; }
     .btn-outline { background:#fff; color:var(--red); border:1.5px solid var(--red); }
-    .btn-sm { padding:7px 10px; font-size:12px; width:auto; margin:0; display:inline-block; }
+    .btn-sm { padding:6px 10px; font-size:12px; width:auto; margin:0; display:inline-block; }
     label { display:block; font-size:12px; font-weight:700; margin:8px 0 4px; color:var(--text); }
     input, select, textarea { width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); font-size:13px; background:#fff; }
     .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .summary-line { display:flex; justify-content:space-between; font-size:13px; margin:6px 0; }
     .total-line { font-weight:900; font-size:15px; border-top:1px dashed var(--border); padding-top:8px; }
-    #map { height:240px; border-radius:12px; border:1px solid var(--border); margin-bottom:10px; }
+    #map, #regMap { height:200px; border-radius:12px; border:1px solid var(--border); margin:8px 0; }
     .stars span { font-size:24px; cursor:pointer; color:#d1d5db; } .stars span.active { color:var(--gold); }
     .shop-pin { background:var(--red); color:var(--gold); border:2px solid #fff; border-radius:999px; padding:3px 8px; font-weight:900; font-size:11px; white-space:nowrap; }
     .addr-card { border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:8px; cursor:pointer; background:#faf7f2; }
     .addr-card.selected { border-color:var(--red); background:#fff7ed; }
+    .locked-box { background:#faf7f2; border:1px solid var(--border); border-radius:12px; padding:10px; font-size:13px; }
   </style>
 </head>
 <body>
@@ -50,10 +50,7 @@
   <header>
     <div class="brand">
       <div class="brand-badge">CS</div>
-      <div>
-        <h1>CHASO MOMOS</h1>
-        <small id="userHeaderSub">Padiyur, Kangayam Rd • 4–7 PM</small>
-      </div>
+      <h1>CHASO MOMOS</h1>
     </div>
     <div class="header-right">
       <select id="langSelect" onchange="changeLang(this.value)">
@@ -83,23 +80,60 @@
   </div>
 
   <main>
-    <!-- 1. STRICT LOGIN SCREEN (No tabs visible until logged in) -->
+    <!-- 1. LOGIN SCREEN -->
     <section id="login" class="screen active">
       <div class="card">
-        <strong data-i18n="loginTitle">Customer Login</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong data-i18n="loginTitle">Customer Login</strong>
+          <button class="btn btn-outline btn-sm" data-i18n="btnRegister" onclick="openRegister()">Register</button>
+        </div>
         <label data-i18n="lblNameOrPhone">Name or Phone Number</label>
-        <input id="loginId" placeholder="Enter Name or 10-digit Phone" />
-        <label data-i18n="lblPhoneNew">Phone Number (for new profile)</label>
-        <input id="loginPhone" type="tel" placeholder="10-digit WhatsApp number" />
-        <label data-i18n="lblPin">PIN / Password</label>
-        <input id="loginPin" type="password" placeholder="4+ digit PIN" />
-        <button class="btn btn-primary" data-i18n="btnLogin" onclick="loginOrRegister()">Login / Continue</button>
+        <input id="loginId" placeholder="Enter Name or Phone Number" />
+        <label data-i18n="lblPin">PIN</label>
+        <input id="loginPin" type="password" placeholder="Enter PIN" />
+        <button class="btn btn-primary" data-i18n="btnLoginContinue" onclick="loginUser()">Login / Continue</button>
         <button class="btn btn-outline" data-i18n="btnSaveWa" onclick="saveLinkToWhatsApp()">Save Link to WhatsApp</button>
         <a class="btn btn-outline" id="callSupportBtn" href="tel:6381528154" data-i18n="btnCallSeller">Call Seller (CHANDRAN)</a>
       </div>
     </section>
 
-    <!-- 2. MENU -->
+    <!-- 2. REGISTER SCREEN -->
+    <section id="register" class="screen">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong data-i18n="regTitle">New Customer Register</strong>
+          <button class="btn btn-outline btn-sm" data-i18n="btnBackLogin" onclick="openLogin()">Login</button>
+        </div>
+        <label data-i18n="lblFullName">Full Name</label>
+        <input id="regName" placeholder="Your Name" />
+        <label data-i18n="lblPhone">Phone Number</label>
+        <input id="regPhone" type="tel" placeholder="10-digit Phone Number" />
+
+        <button class="btn btn-outline" data-i18n="btnLiveGpsFill" onclick="fetchRegGPSAndAddress()">Use Live GPS & Auto-Fill Address</button>
+        <div id="regMap"></div>
+
+        <div class="grid-2">
+          <div><label data-i18n="lblHouseNo">House / Building No.</label><input id="regHouse" placeholder="Door / House No." /></div>
+          <div><label data-i18n="lblStreet">Street / Road</label><input id="regStreet" placeholder="Street / Road" /></div>
+        </div>
+        <label data-i18n="lblArea">Area / Landmark</label>
+        <input id="regArea" placeholder="Area / Landmark" />
+        <div class="grid-2">
+          <div><label data-i18n="lblDistrict">District</label><input id="regDistrict" placeholder="District" /></div>
+          <div><label data-i18n="lblPincode">Pincode</label><input id="regPincode" type="tel" placeholder="6-digit Pincode" /></div>
+        </div>
+        <input id="regLat" type="hidden" />
+        <input id="regLng" type="hidden" />
+
+        <div class="grid-2">
+          <div><label data-i18n="lblPin">PIN</label><input id="regPin" type="password" placeholder="4+ digit PIN" /></div>
+          <div><label data-i18n="lblConfirmPin">Confirm PIN</label><input id="regPin2" type="password" placeholder="Re-enter PIN" /></div>
+        </div>
+        <button class="btn btn-green" data-i18n="btnContinue" onclick="registerUser()">Continue</button>
+      </div>
+    </section>
+
+    <!-- 3. MENU -->
     <section id="menu" class="screen">
       <div class="banner" data-i18n="menuBanner">Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.</div>
       <div class="card menu-row">
@@ -126,10 +160,10 @@
           <div class="qty-box"><button onclick="changeQty('chk10',-1)">-</button><span id="qty-chk10">0</span><button onclick="changeQty('chk10',1)">+</button></div>
         </div>
       </div>
-      <button class="btn btn-primary" data-i18n="btnNextCheckout" onclick="goCheckout()">Next: Checkout & Timing →</button>
+      <button class="btn btn-primary" data-i18n="btnNextCheckout" onclick="goCheckout()">Next: Checkout →</button>
     </section>
 
-    <!-- 3. ADDRESSES (Meesho/Flipkart Style + Live GPS) -->
+    <!-- 4. ADDRESSES -->
     <section id="addresses" class="screen">
       <div class="card">
         <strong data-i18n="savedAddrTitle">Saved Delivery Addresses</strong>
@@ -137,56 +171,41 @@
       </div>
       <div class="card">
         <strong data-i18n="addAddrTitle">Add New Address</strong>
-        <label data-i18n="lblAddrType">Address Type</label>
-        <select id="addrType">
-          <option value="Home">Home</option>
-          <option value="Work">Work</option>
-          <option value="Other">Other</option>
-        </select>
+        <select id="addrType" style="margin-top:6px"><option value="Home">Home</option><option value="Work">Work</option><option value="Other">Other</option></select>
         <div class="grid-2">
-          <div><label data-i18n="lblHouseNo">House / Building No.</label><input id="addrHouse" placeholder="e.g. 24, Sri Murugan Illam" /></div>
-          <div><label data-i18n="lblStreet">Street / Road</label><input id="addrStreet" placeholder="e.g. Kangayam Road" /></div>
+          <div><label data-i18n="lblHouseNo">House / Building No.</label><input id="addrHouse" /></div>
+          <div><label data-i18n="lblStreet">Street / Road</label><input id="addrStreet" /></div>
         </div>
-        <label data-i18n="lblArea">Area / Landmark</label>
-        <input id="addrArea" placeholder="e.g. Padiyur, Near Bus Stop" />
+        <label data-i18n="lblArea">Area / Landmark</label><input id="addrArea" />
         <div class="grid-2">
-          <div><label data-i18n="lblDistrict">District</label><input id="addrDistrict" placeholder="e.g. Tiruppur" /></div>
-          <div><label data-i18n="lblPincode">Pincode</label><input id="addrPincode" type="tel" placeholder="e.g. 638701" /></div>
+          <div><label data-i18n="lblDistrict">District</label><input id="addrDistrict" /></div>
+          <div><label data-i18n="lblPincode">Pincode</label><input id="addrPincode" type="tel" /></div>
         </div>
-        <label data-i18n="lblLiveGps">Live GPS Coordinates</label>
-        <div class="grid-2">
-          <input id="addrLat" placeholder="Latitude" />
-          <input id="addrLng" placeholder="Longitude" />
-        </div>
-        <button class="btn btn-outline" data-i18n="btnUseGps" onclick="fetchAddressGPS()">Use Live GPS Location</button>
+        <input id="addrLat" type="hidden" /><input id="addrLng" type="hidden" />
+        <button class="btn btn-outline" data-i18n="btnLiveGpsFill" onclick="fetchAddrTabGPS()">Use Live GPS & Auto-Fill Address</button>
         <button class="btn btn-primary" data-i18n="btnSaveAddr" onclick="saveNewAddress()">Save Address</button>
       </div>
     </section>
 
-    <!-- 4. CHECKOUT -->
+    <!-- 5. CHECKOUT (Zomato/Swiggy Style — Auto-filled saved profile & address) -->
     <section id="checkout" class="screen">
       <div class="card">
         <button class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back / Edit Menu</button>
-        <label data-i18n="lblCustName">Customer Name</label><input id="custName" />
-        <label data-i18n="lblCustPhone">Customer Phone</label><input id="custPhone" />
+        <div class="locked-box" style="margin-top:10px">
+          <strong id="chkNamePhone">-</strong>
+          <div id="chkAddrText" style="color:var(--muted);font-size:12px;margin-top:4px">-</div>
+          <small id="distInfo" style="color:var(--red);display:block;margin-top:4px;font-weight:700"></small>
+        </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
           <label style="margin:0" data-i18n="lblSelectAddr">Delivery Address</label>
-          <button class="btn btn-outline btn-sm" data-i18n="btnManageAddr" onclick="showScreen('addresses',document.querySelectorAll('#appTabs button')[4])">+ Add / Edit</button>
+          <button class="btn btn-outline btn-sm" data-i18n="btnManageAddr" onclick="showScreen('addresses',document.querySelectorAll('#appTabs button')[4])">Change</button>
         </div>
         <select id="addrSelect" onchange="onSelectAddress()" style="margin-top:6px"></select>
-        <small id="distInfo" style="color:var(--muted);display:block;margin-top:4px"></small>
         <label data-i18n="lblOrderType">Order Type</label>
-        <select id="orderType" onchange="calcSummary()">
-          <option value="Delivery">Home Delivery</option>
-          <option value="Pickup">Self Pickup</option>
-        </select>
-        <label data-i18n="lblReadyTime">Ready Time (+60 min)</label>
-        <input id="readyTime" readonly />
+        <select id="orderType" onchange="calcSummary()"><option value="Delivery">Home Delivery</option><option value="Pickup">Self Pickup</option></select>
+        <label data-i18n="lblReadyTime">Ready Time (+60 min)</label><input id="readyTime" readonly />
         <label data-i18n="lblPayMode">Payment Mode</label>
-        <select id="payMode" onchange="toggleUpiBox()">
-          <option value="COD">Cash on Delivery (COD)</option>
-          <option value="UPI">UPI (GPay / PhonePe)</option>
-        </select>
+        <select id="payMode" onchange="toggleUpiBox()"><option value="COD">Cash on Delivery (COD)</option><option value="UPI">UPI (GPay / PhonePe)</option></select>
         <div id="upiBox" style="display:none;font-size:12px;color:var(--muted);margin-top:6px">UPI ID: <strong id="upiDisplay"></strong></div>
       </div>
       <div class="card">
@@ -198,7 +217,7 @@
       </div>
     </section>
 
-    <!-- 5. TRACK -->
+    <!-- 6. TRACK -->
     <section id="track" class="screen">
       <div class="card">
         <button class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back to Menu</button>
@@ -215,7 +234,7 @@
       </div>
     </section>
 
-    <!-- 6. HISTORY -->
+    <!-- 7. HISTORY -->
     <section id="history" class="screen">
       <div id="historyList"></div>
       <div class="card" id="historyDetail"><small style="color:var(--muted)">Tap any order above to view details.</small></div>
@@ -228,27 +247,26 @@
 <script>
   const CFG = window.CHASO_CONFIG;
   const I18N = {
-    en: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", lblNameOrPhone:"Name or Phone Number", lblPhoneNew:"Phone Number (for new profile)", lblPin:"PIN / Password", btnLogin:"Login / Continue", btnSaveWa:"Save Link to WhatsApp", btnCallSeller:"Call Seller (CHANDRAN)", menuBanner:"Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.", btnNextCheckout:"Next: Checkout & Timing →", savedAddrTitle:"Saved Delivery Addresses", addAddrTitle:"Add New Address", lblAddrType:"Address Type", lblHouseNo:"House / Building No.", lblStreet:"Street / Road", lblArea:"Area / Landmark", lblDistrict:"District", lblPincode:"Pincode", lblLiveGps:"Live GPS Coordinates", btnUseGps:"Use Live GPS Location", btnSaveAddr:"Save Address", btnBackMenu:"← Back / Edit Menu", lblCustName:"Customer Name", lblCustPhone:"Customer Phone", lblSelectAddr:"Delivery Address", btnManageAddr:"+ Add / Edit", lblOrderType:"Order Type", lblReadyTime:"Ready Time (+60 min)", lblPayMode:"Payment Mode", lblPlates:"Plates", lblItemsTotal:"Items Total", lblDeliveryFee:"Delivery Charge", lblGrandTotal:"Grand Total", btnConfirmOrder:"Confirm Order & Send to WhatsApp", billTitle:"Order Bill / Receipt", rateTitle:"Rate Chaso Momos", btnSubmitRating:"Submit Rating" },
-    ta: { tabMenu:"மெனு", tabCheckout:"செக்அவுட்", tabTrack:"டிராக்", tabHistory:"ஹிஸ்டரி", tabAddresses:"அட்ரஸ்", tabLogout:"வெளியேறு", loginTitle:"கஸ்டமர் லாகின்", lblNameOrPhone:"பெயர் அல்லது போன் நம்பர்", lblPhoneNew:"போன் நம்பர் (புதிய ப்ரோஃபைல்)", lblPin:"பின் / பாஸ்வேர்ட்", btnLogin:"லாகின் / உள்ளே செல்", btnSaveWa:"WhatsApp-ல் லிங்க் சேவ்", btnCallSeller:"விற்பனையாளரை அழைக்க", menuBanner:"சூடாக ஆவி பறக்கும் (+60 நிமிடம்). 0–5 km இலவசம்; 5–10 km: 1 பிளேட் ₹25, 2+ இலவசம்; 10–20 km: இரட்டைக் கட்டணம்.", btnNextCheckout:"அடுத்து: செக்அவுட் →", savedAddrTitle:"சேமித்த முகவரிகள்", addAddrTitle:"புதிய முகவரி சேர்க்க", lblAddrType:"முகவரி வகை", lblHouseNo:"வீடு / கட்டிட எண்", lblStreet:"தெரு / சாலை", lblArea:"பகுதி / அடையாளம்", lblDistrict:"மாவட்டம்", lblPincode:"பின்கோடு", lblLiveGps:"லைவ் GPS", btnUseGps:"லைவ் GPS எடு", btnSaveAddr:"முகவரியை சேமி", btnBackMenu:"← பின்செல் / மெனு", lblCustName:"பெயர்", lblCustPhone:"போன் நம்பர்", lblSelectAddr:"டெலிவரி முகவரி", btnManageAddr:"+ சேர் / திருத்து", lblOrderType:"ஆர்டர் வகை", lblReadyTime:"தயார் நேரம் (+60 நிமிடம்)", lblPayMode:"கட்டண முறை", lblPlates:"பிளேட்டுகள்", lblItemsTotal:"பொருட்கள் தொகை", lblDeliveryFee:"டெலிவரி கட்டணம்", lblGrandTotal:"மொத்தத் தொகை", btnConfirmOrder:"ஆர்டர் உறுதி & WhatsApp", billTitle:"ஆர்டர் பில்", rateTitle:"மதிப்பீடு அளிக்கவும்", btnSubmitRating:"மதிப்பீடு அனுப்பு" },
-    hi: { tabMenu:"मेनू", tabCheckout:"चेकआउट", tabTrack:"ट्रैक", tabHistory:"हिस्ट्री", tabAddresses:"पता", tabLogout:"लॉगआउट", loginTitle:"ग्राहक लॉगिन", lblNameOrPhone:"नाम या फ़ोन नंबर", lblPhoneNew:"फ़ोन नंबर (नए प्रोफ़ाइल के लिए)", lblPin:"पिन / पासवर्ड", btnLogin:"लॉगिन करें", btnSaveWa:"WhatsApp में लिंक सेव करें", btnCallSeller:"विक्रेता को कॉल करें", menuBanner:"ताज़ा भाप में (+60 मिनट)। 0–5 km फ़्री; 5–10 km: 1 प्लेट ₹25, 2+ फ़्री; 10–20 km: डबल चार्ज।", btnNextCheckout:"आगे: चेकआउट →", savedAddrTitle:"सेव किए गए पते", addAddrTitle:"नया पता जोड़ें", lblAddrType:"पते का प्रकार", lblHouseNo:"मकान / बिल्डिंग नं.", lblStreet:"गली / रोड", lblArea:"एरिया / लैंडमार्क", lblDistrict:"ज़िला", lblPincode:"पिनकोड", lblLiveGps:"लाइव GPS", btnUseGps:"लाइव GPS लें", btnSaveAddr:"पता सेव करें", btnBackMenu:"← वापस / मेनू", lblCustName:"नाम", lblCustPhone:"फ़ोन नंबर", lblSelectAddr:"डिलीवरी पता", btnManageAddr:"+ जोड़ें / बदलें", lblOrderType:"ऑर्डर प्रकार", lblReadyTime:"तैयार समय (+60 मिनट)", lblPayMode:"भुगतान मोड", lblPlates:"प्लेट्स", lblItemsTotal:"कुल आइटम", lblDeliveryFee:"डिलीवरी शुल्क", lblGrandTotal:"कुल राशि", btnConfirmOrder:"ऑर्डर कन्फर्म & WhatsApp", billTitle:"ऑर्डर बिल", rateTitle:"रेटिंग दें", btnSubmitRating:"रेटिंग भेजें" },
-    ml: { tabMenu:"മെനു", tabCheckout:"ചെക്ക്ഔട്ട്", tabTrack:"ട്രാക്ക്", tabHistory:"ഹിസ്റ്ററി", tabAddresses:"വിലാസം", tabLogout:"ലോഗൗട്ട്", loginTitle:"കസ്റ്റമർ ലോഗിൻ", lblNameOrPhone:"പേര് അല്ലെങ്കിൽ ഫോൺ", lblPhoneNew:"ഫോൺ നമ്പർ (പുതിയത്)", lblPin:"പിൻ / പാസ്‌വേഡ്", btnLogin:"ലോഗിൻ ചെയ്യുക", btnSaveWa:"WhatsApp-ൽ സേവ് ചെയ്യുക", btnCallSeller:"വിളിക്കുക", menuBanner:"ചൂടുള്ള മോമോസ് (+60 മിനിറ്റ്). 0–5 km ഫ്രീ.", btnNextCheckout:"ചെക്ക്ഔട്ട് →", savedAddrTitle:"സേവ് ചെയ്ത വിലാസങ്ങൾ", addAddrTitle:"പുതിയ വിലാസം", lblAddrType:"തരം", lblHouseNo:"വീട് നമ്പർ", lblStreet:"റോഡ്", lblArea:"ഏരിയ", lblDistrict:"ജില്ല", lblPincode:"പിൻകോഡ്", lblLiveGps:"ലൈവ് GPS", btnUseGps:"GPS എടുക്കുക", btnSaveAddr:"സേവ് ചെയ്യുക", btnBackMenu:"← മെനു", lblCustName:"പേര്", lblCustPhone:"ഫോൺ", lblSelectAddr:"വിലാസം", btnManageAddr:"+ ചേർക്കുക", lblOrderType:"തരം", lblReadyTime:"സമയം", lblPayMode:"പേയ്‌മെന്റ്", lblPlates:"പ്ലേറ്റുകൾ", lblItemsTotal:"തുക", lblDeliveryFee:"ഡെലിവറി", lblGrandTotal:"ആകെ", btnConfirmOrder:"WhatsApp ഓർഡർ", billTitle:"ബിൽ", rateTitle:"റേറ്റിംഗ്", btnSubmitRating:"സമർപ്പിക്കുക" },
-    te: { tabMenu:"మెనూ", tabCheckout:"చెక్అవుట్", tabTrack:"ట్రాక్", tabHistory:"హిస్టరీ", tabAddresses:"చిరునామా", tabLogout:"లాగౌట్", loginTitle:"కస్టమర్ లాగిన్", lblNameOrPhone:"పేరు లేదా ఫోన్", lblPhoneNew:"ఫోన్ నంబర్ (కొత్తది)", lblPin:"పిన్ / పాస్‌వర్డ్", btnLogin:"లాగిన్", btnSaveWa:"WhatsApp లో సేవ్", btnCallSeller:"కాల్ చేయండి", menuBanner:"వేడి వేడి మోమోస్ (+60 నిমি). 0–5 km ఉచితం.", btnNextCheckout:"చెక్అవుట్ →", savedAddrTitle:"సేవ్ చేసిన చిరునామాలు", addAddrTitle:"కొత్త చిరునామా", lblAddrType:"రకం", lblHouseNo:"ఇంటి నం.", lblStreet:"వీధి", lblArea:"ప్రాంతం", lblDistrict:"జిల్లా", lblPincode:"పిన్కోడ్", lblLiveGps:"లైవ్ GPS", btnUseGps:"GPS తీసుకోండి", btnSaveAddr:"సేవ్ చేయండి", btnBackMenu:"← మెనూ", lblCustName:"పేరు", lblCustPhone:"ఫోన్", lblSelectAddr:"చిరునామా", btnManageAddr:"+ జోడించు", lblOrderType:"రకం", lblReadyTime:"సమయం", lblPayMode:"పేమెంట్", lblPlates:"ప్లేట్లు", lblItemsTotal:"మొత్తం", lblDeliveryFee:"డెలివరీ", lblGrandTotal:"గ్రాండ్ టోటల్", btnConfirmOrder:"WhatsApp ఆర్డర్", billTitle:"బిల్లు", rateTitle:"రేటింగ్", btnSubmitRating:"సమర్పించండి" },
-    kn: { tabMenu:"ಮೆನು", tabCheckout:"ಚೆಕ್ಔಟ್", tabTrack:"ಟ್ರ್ಯಾಕ್", tabHistory:"ಹಿಸ್ಟರಿ", tabAddresses:"ವಿಳಾಸ", tabLogout:"ಲಾಗ್ಔಟ್", loginTitle:"ಗ್ರಾಹಕರ ಲಾಗಿನ್", lblNameOrPhone:"ಹೆಸರು ಅಥವಾ ಫೋನ್", lblPhoneNew:"ಫೋನ್ ಸಂಖ್ಯೆ (ಹೊಸ)", lblPin:"ಪಿನ್ / ಪಾಸ್‌ವರ್ಡ್", btnLogin:"ಲಾಗಿನ್", btnSaveWa:"WhatsApp ನಲ್ಲಿ ಸೇವ್", btnCallSeller:"ಕರೆ ಮಾಡಿ", menuBanner:"ಬಿಸಿ ಮೋಮೋಸ್ (+60 ನಿಮಿಷ). 0–5 km ಉಚಿತ.", btnNextCheckout:"ಚೆಕ್ಔಟ್ →", savedAddrTitle:"ಉಳಿಸಿದ ವಿಳಾಸಗಳು", addAddrTitle:"ಹೊಸ ವಿಳಾಸ", lblAddrType:"ವಿಧ", lblHouseNo:"ಮನೆ ಸಂಖ್ಯೆ", lblStreet:"ರಸ್ತೆ", lblArea:"ಪ್ರದೇಶ", lblDistrict:"ಜಿಲ್ಲೆ", lblPincode:"ಪಿನ್‌ಕೋಡ್", lblLiveGps:"ಲೈವ್ GPS", btnUseGps:"GPS ಪಡೆಯಿರಿ", btnSaveAddr:"ಉಳಿಸಿ", btnBackMenu:"← ಮೆನು", lblCustName:"ಹೆಸರು", lblCustPhone:"ಫೋನ್", lblSelectAddr:"ವಿಳಾಸ", btnManageAddr:"+ ಸೇರಿಸಿ", lblOrderType:"ವಿಧ", lblReadyTime:"ಸಮಯ", lblPayMode:"ಪಾವತಿ", lblPlates:"ಪ್ಲೇಟ್‌ಗಳು", lblItemsTotal:"ಮೊತ್ತ", lblDeliveryFee:"ಡೆಲಿವರಿ", lblGrandTotal:"ಒಟ್ಟು", btnConfirmOrder:"WhatsApp ಆರ್ಡರ್", billTitle:"ಬಿಲ್", rateTitle:"ರೇಟಿಂಗ್", btnSubmitRating:"ಸಲ್ಲಿಸಿ" },
-    as: { tabMenu:"মেনু", tabCheckout:"চেকআউট", tabTrack:"ট্ৰেক", tabHistory:"ইতিহাস", tabAddresses:"ঠিকনা", tabLogout:"লগআউট", loginTitle:"গ্ৰাহক লগইন", btnLogin:"লগইন কৰক", btnSaveWa:"WhatsApp ত ছেভ কৰক", btnCallSeller:"কল কৰক" },
-    bn: { tabMenu:"মেনু", tabCheckout:"চেকআউট", tabTrack:"ট্র্যাক", tabHistory:"ইতিহাস", tabAddresses:"ঠিকানা", tabLogout:"লগআউট", loginTitle:"কাস্টমার লগইন", btnLogin:"লগইন করুন", btnSaveWa:"WhatsApp-এ সেভ করুন", btnCallSeller:"কল করুন" },
-    or: { tabMenu:"ମେନୁ", tabCheckout:"ଚେକଆଉଟ", tabTrack:"ଟ୍ରାକ", tabHistory:"ଇତିହାସ", tabAddresses:"ଠିକଣା", tabLogout:"ଲଗଆଉଟ", loginTitle:"ଗ୍ରାହକ ଲଗଇନ", btnLogin:"ଲଗଇନ କରନ୍ତୁ", btnSaveWa:"WhatsApp ରେ ସେଭ କରନ୍ତୁ", btnCallSeller:"କଲ କରନ୍ତୁ" },
-    mr: { tabMenu:"मेनू", tabCheckout:"चेकआउट", tabTrack:"ट्रॅक", tabHistory:"इतिहास", tabAddresses:"पत्ता", tabLogout:"लॉगआउट", loginTitle:"ग्राहक लॉगिन", btnLogin:"लॉगिन करा", btnSaveWa:"WhatsApp वर सेव्ह करा", btnCallSeller:"कॉल करा" },
-    pa: { tabMenu:"ਮੀਨੂ", tabCheckout:"ਚੈੱਕਆਊਟ", tabTrack:"ਟਰੈਕ", tabHistory:"ਇਤਿਹਾਸ", tabAddresses:"ਪਤਾ", tabLogout:"ਲਾਗਆਊਟ", loginTitle:"ਗਾਹਕ ਲਾਗਇਨ", btnLogin:"ਲਾਗਇਨ ਕਰੋ", btnSaveWa:"WhatsApp ਤੇ ਸੇਵ ਕਰੋ", btnCallSeller:"ਕਾਲ ਕਰੋ" },
-    gu: { tabMenu:"મેનુ", tabCheckout:"ચેકઆઉટ", tabTrack:"ટ્રેક", tabHistory:"ઇતિહાસ", tabAddresses:"સરનામું", tabLogout:"લોગઆઉટ", loginTitle:"ગ્રાહક લોગિન", btnLogin:"લોગિન કરો", btnSaveWa:"WhatsApp પર સેવ કરો", btnCallSeller:"કૉલ કરો" }
+    en: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnBackLogin:"Login", regTitle:"New Customer Register", lblNameOrPhone:"Name or Phone Number", lblFullName:"Full Name", lblPhone:"Phone Number", lblPin:"PIN", lblConfirmPin:"Confirm PIN", btnLoginContinue:"Login / Continue", btnContinue:"Continue", btnSaveWa:"Save Link to WhatsApp", btnCallSeller:"Call Seller (CHANDRAN)", btnLiveGpsFill:"Use Live GPS & Auto-Fill Address", lblHouseNo:"House / Building No.", lblStreet:"Street / Road", lblArea:"Area / Landmark", lblDistrict:"District", lblPincode:"Pincode", menuBanner:"Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.", btnNextCheckout:"Next: Checkout →", savedAddrTitle:"Saved Delivery Addresses", addAddrTitle:"Add New Address", btnSaveAddr:"Save Address", btnBackMenu:"← Back / Edit Menu", lblSelectAddr:"Delivery Address", btnManageAddr:"Change", lblOrderType:"Order Type", lblReadyTime:"Ready Time (+60 min)", lblPayMode:"Payment Mode", lblPlates:"Plates", lblItemsTotal:"Items Total", lblDeliveryFee:"Delivery Charge", lblGrandTotal:"Grand Total", btnConfirmOrder:"Confirm Order & Send to WhatsApp", billTitle:"Order Bill / Receipt", rateTitle:"Rate Chaso Momos", btnSubmitRating:"Submit Rating" },
+    ta: { tabMenu:"மெனு", tabCheckout:"செக்அவுட்", tabTrack:"டிராக்", tabHistory:"ஹிஸ்டரி", tabAddresses:"அட்ரஸ்", tabLogout:"வெளியேறு", loginTitle:"கஸ்டமர் லாகின்", btnRegister:"ரெஜிஸ்டர்", btnBackLogin:"லாகின்", regTitle:"புதிய கஸ்டமர் ரெஜிஸ்டர்", lblNameOrPhone:"பெயர் அல்லது போன் நம்பர்", lblFullName:"முழுப் பெயர்", lblPhone:"போன் நம்பர்", lblPin:"பின்", lblConfirmPin:"பின் உறுதி செய்", btnLoginContinue:"லாகின் / தொடரவும்", btnContinue:"தொடரவும்", btnSaveWa:"WhatsApp-ல் லிங்க் சேவ்", btnCallSeller:"விற்பனையாளரை அழைக்க", btnLiveGpsFill:"லைவ் GPS & ஆட்டோ அட்ரஸ்", lblHouseNo:"வீடு / கட்டிட எண்", lblStreet:"தெரு / சாலை", lblArea:"பகுதி / அடையாளம்", lblDistrict:"மாவட்டம்", lblPincode:"பின்கோடு", menuBanner:"சூடாக ஆவி பறக்கும் (+60 நிமிடம்). 0–5 km இலவசம்.", btnNextCheckout:"அடுத்து: செக்அவுட் →", savedAddrTitle:"சேமித்த முகவரிகள்", addAddrTitle:"புதிய முகவரி", btnSaveAddr:"சேமி", btnBackMenu:"← மெனு", lblSelectAddr:"டெலிவரி முகவரி", btnManageAddr:"மாற்று", lblOrderType:"ஆர்டர் வகை", lblReadyTime:"தயார் நேரம்", lblPayMode:"கட்டணம்", lblPlates:"பிளேட்டுகள்", lblItemsTotal:"பொருட்கள்", lblDeliveryFee:"டெலிவரி", lblGrandTotal:"மொத்தம்", btnConfirmOrder:"ஆர்டர் & WhatsApp", billTitle:"பில்", rateTitle:"மதிப்பீடு", btnSubmitRating:"அனுப்பு" },
+    hi: { tabMenu:"मेनू", tabCheckout:"चेकआउट", tabTrack:"ट्रैक", tabHistory:"हिस्ट्री", tabAddresses:"पता", tabLogout:"लॉगआउट", loginTitle:"ग्राहक लॉगिन", btnRegister:"रजिस्टर", btnBackLogin:"लॉगिन", regTitle:"नया रजिस्टर", lblNameOrPhone:"नाम या फ़ोन", lblFullName:"पूरा नाम", lblPhone:"फ़ोन नंबर", lblPin:"पिन", lblConfirmPin:"पिन कन्फर्म", btnLoginContinue:"लॉगिन / जारी रखें", btnContinue:"जारी रखें", btnSaveWa:"WhatsApp में सेव", btnCallSeller:"कॉल करें", btnLiveGpsFill:"लाइव GPS और पता भरें", lblHouseNo:"मकान नं.", lblStreet:"रोड", lblArea:"एरिया", lblDistrict:"ज़िला", lblPincode:"पिनकोड", btnNextCheckout:"चेकआउट →", savedAddrTitle:"सेव पते", addAddrTitle:"नया पता", btnSaveAddr:"सेव करें", btnBackMenu:"← मेनू", lblSelectAddr:"डिलीवरी पता", btnManageAddr:"बदलें", lblOrderType:"प्रकार", lblReadyTime:"समय", lblPayMode:"भुगतान", lblPlates:"प्लेट्स", lblItemsTotal:"आइटम", lblDeliveryFee:"डिलीवरी", lblGrandTotal:"कुल", btnConfirmOrder:"ऑर्डर & WhatsApp", billTitle:"बिल", rateTitle:"रेटिंग", btnSubmitRating:"भेजें" },
+    ml: { tabMenu:"മെനു", tabCheckout:"ചെക്ക്ഔട്ട്", tabTrack:"ട്രാക്ക്", tabHistory:"ഹിസ്റ്ററി", tabAddresses:"വിലാസം", tabLogout:"ലോഗൗട്ട്", loginTitle:"ലോഗിൻ", btnRegister:"രജിസ്റ്റർ", btnBackLogin:"ലോഗിൻ", regTitle:"രജിസ്റ്റർ", lblNameOrPhone:"പേര് / ഫോൺ", lblFullName:"പേര്", lblPhone:"ഫോൺ", lblPin:"പിൻ", lblConfirmPin:"കൺഫേം പിൻ", btnLoginContinue:"ലോഗിൻ", btnContinue:"തുടരുക", btnSaveWa:"WhatsApp സേവ്", btnCallSeller:"വിളിക്കുക", btnLiveGpsFill:"GPS & വിലാസം", btnNextCheckout:"ചെക്ക്ഔട്ട് →", btnConfirmOrder:"WhatsApp ഓർഡർ" },
+    te: { tabMenu:"మెనూ", tabCheckout:"చెక్అవుట్", tabTrack:"ట్రాక్", tabHistory:"హిస్టరీ", tabAddresses:"చిరునామా", tabLogout:"లాగౌట్", loginTitle:"లాగిన్", btnRegister:"రిజిస్టర్", btnBackLogin:"లాగిన్", regTitle:"రిజిస్టర్", lblNameOrPhone:"పేరు / ఫోన్", lblFullName:"పేరు", lblPhone:"ఫోన్", lblPin:"పిన్", lblConfirmPin:"కన్ఫర్మ్ పిన్", btnLoginContinue:"లాగిన్", btnContinue:"కొనసాగించు", btnSaveWa:"WhatsApp సేవ్", btnCallSeller:"కాల్", btnLiveGpsFill:"GPS & చిరునామా", btnNextCheckout:"చెక్అవుట్ →", btnConfirmOrder:"WhatsApp ఆర్డర్" },
+    kn: { tabMenu:"ಮೆನು", tabCheckout:"ಚೆಕ್ಔಟ್", tabTrack:"ಟ್ರ್ಯಾಕ್", tabHistory:"ಹಿಸ್ಟರಿ", tabAddresses:"ವಿಳಾಸ", tabLogout:"ಲಾಗ್ಔಟ್", loginTitle:"ಲಾಗಿನ್", btnRegister:"ರಿಜಿಸ್ಟರ್", btnBackLogin:"ಲಾಗಿನ್", regTitle:"ರಿಜಿಸ್ಟರ್", lblNameOrPhone:"ಹೆಸರು / ಫೋನ್", lblFullName:"ಹೆಸರು", lblPhone:"ಫೋನ್", lblPin:"ಪಿನ್", lblConfirmPin:"ಖಚಿತ ಪಿನ್", btnLoginContinue:"ಲಾಗಿನ್", btnContinue:"ಮುಂದುವರಿಸಿ", btnSaveWa:"WhatsApp ಸೇವ್", btnCallSeller:"ಕರೆ", btnLiveGpsFill:"GPS & ವಿಳಾಸ", btnNextCheckout:"ಚೆಕ್ಔಟ್ →", btnConfirmOrder:"WhatsApp ಆರ್ಡರ್" },
+    as: { tabMenu:"মেনু", tabCheckout:"চেকআউট", tabTrack:"ট্ৰেক", tabHistory:"ইতিহাস", tabAddresses:"ঠিকনা", tabLogout:"লগআউট", loginTitle:"লগইন", btnRegister:"ৰেজিষ্টাৰ", btnLoginContinue:"লগইন" },
+    bn: { tabMenu:"মেনু", tabCheckout:"চেকআউট", tabTrack:"ট্র্যাক", tabHistory:"ইতিহাস", tabAddresses:"ঠিকানা", tabLogout:"লগআউট", loginTitle:"লগইন", btnRegister:"রেজিস্টার", btnLoginContinue:"লগইন" },
+    or: { tabMenu:"ମେନୁ", tabCheckout:"ଚେକଆଉଟ", tabTrack:"ଟ୍ରାକ", tabHistory:"ଇତିହାସ", tabAddresses:"ଠିକଣା", tabLogout:"ଲଗଆଉଟ", loginTitle:"ଲଗଇନ", btnRegister:"ରେଜିଷ୍ଟର", btnLoginContinue:"ଲଗଇନ" },
+    mr: { tabMenu:"मेनू", tabCheckout:"चेकआउट", tabTrack:"ट्रॅक", tabHistory:"इतिहास", tabAddresses:"पत्ता", tabLogout:"लॉगआउट", loginTitle:"लॉगिन", btnRegister:"रजिस्टर", btnLoginContinue:"लॉगिन" },
+    pa: { tabMenu:"ਮੀਨੂ", tabCheckout:"ਚੈੱਕਆਊਟ", tabTrack:"ਟਰੈਕ", tabHistory:"ਇਤਿਹਾਸ", tabAddresses:"ਪਤਾ", tabLogout:"ਲਾਗਆਊਟ", loginTitle:"ਲਾਗਇਨ", btnRegister:"ਰਜਿਸਟਰ", btnLoginContinue:"ਲਾਗਇਨ" },
+    gu: { tabMenu:"મેનુ", tabCheckout:"ચેકઆઉટ", tabTrack:"ટ્રેક", tabHistory:"ઇતિહાસ", tabAddresses:"સરનામું", tabLogout:"લોગઆઉટ", loginTitle:"લૉગિન", btnRegister:"રજિસ્ટર", btnLoginContinue:"લૉગિન" }
   };
 
   const qty = { veg:0, chk5:0, chk10:0 };
-  let activePhone = localStorage.getItem("chaso_active_phone") || "";
+  let activePhone = "";
   let users = JSON.parse(localStorage.getItem("chaso_users") || "{}");
   let historyOrders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
   let currentOrder = JSON.parse(localStorage.getItem("chaso_active") || "null");
-  let selectedAddrIdx = 0;
-  let ratingVal = 0, map, stallMarker, custMarker;
+  let selectedAddrIdx = 0, ratingVal = 0, map, stallMarker, custMarker, regMap, regMarker;
 
   document.getElementById("upiDisplay").textContent = CFG.upiId;
   document.getElementById("callSupportBtn").href = `tel:${CFG.supportPhone}`;
@@ -258,8 +276,7 @@
     const dict = I18N[lang] || I18N.en;
     document.querySelectorAll("[data-i18n]").forEach(el => {
       const k = el.getAttribute("data-i18n");
-      if (dict[k]) el.textContent = dict[k];
-      else if (I18N.en[k]) el.textContent = I18N.en[k];
+      el.textContent = dict[k] || I18N.en[k] || el.textContent;
     });
   }
 
@@ -269,65 +286,138 @@
     return String(h);
   }
 
-  function getUserAddresses() {
-    if (!activePhone || !users[activePhone]) return [];
-    if (!Array.isArray(users[activePhone].addresses)) users[activePhone].addresses = [];
-    return users[activePhone].addresses;
+  function openLogin() {
+    document.getElementById("appTabs").style.display = "none";
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById("login").classList.add("active");
+  }
+
+  function openRegister() {
+    document.getElementById("appTabs").style.display = "none";
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.getElementById("register").classList.add("active");
+    setTimeout(initRegMap, 150);
+  }
+
+  function initRegMap() {
+    if (!regMap) {
+      regMap = L.map("regMap").setView([CFG.stallCoords.lat, CFG.stallCoords.lng], 13);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(regMap);
+      regMarker = L.marker([CFG.stallCoords.lat, CFG.stallCoords.lng]).addTo(regMap);
+    }
+    regMap.invalidateSize();
+  }
+
+  async function reverseGeocode(lat, lng) {
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`);
+      const data = await res.json();
+      const a = data.address || {};
+      return {
+        house: a.house_number || a.building || "",
+        street: a.road || a.pedestrian || "",
+        area: a.suburb || a.neighbourhood || a.village || a.town || "",
+        district: a.county || a.state_district || a.city || "",
+        pincode: a.postcode || ""
+      };
+    } catch { return null; }
+  }
+
+  function fetchRegGPSAndAddress() {
+    if (!navigator.geolocation) return alert("GPS not supported.");
+    navigator.geolocation.getCurrentPosition(async p => {
+      const lat = p.coords.latitude.toFixed(5), lng = p.coords.longitude.toFixed(5);
+      document.getElementById("regLat").value = lat;
+      document.getElementById("regLng").value = lng;
+      initRegMap();
+      regMap.setView([lat, lng], 16);
+      regMarker.setLatLng([lat, lng]);
+      const addr = await reverseGeocode(lat, lng);
+      if (addr) {
+        if (addr.house) document.getElementById("regHouse").value = addr.house;
+        if (addr.street) document.getElementById("regStreet").value = addr.street;
+        if (addr.area) document.getElementById("regArea").value = addr.area;
+        if (addr.district) document.getElementById("regDistrict").value = addr.district;
+        if (addr.pincode) document.getElementById("regPincode").value = addr.pincode;
+      }
+    }, () => alert("Allow location permission."));
+  }
+
+  function fetchAddrTabGPS() {
+    if (!navigator.geolocation) return alert("GPS not supported.");
+    navigator.geolocation.getCurrentPosition(async p => {
+      const lat = p.coords.latitude.toFixed(5), lng = p.coords.longitude.toFixed(5);
+      document.getElementById("addrLat").value = lat;
+      document.getElementById("addrLng").value = lng;
+      const addr = await reverseGeocode(lat, lng);
+      if (addr) {
+        if (addr.house) document.getElementById("addrHouse").value = addr.house;
+        if (addr.street) document.getElementById("addrStreet").value = addr.street;
+        if (addr.area) document.getElementById("addrArea").value = addr.area;
+        if (addr.district) document.getElementById("addrDistrict").value = addr.district;
+        if (addr.pincode) document.getElementById("addrPincode").value = addr.pincode;
+      }
+    }, () => alert("Allow location permission."));
+  }
+
+  function registerUser() {
+    const name = document.getElementById("regName").value.trim();
+    const phone = document.getElementById("regPhone").value.replace(/\D/g, "");
+    const house = document.getElementById("regHouse").value.trim();
+    const street = document.getElementById("regStreet").value.trim();
+    const area = document.getElementById("regArea").value.trim();
+    const district = document.getElementById("regDistrict").value.trim();
+    const pincode = document.getElementById("regPincode").value.trim();
+    const lat = parseFloat(document.getElementById("regLat").value) || null;
+    const lng = parseFloat(document.getElementById("regLng").value) || null;
+    const pin = document.getElementById("regPin").value.trim();
+    const pin2 = document.getElementById("regPin2").value.trim();
+
+    if (!name || phone.length < 10) return alert("Enter Name & 10-digit Phone.");
+    if (!house || !street || !district) return alert("Enter complete address.");
+    if (pin.length < 4 || pin !== pin2) return alert("PIN must be 4+ digits & match.");
+
+    users[phone] = {
+      name, phone, pinHash: hashPin(pin),
+      addresses: [{ type: "Home", house, street, area, district, pincode, lat, lng }]
+    };
+    localStorage.setItem("chaso_users", JSON.stringify(users));
+    activePhone = phone;
+    selectedAddrIdx = 0;
+    enterApp(users[phone]);
+  }
+
+  function loginUser() {
+    const idVal = document.getElementById("loginId").value.trim();
+    const pin = document.getElementById("loginPin").value.trim();
+    if (!idVal || !pin) return alert("Enter Name/Phone & PIN.");
+    const digits = idVal.replace(/\D/g, "");
+    let user = null;
+    if (digits.length >= 10 && users[digits]) user = users[digits];
+    else user = Object.values(users).find(u => u.name.toLowerCase() === idVal.toLowerCase());
+    if (!user || user.pinHash !== hashPin(pin)) return alert("Invalid login or PIN.");
+    activePhone = user.phone;
+    selectedAddrIdx = 0;
+    enterApp(user);
   }
 
   function enterApp(u) {
     document.getElementById("appTabs").style.display = "flex";
-    document.getElementById("userHeaderSub").textContent = `${u.name} • ${u.phone}`;
-    document.getElementById("custName").value = u.name || "";
-    document.getElementById("custPhone").value = u.phone || "";
     renderAddresses();
     showScreen("menu", document.querySelectorAll("#appTabs button")[0]);
   }
 
   function logoutUser() {
     activePhone = "";
-    localStorage.removeItem("chaso_active_phone");
-    document.getElementById("appTabs").style.display = "none";
-    document.getElementById("userHeaderSub").textContent = "Padiyur, Kangayam Rd • 4–7 PM";
-    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-    document.getElementById("login").classList.add("active");
+    document.getElementById("loginId").value = "";
+    document.getElementById("loginPin").value = "";
+    openLogin();
   }
 
-  function loginOrRegister() {
-    const idVal = document.getElementById("loginId").value.trim();
-    const phoneInput = document.getElementById("loginPhone").value.replace(/\D/g, "");
-    const pin = document.getElementById("loginPin").value.trim();
-    if (!idVal || pin.length < 4) return alert("Enter Name/Phone & 4+ digit PIN.");
-    const pinHash = hashPin(pin);
-
-    let matchedPhone = "";
-    const digitsId = idVal.replace(/\D/g, "");
-    if (digitsId.length >= 10 && users[digitsId]) matchedPhone = digitsId;
-    else {
-      const found = Object.values(users).find(u => u.name.toLowerCase() === idVal.toLowerCase());
-      if (found) matchedPhone = found.phone;
-    }
-
-    if (matchedPhone) {
-      if (users[matchedPhone].pinHash !== pinHash) return alert("Incorrect PIN.");
-      activePhone = matchedPhone;
-    } else {
-      if (phoneInput.length < 10) return alert("Enter 10-digit Phone Number for new profile.");
-      users[phoneInput] = { name: idVal, phone: phoneInput, pinHash, addresses: [] };
-      activePhone = phoneInput;
-    }
-
-    localStorage.setItem("chaso_users", JSON.stringify(users));
-    localStorage.setItem("chaso_active_phone", activePhone);
-    enterApp(users[activePhone]);
-  }
-
-  function fetchAddressGPS() {
-    if (!navigator.geolocation) return alert("GPS not supported.");
-    navigator.geolocation.getCurrentPosition(p => {
-      document.getElementById("addrLat").value = p.coords.latitude.toFixed(5);
-      document.getElementById("addrLng").value = p.coords.longitude.toFixed(5);
-    }, () => alert("Please allow location permission."));
+  function getUserAddresses() {
+    if (!activePhone || !users[activePhone]) return [];
+    if (!Array.isArray(users[activePhone].addresses)) users[activePhone].addresses = [];
+    return users[activePhone].addresses;
   }
 
   function saveNewAddress() {
@@ -339,18 +429,12 @@
     const pincode = document.getElementById("addrPincode").value.trim();
     const lat = parseFloat(document.getElementById("addrLat").value) || null;
     const lng = parseFloat(document.getElementById("addrLng").value) || null;
-    if (!house || !street || !district) return alert("Fill House No., Street & District.");
-
+    if (!house || !street || !district) return alert("Fill House, Street & District.");
     const addrs = getUserAddresses();
     addrs.push({ type, house, street, area, district, pincode, lat, lng });
     users[activePhone].addresses = addrs;
     selectedAddrIdx = addrs.length - 1;
     localStorage.setItem("chaso_users", JSON.stringify(users));
-    document.getElementById("addrHouse").value = "";
-    document.getElementById("addrStreet").value = "";
-    document.getElementById("addrArea").value = "";
-    document.getElementById("addrDistrict").value = "";
-    document.getElementById("addrPincode").value = "";
     renderAddresses();
     alert("Address saved!");
   }
@@ -360,17 +444,16 @@
     const listEl = document.getElementById("savedAddrList");
     const selEl = document.getElementById("addrSelect");
     if (!addrs.length) {
-      listEl.innerHTML = `<small style="color:var(--muted)">No saved addresses yet. Add one below.</small>`;
-      selEl.innerHTML = `<option value="">-- Add address in Address tab --</option>`;
+      listEl.innerHTML = `<small style="color:var(--muted)">No saved addresses.</small>`;
+      selEl.innerHTML = `<option value="">No saved address</option>`;
       return;
     }
     listEl.innerHTML = addrs.map((a, i) => `
       <div class="addr-card ${i===selectedAddrIdx?'selected':''}" onclick="selectedAddrIdx=${i};renderAddresses();calcSummary();">
         <strong>${a.type}</strong> — ${a.house}, ${a.street}${a.area?', '+a.area:''}, ${a.district} ${a.pincode||''}
-        <div style="font-size:11px;color:var(--muted);margin-top:3px">GPS: ${a.lat && a.lng ? a.lat + ', ' + a.lng : 'Not set'}</div>
       </div>
     `).join("");
-    selEl.innerHTML = addrs.map((a, i) => `<option value="${i}" ${i===selectedAddrIdx?'selected':''}>${a.type}: ${a.house}, ${a.street}, ${a.district}</option>`).join("");
+    selEl.innerHTML = addrs.map((a, i) => `<option value="${i}" ${i===selectedAddrIdx?'selected':''}>${a.type}: ${a.house}, ${a.street}, ${a.district} ${a.pincode||''}</option>`).join("");
   }
 
   function onSelectAddress() {
@@ -380,19 +463,19 @@
   }
 
   function saveLinkToWhatsApp() {
-    const phone = (document.getElementById("loginPhone").value || activePhone).replace(/\D/g, "");
     const txt = encodeURIComponent(`CHASO MOMOS Order Link: ${location.href}`);
-    window.open(phone.length === 10 ? `https://wa.me/91${phone}?text=${txt}` : `https://wa.me/?text=${txt}`, "_blank");
+    window.open(`https://wa.me/?text=${txt}`, "_blank");
   }
 
   function showScreen(id, btn) {
-    if (!activePhone && id !== "login") return;
+    if (!activePhone && !["login","register"].includes(id)) return openLogin();
     document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
     document.getElementById(id).classList.add("active");
     if (btn) {
       document.querySelectorAll("#appTabs button").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
     }
+    if (id === "checkout") { renderAddresses(); calcSummary(); toggleUpiBox(); }
     if (id === "track") { renderTrack(); setTimeout(initMap, 150); }
     if (id === "history") renderHistory();
     if (id === "addresses") renderAddresses();
@@ -419,10 +502,16 @@
     }
     return { fee: 0, allowed: false, note: `${dist.toFixed(1)} km — >${CFG.delivery.maxRadiusKm} km no delivery` };
   }
+
   function calcSummary() {
-    const plates = totalPlates(), items = itemsTotal(), type = document.getElementById("orderType").value;
+    const u = users[activePhone] || {};
     const addrs = getUserAddresses();
     const selAddr = addrs[selectedAddrIdx] || null;
+    const addrText = selAddr ? `${selAddr.type}: ${selAddr.house}, ${selAddr.street}${selAddr.area?', '+selAddr.area:''}, ${selAddr.district} ${selAddr.pincode||''}` : "No address saved";
+    document.getElementById("chkNamePhone").textContent = `${u.name || ""} • ${u.phone || ""}`;
+    document.getElementById("chkAddrText").textContent = addrText;
+
+    const plates = totalPlates(), items = itemsTotal(), type = document.getElementById("orderType").value;
     const dist = (selAddr && selAddr.lat && selAddr.lng) ? haversineKm(CFG.stallCoords, { lat: selAddr.lat, lng: selAddr.lng }) : null;
     const d = calcDelivery(dist, plates, type);
     document.getElementById("distInfo").textContent = d.note;
@@ -432,27 +521,23 @@
     document.getElementById("sumTotal").textContent = `₹${items + (d.allowed ? d.fee : 0)}`;
     const ready = new Date(Date.now() + CFG.prepMinutes * 60000);
     document.getElementById("readyTime").value = ready.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true });
-    return { plates, items, d, selAddr, readyTime: document.getElementById("readyTime").value };
+    return { plates, items, d, selAddr, addrText, u, readyTime: document.getElementById("readyTime").value };
   }
 
-  function goCheckout() { renderAddresses(); calcSummary(); toggleUpiBox(); showScreen("checkout", document.querySelectorAll("#appTabs button")[1]); }
+  function goCheckout() { showScreen("checkout", document.querySelectorAll("#appTabs button")[1]); }
 
   function placeOrder() {
-    const name = document.getElementById("custName").value.trim(), phone = document.getElementById("custPhone").value.trim();
     const s = calcSummary();
-    if (!name) return alert("Enter Customer Name.");
     if (s.plates === 0) return alert("Select at least 1 plate.");
-    if (document.getElementById("orderType").value === "Delivery" && !s.selAddr) return alert("Please add & select a delivery address.");
+    if (document.getElementById("orderType").value === "Delivery" && !s.selAddr) return alert("Add a delivery address first.");
     if (!s.d.allowed) return alert(`>${CFG.delivery.maxRadiusKm} km no delivery. Call: ${CFG.supportPhone}`);
 
-    const addrText = s.selAddr ? `${s.selAddr.type}: ${s.selAddr.house}, ${s.selAddr.street}, ${s.selAddr.area || ""}, ${s.selAddr.district} ${s.selAddr.pincode || ""}` : "Self Pickup";
-    const lat = s.selAddr?.lat || null, lng = s.selAddr?.lng || null;
     const payMode = document.getElementById("payMode").value, orderType = document.getElementById("orderType").value;
-    const order = { id: "CS-" + Math.floor(1000 + Math.random() * 9000), createdAt: Date.now(), readyTime: s.readyTime, name, phone, addr: addrText, lat, lng, orderType, payMode, qty: { ...qty }, plates: s.plates, itemsTotal: s.items, deliveryFee: s.d.fee, total: s.items + s.d.fee, distNote: s.d.note, status: "Confirmed" };
+    const order = { id: "CS-" + Math.floor(1000 + Math.random() * 9000), createdAt: Date.now(), readyTime: s.readyTime, name: s.u.name, phone: s.u.phone, addr: s.addrText, lat: s.selAddr?.lat || null, lng: s.selAddr?.lng || null, orderType, payMode, qty: { ...qty }, plates: s.plates, itemsTotal: s.items, deliveryFee: s.d.fee, total: s.items + s.d.fee, distNote: s.d.note, status: "Confirmed" };
     currentOrder = order; localStorage.setItem("chaso_active", JSON.stringify(order));
     historyOrders.unshift(order); localStorage.setItem("chaso_history", JSON.stringify(historyOrders));
     const payLine = payMode === "UPI" ? `UPI (${CFG.upiId})` : "COD";
-    const msg = `New Order - ${CFG.brandName} (${order.id})\nName: ${order.name}\nPhone: ${order.phone}\nAddress: ${order.addr}\nType: ${order.orderType}\nItems: Veg(${qty.veg}), Chk5(${qty.chk5}), Chk10(${qty.chk10})\nDistance: ${order.distNote}\nDelivery Fee: ₹${order.deliveryFee}\nTotal: ₹${order.total}\nPayment: ${payLine}\nReady By: ${order.readyTime}\nMap: ${lat && lng ? `https://maps.google.com/?q=${lat},${lng}` : "Not shared"}`;
+    const msg = `New Order - ${CFG.brandName} (${order.id})\nName: ${order.name}\nPhone: ${order.phone}\nAddress: ${order.addr}\nType: ${order.orderType}\nItems: Veg(${qty.veg}), Chk5(${qty.chk5}), Chk10(${qty.chk10})\nDistance: ${order.distNote}\nDelivery Fee: ₹${order.deliveryFee}\nTotal: ₹${order.total}\nPayment: ${payLine}\nReady By: ${order.readyTime}\nMap: ${order.lat && order.lng ? `https://maps.google.com/?q=${order.lat},${order.lng}` : "Not shared"}`;
     window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank");
     showScreen("track", document.querySelectorAll("#appTabs button")[2]);
   }
@@ -508,11 +593,11 @@
     document.getElementById("historyDetail").innerHTML = `<strong>#${o.id} — ${o.status}</strong><pre style="white-space:pre-wrap;font-size:12px;margin:6px 0 0">Address: ${o.addr}\nItems: Veg(${o.qty.veg}), Chk5(${o.qty.chk5}), Chk10(${o.qty.chk10})\nDelivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}</pre>`;
   }
 
-  // Init language & auto-login check
   const savedLang = localStorage.getItem("chaso_lang") || "en";
   document.getElementById("langSelect").value = savedLang;
   changeLang(savedLang);
-  if (activePhone && users[activePhone]) enterApp(users[activePhone]);
+  openLogin();
 </script>
 </body>
 </html>
+ 
