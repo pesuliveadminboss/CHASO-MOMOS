@@ -3,6 +3,7 @@ window.CHASO_CONFIG = {
   ownerName: "CHANDRAN",
   ownerWhatsApp: "916381528154",
   supportPhone: "6381528154",
+  sellerPin: "2026",
   upiId: "cchandran63332@ybl",
   stallCoords: { lat: 11.08515, lng: 77.47680 },
   prices: { veg: 70, chk5: 70, chk10: 140 },
