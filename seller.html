@@ -136,6 +136,19 @@
 </div>
 
 <script src="./config.js"></script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const cfg = window.CHASO_CONFIG?.firebase;
+  if (cfg && cfg.apiKey && !cfg.apiKey.startsWith("PASTE_")) {
+    const app = initializeApp(cfg);
+    const db = getFirestore(app);
+    window.syncShopStatusToCloud = async (ctrl) => {
+      await setDoc(doc(db, "shopStatus", "chaso"), ctrl, { merge: true });
+    };
+  }
+</script>
 <script>
   const CFG = window.CHASO_CONFIG;
   let orders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
@@ -212,7 +225,7 @@
     });
     document.getElementById("liveStatusPill").textContent = shopStatus.mode;
     if (shopStatus.updatedAt) {
-      document.getElementById("statusSavedNote").textContent = `Last updated: ${shopStatus.updatedAt} (Saved locally; connect Firestore to sync all customer phones).`;
+      document.getElementById("statusSavedNote").textContent = `Last updated: ${shopStatus.updatedAt}`;
     }
   }
 
@@ -224,7 +237,7 @@
     document.getElementById("hoursText").textContent = `Today duration: ${(diff / 60).toFixed(1)} hrs`;
   }
 
-  function saveShopStatus() {
+  async function saveShopStatus() {
     shopStatus.openTime = document.getElementById("openTime").value || "16:00";
     shopStatus.closeTime = document.getElementById("closeTime").value || "19:00";
     shopStatus.message = document.getElementById("leaveMsgInput").value.trim();
@@ -232,6 +245,14 @@
     localStorage.setItem("chaso_shop_control", JSON.stringify(shopStatus));
     localStorage.setItem("chaso_shop_status", JSON.stringify(shopStatus));
     paintStatusMode();
+    if (window.syncShopStatusToCloud) {
+      try {
+        await window.syncShopStatusToCloud(shopStatus);
+        document.getElementById("statusSavedNote").textContent = `Live synced to Firestore: ${shopStatus.mode} (${shopStatus.updatedAt})`;
+      } catch (e) {
+        document.getElementById("statusSavedNote").textContent = `Saved locally; Firestore sync failed: ${e.message}`;
+      }
+    }
     alert(`Shop status updated to ${shopStatus.mode}!`);
   }
 
