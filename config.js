@@ -4,8 +4,7 @@ window.CHASO_CONFIG = {
   ownerWhatsApp: "916381528154",
   supportPhone: "6381528154",
   upiId: "cchandran63332@ybl",
-  // Padiyur / Kangayam Rd, Tiruppur (உன் துல்லியமான pin வந்தா இங்க மாத்திக்கோ)
-  stallCoords: { lat: 11.0168, lng: 77.3411 },
+  stallCoords: { lat: 11.08515, lng: 77.47680 },
   prices: { veg: 70, chk5: 70, chk10: 140 },
   prepMinutes: 60,
   cancelWindowMinutes: 15,
@@ -16,4 +15,3 @@ window.CHASO_CONFIG = {
     freePlatesThreshold: 2
   }
 };
-
