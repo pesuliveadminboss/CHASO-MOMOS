@@ -17,4 +17,4 @@ window.CHASO_CONFIG = {
     freePlatesThreshold: 2,
     doubleFeeMultiplierAbove10Km: 2
   }
-};
+}; 
