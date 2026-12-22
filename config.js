@@ -17,5 +17,14 @@ window.CHASO_CONFIG = {
     singlePlateFeeKm5To10: 25,
     freePlatesThreshold: 2,
     doubleFeeMultiplierAbove10Km: 2
+  },
+  firebase: {
+    apiKey: "AIzaSyBSdfRA5AprGzHk1k36GlnP91WiAD_MJA0",
+    authDomain: "chaso-momos.firebaseapp.com",
+    projectId: "chaso-momos",
+    storageBucket: "chaso-momos.firebasestorage.app",
+    messagingSenderId: "1082505833771",
+    appId: "1:1082505833771:web:67757933379acf58b3296e",
+    measurementId: "G-BC5794FGKM"
   }
 };
