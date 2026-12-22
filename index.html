@@ -9,7 +9,7 @@
     :root { --red:#8e1616; --red-dark:#5e0c0c; --gold:#f5b82e; --bg:#f6f3ee; --card:#fff; --text:#1c1917; --muted:#6b6560; --green:#16a34a; --border:#e5dfd7; }
     * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
     body { margin:0; background:#1c1917; display:flex; justify-content:center; min-height:100vh; }
-    .app-shell { width:100%; max-width:430px; background:var(--bg); min-height:100vh; display:flex; flex-direction:column; }
+    .app-shell { width:100%; max-width:430px; background:var(--bg); min-height:100vh; display:flex; flex-direction:column; position:relative; }
     header { background:var(--red); color:#fff; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; position:sticky; top:0; z-index:20; }
     .brand { display:flex; align-items:center; gap:9px; min-width:0; }
     .brand-badge { width:36px; height:36px; border-radius:50%; background:var(--gold); color:var(--red-dark); font-weight:900; display:grid; place-items:center; flex-shrink:0; }
@@ -24,6 +24,8 @@
     .screen { display:none; } .screen.active { display:block; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; margin-bottom:12px; }
     .banner { background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; padding:10px 12px; border-radius:12px; font-size:12px; margin-bottom:12px; font-weight:600; }
+    .shop-lock-banner { display:none; background:#7f1d1d; color:#fff; padding:12px 14px; font-size:12px; font-weight:700; border-bottom:2px solid var(--gold); }
+    .menu-locked { opacity:.55; pointer-events:none; position:relative; }
     .menu-row { display:flex; gap:12px; align-items:center; }
     .menu-thumb { width:68px; height:68px; border-radius:12px; background:#fde68a; display:grid; place-items:center; font-size:28px; flex-shrink:0; }
     .qty-box { display:flex; align-items:center; gap:8px; margin-top:8px; }
@@ -69,6 +71,8 @@
       </select>
     </div>
   </header>
+
+  <div class="shop-lock-banner" id="shopLockBanner"></div>
 
   <div class="tabs" id="appTabs">
     <button class="active" data-i18n="tabMenu" onclick="showScreen('menu',this)">Menu</button>
@@ -136,31 +140,33 @@
     <!-- 3. MENU -->
     <section id="menu" class="screen">
       <div class="banner" data-i18n="menuBanner">Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.</div>
-      <div class="card menu-row">
-        <div class="menu-thumb">🥟</div>
-        <div style="flex:1">
-          <strong>Veg Momos (10 pcs)</strong>
-          <div style="color:var(--muted);font-size:12px">₹70 / plate</div>
-          <div class="qty-box"><button onclick="changeQty('veg',-1)">-</button><span id="qty-veg">0</span><button onclick="changeQty('veg',1)">+</button></div>
+      <div id="menuItemsWrap">
+        <div class="card menu-row">
+          <div class="menu-thumb">🥟</div>
+          <div style="flex:1">
+            <strong>Veg Momos (10 pcs)</strong>
+            <div style="color:var(--muted);font-size:12px" id="priceVegLbl">₹70 / plate</div>
+            <div class="qty-box"><button onclick="changeQty('veg',-1)">-</button><span id="qty-veg">0</span><button onclick="changeQty('veg',1)">+</button></div>
+          </div>
+        </div>
+        <div class="card menu-row">
+          <div class="menu-thumb">🍗</div>
+          <div style="flex:1">
+            <strong>Chicken Momos (5 pcs)</strong>
+            <div style="color:var(--muted);font-size:12px" id="priceChk5Lbl">₹70 / plate</div>
+            <div class="qty-box"><button onclick="changeQty('chk5',-1)">-</button><span id="qty-chk5">0</span><button onclick="changeQty('chk5',1)">+</button></div>
+          </div>
+        </div>
+        <div class="card menu-row">
+          <div class="menu-thumb">🍖</div>
+          <div style="flex:1">
+            <strong>Chicken Momos (10 pcs)</strong>
+            <div style="color:var(--muted);font-size:12px" id="priceChk10Lbl">₹140 / plate</div>
+            <div class="qty-box"><button onclick="changeQty('chk10',-1)">-</button><span id="qty-chk10">0</span><button onclick="changeQty('chk10',1)">+</button></div>
+          </div>
         </div>
       </div>
-      <div class="card menu-row">
-        <div class="menu-thumb">🍗</div>
-        <div style="flex:1">
-          <strong>Chicken Momos (5 pcs)</strong>
-          <div style="color:var(--muted);font-size:12px">₹70 / plate</div>
-          <div class="qty-box"><button onclick="changeQty('chk5',-1)">-</button><span id="qty-chk5">0</span><button onclick="changeQty('chk5',1)">+</button></div>
-        </div>
-      </div>
-      <div class="card menu-row">
-        <div class="menu-thumb">🍖</div>
-        <div style="flex:1">
-          <strong>Chicken Momos (10 pcs)</strong>
-          <div style="color:var(--muted);font-size:12px">₹140 / plate</div>
-          <div class="qty-box"><button onclick="changeQty('chk10',-1)">-</button><span id="qty-chk10">0</span><button onclick="changeQty('chk10',1)">+</button></div>
-        </div>
-      </div>
-      <button class="btn btn-primary" data-i18n="btnNextCheckout" onclick="goCheckout()">Next: Checkout →</button>
+      <button class="btn btn-primary" id="btnNextCheckout" data-i18n="btnNextCheckout" onclick="goCheckout()">Next: Checkout →</button>
     </section>
 
     <!-- 4. ADDRESSES -->
@@ -187,7 +193,7 @@
       </div>
     </section>
 
-    <!-- 5. CHECKOUT (Zomato/Swiggy Style — Auto-filled saved profile & address) -->
+    <!-- 5. CHECKOUT -->
     <section id="checkout" class="screen">
       <div class="card">
         <button class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back / Edit Menu</button>
@@ -206,14 +212,17 @@
         <label data-i18n="lblReadyTime">Ready Time (+60 min)</label><input id="readyTime" readonly />
         <label data-i18n="lblPayMode">Payment Mode</label>
         <select id="payMode" onchange="toggleUpiBox()"><option value="COD">Cash on Delivery (COD)</option><option value="UPI">UPI (GPay / PhonePe)</option></select>
-        <div id="upiBox" style="display:none;font-size:12px;color:var(--muted);margin-top:6px">UPI ID: <strong id="upiDisplay"></strong></div>
+        <div id="upiBox" style="display:none;font-size:12px;color:var(--muted);margin-top:6px">
+          UPI ID: <strong id="upiDisplay"></strong>
+          <a class="btn btn-outline" id="upiPayBtn" href="#">Open UPI App</a>
+        </div>
       </div>
       <div class="card">
         <div class="summary-line"><span data-i18n="lblPlates">Plates</span><strong id="sumPlates">0</strong></div>
         <div class="summary-line"><span data-i18n="lblItemsTotal">Items Total</span><strong id="sumItems">₹0</strong></div>
         <div class="summary-line"><span data-i18n="lblDeliveryFee">Delivery Charge</span><strong id="sumDelivery">₹0</strong></div>
         <div class="summary-line total-line"><span data-i18n="lblGrandTotal">Grand Total</span><strong id="sumTotal">₹0</strong></div>
-        <button class="btn btn-green" data-i18n="btnConfirmOrder" onclick="placeOrder()">Confirm Order & Send to WhatsApp</button>
+        <button class="btn btn-green" id="btnConfirmOrder" data-i18n="btnConfirmOrder" onclick="placeOrder()">Confirm Order & Send to WhatsApp</button>
       </div>
     </section>
 
@@ -244,12 +253,31 @@
 
 <script src="./config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const cfg = window.CHASO_CONFIG?.firebase;
+  if (cfg && cfg.apiKey && !cfg.apiKey.startsWith("PASTE_")) {
+    const app = initializeApp(cfg);
+    const db = getFirestore(app);
+    onSnapshot(doc(db, "shopStatus", "chaso"), (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data();
+      localStorage.setItem("chaso_shop_control", JSON.stringify(d));
+      localStorage.setItem("chaso_shop_status", JSON.stringify(d));
+      if (window.applyLiveShopControl) window.applyLiveShopControl(d);
+    });
+  }
+</script>
 <script>
   const CFG = window.CHASO_CONFIG;
+  const MENU = JSON.parse(localStorage.getItem("chaso_menu_override") || "null") || CFG.prices;
+  const PREP_MIN = MENU.prepMinutes || CFG.prepMinutes;
   const I18N = {
     en: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnBackLogin:"Login", regTitle:"New Customer Register", lblNameOrPhone:"Name or Phone Number", lblFullName:"Full Name", lblPhone:"Phone Number", lblPin:"PIN", lblConfirmPin:"Confirm PIN", btnLoginContinue:"Login / Continue", btnContinue:"Continue", btnSaveWa:"Save Link to WhatsApp", btnCallSeller:"Call Seller (CHANDRAN)", btnLiveGpsFill:"Use Live GPS & Auto-Fill Address", lblHouseNo:"House / Building No.", lblStreet:"Street / Road", lblArea:"Area / Landmark", lblDistrict:"District", lblPincode:"Pincode", menuBanner:"Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.", btnNextCheckout:"Next: Checkout →", savedAddrTitle:"Saved Delivery Addresses", addAddrTitle:"Add New Address", btnSaveAddr:"Save Address", btnBackMenu:"← Back / Edit Menu", lblSelectAddr:"Delivery Address", btnManageAddr:"Change", lblOrderType:"Order Type", lblReadyTime:"Ready Time (+60 min)", lblPayMode:"Payment Mode", lblPlates:"Plates", lblItemsTotal:"Items Total", lblDeliveryFee:"Delivery Charge", lblGrandTotal:"Grand Total", btnConfirmOrder:"Confirm Order & Send to WhatsApp", billTitle:"Order Bill / Receipt", rateTitle:"Rate Chaso Momos", btnSubmitRating:"Submit Rating" },
-    ta: { tabMenu:"மெனு", tabCheckout:"செக்அவுட்", tabTrack:"டிராக்", tabHistory:"ஹிஸ்டரி", tabAddresses:"அட்ரஸ்", tabLogout:"வெளியேறு", loginTitle:"கஸ்டமர் லாகின்", btnRegister:"ரெஜிஸ்டர்", btnBackLogin:"லாகின்", regTitle:"புதிய கஸ்டமர் ரெஜிஸ்டர்", lblNameOrPhone:"பெயர் அல்லது போன் நம்பர்", lblFullName:"முழுப் பெயர்", lblPhone:"போன் நம்பர்", lblPin:"பின்", lblConfirmPin:"பின் உறுதி செய்", btnLoginContinue:"லாகின் / தொடரவும்", btnContinue:"தொடரவும்", btnSaveWa:"WhatsApp-ல் லிங்க் சேவ்", btnCallSeller:"விற்பனையாளரை அழைக்க", btnLiveGpsFill:"லைவ் GPS & ஆட்டோ அட்ரஸ்", lblHouseNo:"வீடு / கட்டிட எண்", lblStreet:"தெரு / சாலை", lblArea:"பகுதி / அடையாளம்", lblDistrict:"மாவட்டம்", lblPincode:"பின்கோடு", menuBanner:"சூடாக ஆவி பறக்கும் (+60 நிமிடம்). 0–5 km இலவசம்.", btnNextCheckout:"அடுத்து: செக்அவுட் →", savedAddrTitle:"சேமித்த முகவரிகள்", addAddrTitle:"புதிய முகவரி", btnSaveAddr:"சேமி", btnBackMenu:"← மெனு", lblSelectAddr:"டெலிவரி முகவரி", btnManageAddr:"மாற்று", lblOrderType:"ஆர்டர் வகை", lblReadyTime:"தயார் நேரம்", lblPayMode:"கட்டணம்", lblPlates:"பிளேட்டுகள்", lblItemsTotal:"பொருட்கள்", lblDeliveryFee:"டெலிவரி", lblGrandTotal:"மொத்தம்", btnConfirmOrder:"ஆர்டர் & WhatsApp", billTitle:"பில்", rateTitle:"மதிப்பீடு", btnSubmitRating:"அனுப்பு" },
-    hi: { tabMenu:"मेनू", tabCheckout:"चेकआउट", tabTrack:"ट्रैक", tabHistory:"हिस्ट्री", tabAddresses:"पता", tabLogout:"लॉगआउट", loginTitle:"ग्राहक लॉगिन", btnRegister:"रजिस्टर", btnBackLogin:"लॉगिन", regTitle:"नया रजिस्टर", lblNameOrPhone:"नाम या फ़ोन", lblFullName:"पूरा नाम", lblPhone:"फ़ोन नंबर", lblPin:"पिन", lblConfirmPin:"पिन कन्फर्म", btnLoginContinue:"लॉगिन / जारी रखें", btnContinue:"जारी रखें", btnSaveWa:"WhatsApp में सेव", btnCallSeller:"कॉल करें", btnLiveGpsFill:"लाइव GPS और पता भरें", lblHouseNo:"मकान नं.", lblStreet:"रोड", lblArea:"एरिया", lblDistrict:"ज़िला", lblPincode:"पिनकोड", btnNextCheckout:"चेकआउट →", savedAddrTitle:"सेव पते", addAddrTitle:"नया पता", btnSaveAddr:"सेव करें", btnBackMenu:"← मेनू", lblSelectAddr:"डिलीवरी पता", btnManageAddr:"बदलें", lblOrderType:"प्रकार", lblReadyTime:"समय", lblPayMode:"भुगतान", lblPlates:"प्लेट्स", lblItemsTotal:"आइटम", lblDeliveryFee:"डिलीवरी", lblGrandTotal:"कुल", btnConfirmOrder:"ऑर्डर & WhatsApp", billTitle:"बिल", rateTitle:"रेटिंग", btnSubmitRating:"भेजें" },
+    ta: { tabMenu:"மெனு", tabCheckout:"செக்அவுட்", tabTrack:"டிராக்", tabHistory:"ஹிஸ்டரி", tabAddresses:"அட்ரஸ்", tabLogout:"வெளியேறு", loginTitle:"கஸ்டமர் லாகின்", btnRegister:"ரெஜிஸ்டர்", btnBackLogin:"லாகின்", regTitle:"புதிய கஸ்டமர் ரெஜிஸ்டர்", lblNameOrPhone:"பெயர் அல்லது போன் நம்பர்", lblFullName:"முழுப் பெயர்", lblPhone:"போன் நம்பர்", lblPin:"பின்", lblConfirmPin:"பின் உறுதி செய்", btnLoginContinue:"லாகின் / தொடரவும்", btnContinue:"தொடரவும்", btnSaveWa:"WhatsApp-ல் லிங்க் சேவ்", btnCallSeller:"விற்பனையாளரை அழைக்க", btnLiveGpsFill:"லைவ் GPS & ஆட்டோ அட்ரஸ்", lblHouseNo:"வீடு / கட்டிட எண்", lblStreet:"தெரு / சாலை", lblArea:"பகுதி / அடையாளம்", lblDistrict:"மாவட்டம்", lblPincode:"பின்கோடு", menuBanner:"சூடாக ஆவி பறக்கும் (+60 நிமிடம்). 0–5 km இலவசம்.", btnNextCheckout:"அடுத்து: செக்அவுட் →", savedAddrTitle:"சேமித்த முகவரிகள்",
+          hi: { tabMenu:"मेनू", tabCheckout:"चेकआउट", tabTrack:"ट्रैक", tabHistory:"हिस्ट्री", tabAddresses:"पता", tabLogout:"लॉगआउट", loginTitle:"ग्राहक लॉगिन", btnRegister:"रजिस्टर", btnBackLogin:"लॉगिन", regTitle:"नया रजिस्टर", lblNameOrPhone:"नाम या फ़ोन", lblFullName:"पूरा नाम", lblPhone:"फ़ोन नंबर", lblPin:"पिन", lblConfirmPin:"पिन कन्फर्म", btnLoginContinue:"लॉगिन / जारी रखें", btnContinue:"जारी रखें", btnSaveWa:"WhatsApp में सेव", btnCallSeller:"कॉल करें", btnLiveGpsFill:"लाइव GPS और पता भरें", lblHouseNo:"मकान नं.", lblStreet:"रोड", lblArea:"एरिया", lblDistrict:"ज़िला", lblPincode:"पिनकोड", btnNextCheckout:"चेकआउट →", savedAddrTitle:"सेव पते", addAddrTitle:"नया पता", btnSaveAddr:"सेव करें", btnBackMenu:"← मेनू", lblSelectAddr:"डिलीवरी पता", btnManageAddr:"बदलें", lblOrderType:"प्रकार", lblReadyTime:"समय", lblPayMode:"भुगतान", lblPlates:"प्लेट्स", lblItemsTotal:"आइटम", lblDeliveryFee:"डिलीवरी", lblGrandTotal:"कुल", btnConfirmOrder:"ऑर्डर & WhatsApp", billTitle:"बिल", rateTitle:"रेटिंग", btnSubmitRating:"भेजें" },
     ml: { tabMenu:"മെനു", tabCheckout:"ചെക്ക്ഔട്ട്", tabTrack:"ട്രാക്ക്", tabHistory:"ഹിസ്റ്ററി", tabAddresses:"വിലാസം", tabLogout:"ലോഗൗട്ട്", loginTitle:"ലോഗിൻ", btnRegister:"രജിസ്റ്റർ", btnBackLogin:"ലോഗിൻ", regTitle:"രജിസ്റ്റർ", lblNameOrPhone:"പേര് / ഫോൺ", lblFullName:"പേര്", lblPhone:"ഫോൺ", lblPin:"പിൻ", lblConfirmPin:"കൺഫേം പിൻ", btnLoginContinue:"ലോഗിൻ", btnContinue:"തുടരുക", btnSaveWa:"WhatsApp സേവ്", btnCallSeller:"വിളിക്കുക", btnLiveGpsFill:"GPS & വിലാസം", btnNextCheckout:"ചെക്ക്ഔട്ട് →", btnConfirmOrder:"WhatsApp ഓർഡർ" },
     te: { tabMenu:"మెనూ", tabCheckout:"చెక్అవుట్", tabTrack:"ట్రాక్", tabHistory:"హిస్టరీ", tabAddresses:"చిరునామా", tabLogout:"లాగౌట్", loginTitle:"లాగిన్", btnRegister:"రిజిస్టర్", btnBackLogin:"లాగిన్", regTitle:"రిజిస్టర్", lblNameOrPhone:"పేరు / ఫోన్", lblFullName:"పేరు", lblPhone:"ఫోన్", lblPin:"పిన్", lblConfirmPin:"కన్ఫర్మ్ పిన్", btnLoginContinue:"లాగిన్", btnContinue:"కొనసాగించు", btnSaveWa:"WhatsApp సేవ్", btnCallSeller:"కాల్", btnLiveGpsFill:"GPS & చిరునామా", btnNextCheckout:"చెక్అవుట్ →", btnConfirmOrder:"WhatsApp ఆర్డర్" },
     kn: { tabMenu:"ಮೆನು", tabCheckout:"ಚೆಕ್ಔಟ್", tabTrack:"ಟ್ರ್ಯಾಕ್", tabHistory:"ಹಿಸ್ಟರಿ", tabAddresses:"ವಿಳಾಸ", tabLogout:"ಲಾಗ್ಔಟ್", loginTitle:"ಲಾಗಿನ್", btnRegister:"ರಿಜಿಸ್ಟರ್", btnBackLogin:"ಲಾಗಿನ್", regTitle:"ರಿಜಿಸ್ಟರ್", lblNameOrPhone:"ಹೆಸರು / ಫೋನ್", lblFullName:"ಹೆಸರು", lblPhone:"ಫೋನ್", lblPin:"ಪಿನ್", lblConfirmPin:"ಖಚಿತ ಪಿನ್", btnLoginContinue:"ಲಾಗಿನ್", btnContinue:"ಮುಂದುವರಿಸಿ", btnSaveWa:"WhatsApp ಸೇವ್", btnCallSeller:"ಕರೆ", btnLiveGpsFill:"GPS & ವಿಳಾಸ", btnNextCheckout:"ಚೆಕ್ಔಟ್ →", btnConfirmOrder:"WhatsApp ಆರ್ಡರ್" },
@@ -267,9 +295,35 @@
   let historyOrders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
   let currentOrder = JSON.parse(localStorage.getItem("chaso_active") || "null");
   let selectedAddrIdx = 0, ratingVal = 0, map, stallMarker, custMarker, regMap, regMarker;
+  let liveShop = JSON.parse(localStorage.getItem("chaso_shop_control") || "null") || { mode: "OPEN", openTime: "16:00", closeTime: "19:00", message: "" };
 
   document.getElementById("upiDisplay").textContent = CFG.upiId;
   document.getElementById("callSupportBtn").href = `tel:${CFG.supportPhone}`;
+  document.getElementById("priceVegLbl").textContent = `₹${MENU.veg} / plate`;
+  document.getElementById("priceChk5Lbl").textContent = `₹${MENU.chk5} / plate`;
+  document.getElementById("priceChk10Lbl").textContent = `₹${MENU.chk10} / plate`;
+
+  window.applyLiveShopControl = function(d) {
+    liveShop = d || liveShop;
+    const banner = document.getElementById("shopLockBanner");
+    const wrap = document.getElementById("menuItemsWrap");
+    const nextBtn = document.getElementById("btnNextCheckout");
+    const confirmBtn = document.getElementById("btnConfirmOrder");
+    const isClosed = liveShop.mode && liveShop.mode !== "OPEN";
+    if (isClosed) {
+      banner.style.display = "block";
+      banner.textContent = `SHOP ${liveShop.mode} (${liveShop.openTime || ""}–${liveShop.closeTime || ""}) — ${liveShop.message || "Ordering temporarily paused."}`;
+      wrap.classList.add("menu-locked");
+      if (nextBtn) nextBtn.disabled = true;
+      if (confirmBtn) confirmBtn.disabled = true;
+    } else {
+      banner.style.display = "none";
+      wrap.classList.remove("menu-locked");
+      if (nextBtn) nextBtn.disabled = false;
+      if (confirmBtn) confirmBtn.disabled = false;
+    }
+  };
+  window.applyLiveShopControl(liveShop);
 
   function changeLang(lang) {
     localStorage.setItem("chaso_lang", lang);
@@ -481,10 +535,18 @@
     if (id === "addresses") renderAddresses();
   }
 
-  function toggleUpiBox() { document.getElementById("upiBox").style.display = document.getElementById("payMode").value === "UPI" ? "block" : "none"; }
+  function toggleUpiBox() {
+    const isUpi = document.getElementById("payMode").value === "UPI";
+    document.getElementById("upiBox").style.display = isUpi ? "block" : "none";
+    if (isUpi) {
+      const s = calcSummary();
+      const amt = s.items + (s.d.allowed ? s.d.fee : 0);
+      document.getElementById("upiPayBtn").href = `upi://pay?pa=${encodeURIComponent(CFG.upiId)}&pn=${encodeURIComponent(CFG.brandName)}&am=${amt}&cu=INR`;
+    }
+  }
   function changeQty(k, d) { qty[k] = Math.max(0, qty[k] + d); document.getElementById("qty-" + k).textContent = qty[k]; calcSummary(); }
   function totalPlates() { return qty.veg + qty.chk5 + qty.chk10; }
-  function itemsTotal() { return qty.veg * CFG.prices.veg + qty.chk5 * CFG.prices.chk5 + qty.chk10 * CFG.prices.chk10; }
+  function itemsTotal() { return qty.veg * MENU.veg + qty.chk5 * MENU.chk5 + qty.chk10 * MENU.chk10; }
   function haversineKm(a, b) { const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180; const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2; return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); }
 
   function calcDelivery(dist, plates, type) {
@@ -518,15 +580,22 @@
     document.getElementById("sumPlates").textContent = plates;
     document.getElementById("sumItems").textContent = `₹${items}`;
     document.getElementById("sumDelivery").textContent = d.allowed ? `₹${d.fee}` : "N/A";
-    document.getElementById("sumTotal").textContent = `₹${items + (d.allowed ? d.fee : 0)}`;
-    const ready = new Date(Date.now() + CFG.prepMinutes * 60000);
+    const total = items + (d.allowed ? d.fee : 0);
+    document.getElementById("sumTotal").textContent = `₹${total}`;
+    const ready = new Date(Date.now() + PREP_MIN * 60000);
     document.getElementById("readyTime").value = ready.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true });
+    const upiBtn = document.getElementById("upiPayBtn");
+    if (upiBtn) upiBtn.href = `upi://pay?pa=${encodeURIComponent(CFG.upiId)}&pn=${encodeURIComponent(CFG.brandName)}&am=${total}&cu=INR`;
     return { plates, items, d, selAddr, addrText, u, readyTime: document.getElementById("readyTime").value };
   }
 
-  function goCheckout() { showScreen("checkout", document.querySelectorAll("#appTabs button")[1]); }
+  function goCheckout() {
+    if (liveShop.mode && liveShop.mode !== "OPEN") return alert(`Shop is ${liveShop.mode}.`);
+    showScreen("checkout", document.querySelectorAll("#appTabs button")[1]);
+  }
 
   function placeOrder() {
+    if (liveShop.mode && liveShop.mode !== "OPEN") return alert(`Shop is ${liveShop.mode}.`);
     const s = calcSummary();
     if (s.plates === 0) return alert("Select at least 1 plate.");
     if (document.getElementById("orderType").value === "Delivery" && !s.selAddr) return alert("Add a delivery address first.");
@@ -546,7 +615,7 @@
     if (!currentOrder) return; const o = currentOrder;
     document.getElementById("trackOrderId").textContent = `Order #${o.id}`;
     document.getElementById("trackStatus").textContent = o.status;
-    document.getElementById("trackTimer").textContent = `Ready by ${o.readyTime} (${CFG.prepMinutes}m prep)`;
+    document.getElementById("trackTimer").textContent = `Ready by ${o.readyTime} (${PREP_MIN}m prep)`;
     const mins = (Date.now() - o.createdAt) / 60000, area = document.getElementById("cancelArea");
     if (o.status === "Delivered" || o.status === "Cancelled") area.innerHTML = "";
     else if (mins <= CFG.cancelWindowMinutes) area.innerHTML = `<button class="btn btn-outline" onclick="cancelOrder()">Cancel Order (${Math.ceil(CFG.cancelWindowMinutes - mins)}m left)</button>`;
@@ -600,4 +669,3 @@
 </script>
 </body>
 </html>
- 
