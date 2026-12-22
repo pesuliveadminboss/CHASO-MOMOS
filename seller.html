@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chaso Momos — Seller Dashboard</title>
+  <title>Chaso Momos — Seller App</title>
   <style>
     :root { --red:#8e1616; --gold:#f5b82e; --bg:#f6f3ee; --card:#fff; --border:#e5dfd7; --muted:#6b6560; --green:#16a34a; }
     * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
     body { margin:0; background:#1c1917; display:flex; justify-content:center; min-height:100vh; }
     .shell { width:100%; max-width:460px; background:var(--bg); padding:14px; }
-    header { background:var(--red); color:#fff; padding:14px; border-radius:14px; margin-bottom:12px; }
+    header { background:var(--red); color:#fff; padding:14px; border-radius:14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; margin-bottom:12px; }
     .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .stat { background:#faf7f2; border:1px solid var(--border); border-radius:12px; padding:10px; }
@@ -18,24 +18,45 @@
     .btn { border:0; border-radius:10px; padding:9px 12px; font-weight:800; cursor:pointer; text-decoration:none; display:inline-block; font-size:12px; }
     .btn-red { background:var(--red); color:#fff; } .btn-green { background:var(--green); color:#fff; }
     .btn-outline { background:#fff; color:var(--red); border:1px solid var(--red); }
-    input, textarea { width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); margin-top:6px; font-size:13px; }
+    label { display:block; font-size:12px; font-weight:700; margin:8px 0 4px; }
+    input, textarea { width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); font-size:13px; }
     .pill { padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:#5e0c0c; }
   </style>
 </head>
 <body>
 <div class="shell">
   <header>
-    <strong>CHASO MOMOS — Seller Dashboard</strong>
-    <div style="font-size:12px;opacity:.9">Owner: CHANDRAN • 6381528154</div>
+    <div>
+      <strong>CHASO MOMOS — Seller</strong>
+      <div style="font-size:12px;opacity:.9" id="sellerSub">CHANDRAN • Locked</div>
+    </div>
+    <button class="btn btn-outline" id="lockBtn" style="display:none" onclick="logoutSeller()">Lock</button>
   </header>
 
   <div class="card" id="lockBox">
-    <strong>Seller PIN Login</strong>
-    <input id="pinInput" type="password" placeholder="Seller PIN (default: 2026)" />
-    <button class="btn btn-red" style="margin-top:8px;width:100%" onclick="unlock()">Unlock Dashboard</button>
+    <strong>Seller Login (Fixed Account)</strong>
+    <label>Seller Phone Number</label>
+    <input id="sellerPhoneInput" type="tel" placeholder="Enter seller phone number" />
+    <label>Seller PIN</label>
+    <input id="sellerPinInput" type="password" placeholder="Enter seller PIN" />
+    <button class="btn btn-red" style="margin-top:10px;width:100%" onclick="unlockSeller()">Login to Seller Account</button>
   </div>
 
   <div id="dash" style="display:none">
+    <div class="card">
+      <strong>Stall Address & GPS (One-Time Setup)</strong>
+      <label>Shop Address</label>
+      <input id="stallAddrInput" placeholder="Padiyur, Kangayam Road, Tiruppur" />
+      <div class="grid" style="margin-top:6px">
+        <input id="stallLatInput" placeholder="Latitude" />
+        <input id="stallLngInput" placeholder="Longitude" />
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-outline" onclick="fetchStallGPS()">Use Current GPS</button>
+        <button class="btn btn-green" onclick="saveStallSetup()">Save Stall Setup</button>
+      </div>
+    </div>
+
     <div class="card">
       <div class="grid">
         <div class="stat"><small>Total Orders</small><strong id="sOrders">0</strong></div>
@@ -51,7 +72,7 @@
 
     <div class="card">
       <strong>Backup / Sync Orders JSON</strong>
-      <textarea id="jsonBox" rows="4" placeholder="Paste orders JSON from customer/device to merge"></textarea>
+      <textarea id="jsonBox" rows="4" placeholder="Paste orders JSON to merge"></textarea>
       <div style="display:flex;gap:8px;margin-top:8px">
         <button class="btn btn-outline" onclick="exportOrders()">Export</button>
         <button class="btn btn-green" onclick="importOrders()">Import & Merge</button>
@@ -59,17 +80,63 @@
     </div>
   </div>
 </div>
+
 <script src="./config.js"></script>
 <script>
   const CFG = window.CHASO_CONFIG;
   let orders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
   let users = JSON.parse(localStorage.getItem("chaso_users") || "{}");
+  let stallSetup = JSON.parse(localStorage.getItem("chaso_stall_setup") || "null") || {
+    addr: "Padiyur, Kangayam Road, Tiruppur",
+    lat: CFG.stallCoords.lat,
+    lng: CFG.stallCoords.lng
+  };
 
-  function unlock() {
-    if (document.getElementById("pinInput").value.trim() !== CFG.sellerPin) return alert("PIN தப்பு");
+  function unlockSeller() {
+    const phone = document.getElementById("sellerPhoneInput").value.replace(/\D/g, "");
+    const pin = document.getElementById("sellerPinInput").value.trim();
+    if (phone !== CFG.ownerPhone || pin !== CFG.sellerPin) {
+      return alert("Invalid Seller Phone or PIN.");
+    }
+    sessionStorage.setItem("chaso_seller_auth", "1");
+    showDash();
+  }
+
+  function logoutSeller() {
+    sessionStorage.removeItem("chaso_seller_auth");
+    document.getElementById("dash").style.display = "none";
+    document.getElementById("lockBtn").style.display = "none";
+    document.getElementById("lockBox").style.display = "block";
+    document.getElementById("sellerSub").textContent = "CHANDRAN • Locked";
+  }
+
+  function showDash() {
     document.getElementById("lockBox").style.display = "none";
     document.getElementById("dash").style.display = "block";
+    document.getElementById("lockBtn").style.display = "inline-block";
+    document.getElementById("sellerSub").textContent = `${CFG.ownerName} • ${CFG.ownerPhone}`;
+    document.getElementById("stallAddrInput").value = stallSetup.addr || "";
+    document.getElementById("stallLatInput").value = stallSetup.lat || "";
+    document.getElementById("stallLngInput").value = stallSetup.lng || "";
     render();
+  }
+
+  function fetchStallGPS() {
+    if (!navigator.geolocation) return alert("GPS not supported.");
+    navigator.geolocation.getCurrentPosition(p => {
+      document.getElementById("stallLatInput").value = p.coords.latitude.toFixed(5);
+      document.getElementById("stallLngInput").value = p.coords.longitude.toFixed(5);
+    }, () => alert("Allow GPS permission."));
+  }
+
+  function saveStallSetup() {
+    stallSetup = {
+      addr: document.getElementById("stallAddrInput").value.trim(),
+      lat: parseFloat(document.getElementById("stallLatInput").value) || CFG.stallCoords.lat,
+      lng: parseFloat(document.getElementById("stallLngInput").value) || CFG.stallCoords.lng
+    };
+    localStorage.setItem("chaso_stall_setup", JSON.stringify(stallSetup));
+    alert("Stall address & GPS saved!");
   }
 
   function render() {
@@ -77,12 +144,12 @@
     const cancelled = orders.filter(o => o.status === "Cancelled");
     document.getElementById("sOrders").textContent = orders.length;
     document.getElementById("sUsers").textContent = Object.keys(users).length;
-    document.getElementById("sPlates").textContent = valid.reduce((a,b)=>a+(b.plates||0),0);
-    document.getElementById("sAmount").textContent = "₹" + valid.reduce((a,b)=>a+(b.total||0),0);
+    document.getElementById("sPlates").textContent = valid.reduce((a, b) => a + (b.plates || 0), 0);
+    document.getElementById("sAmount").textContent = "₹" + valid.reduce((a, b) => a + (b.total || 0), 0);
     document.getElementById("sActive").textContent = valid.length;
     document.getElementById("sCancel").textContent = cancelled.length;
 
-    document.getElementById("ordersList").innerHTML = orders.map((o,i)=>`
+    document.getElementById("ordersList").innerHTML = orders.map((o, i) => `
       <div class="card">
         <div style="display:flex;justify-content:space-between"><strong>#${o.id} — ${o.name}</strong><span class="pill">${o.status}</span></div>
         <div style="font-size:12px;color:var(--muted);margin:4px 0">${o.addr || "-"} • ${o.plates} plates • ₹${o.total} (${o.payMode})</div>
@@ -101,7 +168,7 @@
     if (status === "Cancelled") {
       const o = orders[i];
       const msg = `SELLER CANCELLED - ${CFG.brandName} (${o.id})\nCustomer: ${o.name}\nTotal: ₹${o.total}`;
-      window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`,"_blank");
+      window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank");
     }
     render();
   }
@@ -111,13 +178,15 @@
     try {
       const incoming = JSON.parse(document.getElementById("jsonBox").value);
       if (!Array.isArray(incoming)) return alert("Invalid JSON");
-      const map = new Map(orders.map(o=>[o.id,o]));
-      incoming.forEach(o=>map.set(o.id,o));
+      const map = new Map(orders.map(o => [o.id, o]));
+      incoming.forEach(o => map.set(o.id, o));
       orders = Array.from(map.values());
       localStorage.setItem("chaso_history", JSON.stringify(orders));
       render();
     } catch { alert("JSON parse error"); }
   }
+
+  if (sessionStorage.getItem("chaso_seller_auth") === "1") showDash();
 </script>
 </body>
 </html>
