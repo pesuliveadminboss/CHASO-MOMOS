@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chaso Momos — Order Web App</title>
+  <title>Chaso Momos — Customer App</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root { --red:#8e1616; --red-dark:#5e0c0c; --gold:#f5b82e; --bg:#f6f3ee; --card:#fff; --text:#1c1917; --muted:#6b6560; --green:#16a34a; --border:#e5dfd7; }
@@ -25,10 +25,9 @@
     .menu-thumb { width:68px; height:68px; border-radius:12px; background:#fde68a; display:grid; place-items:center; font-size:28px; flex-shrink:0; }
     .qty-box { display:flex; align-items:center; gap:8px; margin-top:8px; }
     .qty-box button { width:30px; height:30px; border-radius:8px; border:1px solid var(--border); background:var(--gold); font-weight:800; cursor:pointer; }
-    .btn { width:100%; border:0; border-radius:12px; padding:12px; font-weight:800; font-size:14px; cursor:pointer; margin-top:8px; }
+    .btn { width:100%; border:0; border-radius:12px; padding:12px; font-weight:800; font-size:14px; cursor:pointer; margin-top:8px; text-decoration:none; display:block; text-align:center; }
     .btn-primary { background:var(--red); color:#fff; } .btn-green { background:var(--green); color:#fff; }
     .btn-outline { background:#fff; color:var(--red); border:1.5px solid var(--red); }
-    .row-btns { display:flex; gap:8px; }
     label { display:block; font-size:12px; font-weight:700; margin:8px 0 4px; }
     input, select, textarea { width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); font-size:13px; }
     .summary-line { display:flex; justify-content:space-between; font-size:13px; margin:6px 0; }
@@ -49,40 +48,49 @@
     <span class="pill" id="prepBadge">Prep: +60m</span>
   </header>
   <div class="tabs">
-    <button onclick="showScreen('login',this)">Login</button>
-    <button class="active" onclick="showScreen('menu',this)">Menu</button>
+    <button class="active" onclick="showScreen('login',this)">Login</button>
+    <button onclick="showScreen('menu',this)">Menu</button>
     <button onclick="showScreen('checkout',this)">Checkout</button>
     <button onclick="showScreen('track',this)">Track</button>
     <button onclick="showScreen('history',this)">History</button>
-    <button onclick="showScreen('rider',this)">Rider</button>
   </div>
   <main>
-    <section id="login" class="screen">
+    <!-- LOGIN / PROFILE -->
+    <section id="login" class="screen active">
       <div class="card">
-        <strong>One-Time Login / PIN Profile</strong>
-        <label>Phone Number</label><input id="loginPhone" placeholder="10-digit number" />
-        <label>Password / PIN</label><input id="loginPin" type="password" placeholder="4+ digit PIN" />
-        <label>Saved Name</label><input id="loginName" placeholder="உங்கள் பெயர்" />
-        <label>Saved Address</label><input id="loginAddr" placeholder="வீடு / தெரு" />
-        <button class="btn btn-primary" onclick="saveProfile()">Save & Enter Menu</button>
-        <button class="btn btn-outline" onclick="shareSiteOnWhatsApp()">Share CHASO MOMOS Link via WhatsApp</button>
+        <strong>Customer Login / Profile</strong>
+        <p style="font-size:12px;color:var(--muted);margin:4px 0 8px">முதல் முறை: Name + Phone + PIN. அடுத்த முறை: Name or Phone + PIN மட்டும்.</p>
+        <label>Name or Phone Number</label>
+        <input id="loginId" placeholder="உங்கள் பெயர் அல்லது 10-digit போன் நம்பர்" />
+        <label>Phone Number (New Profile-க்கு)</label>
+        <input id="loginPhone" placeholder="10-digit WhatsApp number" />
+        <label>PIN / Password</label>
+        <input id="loginPin" type="password" placeholder="4+ digit PIN" />
+        <label>Delivery Address (Add / Edit)</label>
+        <input id="loginAddr" placeholder="வீடு / தெரு / Landmark" />
+        <button class="btn btn-primary" onclick="loginOrRegister()">Login / Enter Menu</button>
+        <button class="btn btn-outline" onclick="saveLinkToWhatsApp()">Save CHASO MOMOS Link to WhatsApp</button>
+        <a class="btn btn-outline" id="callSupportBtn" href="tel:6381528154">Call Seller (CHANDRAN)</a>
       </div>
     </section>
 
-    <section id="menu" class="screen active">
-      <div class="banner">0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double charge.</div>
+    <!-- MENU -->
+    <section id="menu" class="screen">
+      <div class="banner">0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.</div>
       <div class="card menu-row"><div class="menu-thumb">🥟</div><div style="flex:1"><strong>Veg Momos (10 pcs)</strong><div style="color:var(--muted);font-size:12px">₹70 / plate</div><div class="qty-box"><button onclick="changeQty('veg',-1)">-</button><span id="qty-veg">0</span><button onclick="changeQty('veg',1)">+</button></div></div></div>
       <div class="card menu-row"><div class="menu-thumb">🍗</div><div style="flex:1"><strong>Chicken Momos (5 pcs)</strong><div style="color:var(--muted);font-size:12px">₹70 / plate</div><div class="qty-box"><button onclick="changeQty('chk5',-1)">-</button><span id="qty-chk5">0</span><button onclick="changeQty('chk5',1)">+</button></div></div></div>
       <div class="card menu-row"><div class="menu-thumb">🍖</div><div style="flex:1"><strong>Chicken Momos (10 pcs)</strong><div style="color:var(--muted);font-size:12px">₹140 / plate</div><div class="qty-box"><button onclick="changeQty('chk10',-1)">-</button><span id="qty-chk10">0</span><button onclick="changeQty('chk10',1)">+</button></div></div></div>
       <button class="btn btn-primary" onclick="goCheckout()">Next: Checkout & Timing →</button>
     </section>
 
+    <!-- CHECKOUT -->
     <section id="checkout" class="screen">
       <div class="card">
-        <div class="row-btns"><button class="btn btn-outline" onclick="showScreen('menu',document.querySelectorAll('.tabs button')[1])">← Back / Edit Menu</button></div>
-        <label>Customer Name</label><input id="custName" placeholder="உங்கள் பெயர்" />
-        <label>Address (Add / Edit)</label><input id="custAddr" placeholder="வீடு / தெரு / Landmark" />
-        <label>GPS Location</label>
+        <button class="btn btn-outline" onclick="showScreen('menu',document.querySelectorAll('.tabs button')[1])">← Back / Edit Menu</button>
+        <label>Customer Name</label><input id="custName" />
+        <label>Customer Phone</label><input id="custPhone" />
+        <label>Address (Add / Edit)</label><input id="custAddr" />
+        <label>Current GPS Location</label>
         <div style="display:flex;gap:8px"><input id="custLat" placeholder="Lat" style="width:36%" /><input id="custLng" placeholder="Lng" style="width:36%" /><button class="btn-outline" style="width:28%;border-radius:10px;font-weight:700" onclick="fetchGPS()">GPS</button></div>
         <small id="distInfo" style="color:var(--muted)"></small>
         <label>Order Type</label><select id="orderType" onchange="calcSummary()"><option value="Delivery">Home Delivery</option><option value="Pickup">Self Pickup</option></select>
@@ -99,10 +107,11 @@
       </div>
     </section>
 
+    <!-- TRACK -->
     <section id="track" class="screen">
       <div class="card">
-        <div class="row-btns"><button class="btn btn-outline" onclick="showScreen('menu',document.querySelectorAll('.tabs button')[1])">← Back to Menu</button></div>
-        <div style="display:flex;justify-content:space-between;margin-top:6px"><strong id="trackOrderId">No Active Order</strong><span class="pill" id="trackStatus">Idle</span></div>
+        <button class="btn btn-outline" onclick="showScreen('menu',document.querySelectorAll('.tabs button')[1])">← Back to Menu</button>
+        <div style="display:flex;justify-content:space-between;margin-top:8px"><strong id="trackOrderId">No Active Order</strong><span class="pill" id="trackStatus">Idle</span></div>
         <div id="trackTimer" style="font-size:12px;color:var(--muted);margin:6px 0"></div>
         <div id="map"></div><div id="cancelArea"></div>
       </div>
@@ -115,18 +124,10 @@
       </div>
     </section>
 
+    <!-- HISTORY -->
     <section id="history" class="screen">
       <div id="historyList"></div>
       <div class="card" id="historyDetail"><small style="color:var(--muted)">Tap any order above to view items, price & status.</small></div>
-    </section>
-
-    <section id="rider" class="screen">
-      <div class="card">
-        <strong>Rider Controls (CHANDRAN)</strong>
-        <button class="btn btn-primary" onclick="startRiderGPS()">Start Live Tracking (GPS)</button>
-        <button class="btn btn-green" onclick="markDelivered()">Mark Delivery Complete</button>
-        <button class="btn btn-outline" onclick="openGoogleMapsToCustomer()">Open Customer in Google Maps</button>
-      </div>
     </section>
   </main>
 </div>
@@ -135,41 +136,67 @@
 <script>
   const CFG = window.CHASO_CONFIG;
   const qty = { veg:0, chk5:0, chk10:0 };
-  let currentOrder = JSON.parse(localStorage.getItem("chaso_active") || "null");
+  let activePhone = localStorage.getItem("chaso_active_phone") || "";
+  let users = JSON.parse(localStorage.getItem("chaso_users") || "{}");
   let historyOrders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
-  let profile = JSON.parse(localStorage.getItem("chaso_profile") || "null");
-  let ratingVal = 0, map, stallMarker, custMarker, riderMarker, riderWatchId = null;
+  let currentOrder = JSON.parse(localStorage.getItem("chaso_active") || "null");
+  let ratingVal = 0, map, stallMarker, custMarker;
 
   document.getElementById("upiDisplay").textContent = CFG.upiId;
   document.getElementById("prepBadge").textContent = `Prep: +${CFG.prepMinutes}m`;
-  if (profile) {
-    document.getElementById("loginPhone").value = profile.phone || "";
-    document.getElementById("loginName").value = profile.name || "";
-    document.getElementById("loginAddr").value = profile.addr || "";
-    document.getElementById("custName").value = profile.name || "";
-    document.getElementById("custAddr").value = profile.addr || "";
-    document.getElementById("userHeaderSub").textContent = `${profile.name || "Guest"} • Padiyur, Kangayam Rd`;
+  document.getElementById("callSupportBtn").href = `tel:${CFG.supportPhone}`;
+
+  function hashPin(pin) {
+    let h = 0;
+    for (let i = 0; i < pin.length; i++) h = (h * 31 + pin.charCodeAt(i)) | 0;
+    return String(h);
   }
 
-  function saveProfile() {
-    const phone = document.getElementById("loginPhone").value.trim();
+  function applyProfile(u) {
+    document.getElementById("userHeaderSub").textContent = `${u.name} • ${u.phone}`;
+    document.getElementById("custName").value = u.name || "";
+    document.getElementById("custPhone").value = u.phone || "";
+    document.getElementById("custAddr").value = u.addr || "";
+  }
+
+  if (activePhone && users[activePhone]) applyProfile(users[activePhone]);
+
+  function loginOrRegister() {
+    const idVal = document.getElementById("loginId").value.trim();
+    const phoneInput = document.getElementById("loginPhone").value.replace(/\D/g, "");
     const pin = document.getElementById("loginPin").value.trim();
-    const name = document.getElementById("loginName").value.trim();
     const addr = document.getElementById("loginAddr").value.trim();
-    if (!phone || pin.length < 4) return alert("Phone & 4+ digit PIN போடுங்க.");
-    profile = { phone, pin, name, addr };
-    localStorage.setItem("chaso_profile", JSON.stringify(profile));
-    document.getElementById("custName").value = name;
-    document.getElementById("custAddr").value = addr;
-    document.getElementById("userHeaderSub").textContent = `${name || phone} • Padiyur, Kangayam Rd`;
+    if (!idVal || pin.length < 4) return alert("Name/Phone மற்றும் 4+ digit PIN போடுங்க.");
+    const pinHash = hashPin(pin);
+
+    let matchedPhone = "";
+    const digitsId = idVal.replace(/\D/g, "");
+    if (digitsId.length >= 10 && users[digitsId]) matchedPhone = digitsId;
+    else {
+      const found = Object.values(users).find(u => u.name.toLowerCase() === idVal.toLowerCase());
+      if (found) matchedPhone = found.phone;
+    }
+
+    if (matchedPhone) {
+      if (users[matchedPhone].pinHash !== pinHash) return alert("PIN தப்பு.");
+      if (addr) users[matchedPhone].addr = addr;
+      activePhone = matchedPhone;
+    } else {
+      if (phoneInput.length < 10) return alert("புதிய profile-க்கு 10-digit Phone Number போடுங்க.");
+      users[phoneInput] = { name: idVal, phone: phoneInput, pinHash, addr };
+      activePhone = phoneInput;
+    }
+
+    localStorage.setItem("chaso_users", JSON.stringify(users));
+    localStorage.setItem("chaso_active_phone", activePhone);
+    applyProfile(users[activePhone]);
     showScreen("menu", document.querySelectorAll(".tabs button")[1]);
   }
 
-  function shareSiteOnWhatsApp() {
-    const phone = document.getElementById("loginPhone").value.replace(/\D/g,"");
-    const target = phone.length === 10 ? "91" + phone : "";
+  function saveLinkToWhatsApp() {
+    const phone = (document.getElementById("loginPhone").value || activePhone).replace(/\D/g, "");
     const txt = encodeURIComponent(`CHASO MOMOS Order Link: ${location.href}`);
-    window.open(target ? `https://wa.me/${target}?text=${txt}` : `https://wa.me/?text=${txt}`, "_blank");
+    window.open(phone.length === 10 ? `https://wa.me/91${phone}?text=${txt}` : `https://wa.me/?text=${txt}`, "_blank");
   }
 
   function showScreen(id, btn){
@@ -179,6 +206,7 @@
     if(id==="track"){ renderTrack(); setTimeout(initMap,150); }
     if(id==="history") renderHistory();
   }
+
   function toggleUpiBox(){ document.getElementById("upiBox").style.display = document.getElementById("payMode").value==="UPI"?"block":"none"; }
   function changeQty(k,d){ qty[k]=Math.max(0,qty[k]+d); document.getElementById("qty-"+k).textContent=qty[k]; calcSummary(); }
   function totalPlates(){ return qty.veg+qty.chk5+qty.chk10; }
@@ -220,22 +248,21 @@
   function goCheckout(){ calcSummary(); toggleUpiBox(); showScreen("checkout",document.querySelectorAll(".tabs button")[2]); }
 
   function placeOrder(){
-    const name=document.getElementById("custName").value.trim(), addr=document.getElementById("custAddr").value.trim();
+    const name=document.getElementById("custName").value.trim(), phone=document.getElementById("custPhone").value.trim(), addr=document.getElementById("custAddr").value.trim();
     if(!name||!addr) return alert("Name மற்றும் Address கட்டாயம் போடுங்க.");
     const s=calcSummary();
     if(s.plates===0) return alert("குறைந்தது 1 plate செலக்ட் பண்ணுங்க.");
     if(!s.d.allowed) return alert(`>${CFG.delivery.maxRadiusKm} km delivery இல்லை. Call: ${CFG.supportPhone}`);
     const lat=parseFloat(document.getElementById("custLat").value)||null, lng=parseFloat(document.getElementById("custLng").value)||null;
     const payMode=document.getElementById("payMode").value, orderType=document.getElementById("orderType").value;
-    const order={ id:"CS-"+Math.floor(1000+Math.random()*9000), createdAt:Date.now(), readyTime:s.readyTime, name, addr, lat, lng, orderType, payMode, qty:{...qty}, plates:s.plates, itemsTotal:s.items, deliveryFee:s.d.fee, total:s.items+s.d.fee, distNote:s.d.note, status:"Confirmed", riderCoords:{...CFG.stallCoords} };
-    currentOrder=order; localStorage.setItem("chaso_active",JSON.stringify(order)); upsertHistory(order);
+    const order={ id:"CS-"+Math.floor(1000+Math.random()*9000), createdAt:Date.now(), readyTime:s.readyTime, name, phone, addr, lat, lng, orderType, payMode, qty:{...qty}, plates:s.plates, itemsTotal:s.items, deliveryFee:s.d.fee, total:s.items+s.d.fee, distNote:s.d.note, status:"Confirmed" };
+    currentOrder=order; localStorage.setItem("chaso_active",JSON.stringify(order));
+    historyOrders.unshift(order); localStorage.setItem("chaso_history",JSON.stringify(historyOrders));
     const payLine = payMode==="UPI" ? `UPI (${CFG.upiId})` : "COD";
-    const msg=`New Order - ${CFG.brandName} (${order.id})\nName: ${order.name}\nAddress: ${order.addr}\nType: ${order.orderType}\nItems: Veg(${qty.veg}), Chk5(${qty.chk5}), Chk10(${qty.chk10})\nDistance: ${order.distNote}\nDelivery Fee: ₹${order.deliveryFee}\nTotal: ₹${order.total}\nPayment: ${payLine}\nReady By: ${order.readyTime}\nMap: ${lat&&lng?`https://maps.google.com/?q=${lat},${lng}`:"Not shared"}`;
+    const msg=`New Order - ${CFG.brandName} (${order.id})\nName: ${order.name}\nPhone: ${order.phone}\nAddress: ${order.addr}\nType: ${order.orderType}\nItems: Veg(${qty.veg}), Chk5(${qty.chk5}), Chk10(${qty.chk10})\nDistance: ${order.distNote}\nDelivery Fee: ₹${order.deliveryFee}\nTotal: ₹${order.total}\nPayment: ${payLine}\nReady By: ${order.readyTime}\nMap: ${lat&&lng?`https://maps.google.com/?q=${lat},${lng}`:"Not shared"}`;
     window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`,"_blank");
     showScreen("track",document.querySelectorAll(".tabs button")[3]);
   }
-
-  function upsertHistory(o){ const i=historyOrders.findIndex(x=>x.id===o.id); if(i>=0) historyOrders[i]=o; else historyOrders.unshift(o); localStorage.setItem("chaso_history",JSON.stringify(historyOrders)); }
 
   function renderTrack(){
     if(!currentOrder) return; const o=currentOrder;
@@ -246,15 +273,16 @@
     if(o.status==="Delivered"||o.status==="Cancelled") area.innerHTML="";
     else if(mins<=CFG.cancelWindowMinutes) area.innerHTML=`<button class="btn btn-outline" onclick="cancelOrder()">Cancel Order (${Math.ceil(CFG.cancelWindowMinutes-mins)}m left)</button>`;
     else area.innerHTML=`<div class="banner">${CFG.cancelWindowMinutes}m முடிஞ்சிருச்சு — Call: <a href="tel:${CFG.supportPhone}">${CFG.supportPhone}</a></div>`;
-    document.getElementById("billText").textContent=`${CFG.brandName} BILL (#${o.id})\nCustomer: ${o.name} (${o.orderType})\nVeg 10pcs: ${o.qty.veg} | Chk 5pcs: ${o.qty.chk5} | Chk 10pcs: ${o.qty.chk10}\nItems: ₹${o.itemsTotal} | Delivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}\nStatus: ${o.status}`;
+    document.getElementById("billText").textContent=`${CFG.brandName} BILL (#${o.id})\nCustomer: ${o.name} (${o.phone || "-"})\nVeg 10pcs: ${o.qty.veg} | Chk 5pcs: ${o.qty.chk5} | Chk 10pcs: ${o.qty.chk10}\nItems: ₹${o.itemsTotal} | Delivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}\nStatus: ${o.status}`;
   }
 
   function cancelOrder(){
     if(!currentOrder) return;
     currentOrder.status="Cancelled";
     localStorage.setItem("chaso_active",JSON.stringify(currentOrder));
-    upsertHistory(currentOrder);
-    const msg=`ORDER CANCELLED - ${CFG.brandName} (${currentOrder.id})\nCustomer: ${currentOrder.name}\nItems: Veg(${currentOrder.qty.veg}), Chk5(${currentOrder.qty.chk5}), Chk10(${currentOrder.qty.chk10})\nTotal: ₹${currentOrder.total}`;
+    historyOrders = historyOrders.map(x => x.id===currentOrder.id ? currentOrder : x);
+    localStorage.setItem("chaso_history",JSON.stringify(historyOrders));
+    const msg=`ORDER CANCELLED - ${CFG.brandName} (${currentOrder.id})\nCustomer: ${currentOrder.name} (${currentOrder.phone || "-"})\nItems: Veg(${currentOrder.qty.veg}), Chk5(${currentOrder.qty.chk5}), Chk10(${currentOrder.qty.chk10})\nTotal: ₹${currentOrder.total}`;
     window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`,"_blank");
     renderTrack();
   }
@@ -272,15 +300,8 @@
       custMarker=L.marker([currentOrder.lat,currentOrder.lng]).addTo(map).bindPopup("Customer");
       map.fitBounds([[CFG.stallCoords.lat,CFG.stallCoords.lng],[currentOrder.lat,currentOrder.lng]],{padding:[30,30]});
     }
-    if(currentOrder?.riderCoords){
-      if(riderMarker) map.removeLayer(riderMarker);
-      riderMarker=L.marker([currentOrder.riderCoords.lat,currentOrder.riderCoords.lng]).addTo(map).bindPopup("Rider");
-    }
   }
 
-  function startRiderGPS(){ if(!currentOrder||!navigator.geolocation) return alert("Active order / GPS இல்லை"); currentOrder.status="Out for Delivery"; riderWatchId=navigator.geolocation.watchPosition(p=>{ currentOrder.riderCoords={lat:p.coords.latitude,lng:p.coords.longitude}; localStorage.setItem("chaso_active",JSON.stringify(currentOrder)); upsertHistory(currentOrder); initMap(); }); alert("Live GPS started"); }
-  function markDelivered(){ if(!currentOrder) return; if(riderWatchId!==null) navigator.geolocation.clearWatch(riderWatchId); currentOrder.status="Delivered"; localStorage.setItem("chaso_active",JSON.stringify(currentOrder)); upsertHistory(currentOrder); renderTrack(); alert("Delivered!"); }
-  function openGoogleMapsToCustomer(){ if(!currentOrder?.lat||!currentOrder?.lng) return alert("Customer GPS இல்லை"); window.open(`https://www.google.com/maps/dir/?api=1&destination=${currentOrder.lat},${currentOrder.lng}`,"_blank"); }
   function setRating(n){ ratingVal=n; document.querySelectorAll("#starBox span").forEach((s,i)=>s.classList.toggle("active",i<n)); }
   function saveReview(){ const c=document.getElementById("reviewComment").value.trim(); if(!ratingVal) return alert("Star select பண்ணுங்க"); const r=JSON.parse(localStorage.getItem("chaso_reviews")||"[]"); r.unshift({orderId:currentOrder?.id||"N/A",rating:ratingVal,comment:c,at:new Date().toLocaleString()}); localStorage.setItem("chaso_reviews",JSON.stringify(r)); alert("Thanks for rating!"); }
 
