@@ -50,13 +50,13 @@
   </div>
 
   <div id="dash" style="display:none">
-    <!-- 1. SHOP STATUS & LEAVE CONTROL (FIRST SCREEN) -->
+    <!-- 1. SHOP STATUS, TIMING & LEAVE CONTROL (FIRST SCREEN) -->
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <strong>Shop Status & Timing</strong>
         <span class="pill" id="liveStatusPill">OPEN</span>
       </div>
-      <div class="note">4:00 PM – 7:00 PM • Padiyur, Kangayam Rd</div>
+      <div class="note">Padiyur, Kangayam Rd</div>
 
       <div id="opt-OPEN" class="status-opt" onclick="selectStatusMode('OPEN')">
         <span>● OPEN NOW (கடை திறந்துள்ளது)</span><span>✓</span>
@@ -67,6 +67,12 @@
       <div id="opt-LEAVE" class="status-opt" onclick="selectStatusMode('LEAVE')">
         <span>● ON LEAVE / HOLIDAY (ஊருக்குப் பயணம்)</span><span>✓</span>
       </div>
+
+      <div class="grid" style="margin-top:8px">
+        <div><label>Open Time</label><input id="openTime" type="time" value="16:00" onchange="calcHours()" /></div>
+        <div><label>Close Time</label><input id="closeTime" type="time" value="19:00" onchange="calcHours()" /></div>
+      </div>
+      <div class="note" id="hoursText">Today duration: 3.0 hrs</div>
 
       <label>Leave / Status Message for Customers</label>
       <textarea id="leaveMsgInput" rows="2" placeholder="e.g. On leave till Friday. Reopening 4:00 PM."></textarea>
@@ -134,8 +140,10 @@
   const CFG = window.CHASO_CONFIG;
   let orders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
   let users = JSON.parse(localStorage.getItem("chaso_users") || "{}");
-  let shopStatus = JSON.parse(localStorage.getItem("chaso_shop_status") || "null") || {
+  let shopStatus = JSON.parse(localStorage.getItem("chaso_shop_control") || localStorage.getItem("chaso_shop_status") || "null") || {
     mode: "OPEN",
+    openTime: "16:00",
+    closeTime: "19:00",
     message: "Open daily 4:00 PM – 7:00 PM.",
     updatedAt: ""
   };
@@ -172,6 +180,8 @@
     document.getElementById("dash").style.display = "block";
     document.getElementById("lockBtn").style.display = "inline-block";
     document.getElementById("sellerSub").textContent = `${CFG.ownerName} • ${CFG.ownerPhone}`;
+    document.getElementById("openTime").value = shopStatus.openTime || "16:00";
+    document.getElementById("closeTime").value = shopStatus.closeTime || "19:00";
     document.getElementById("leaveMsgInput").value = shopStatus.message || "";
     document.getElementById("pVeg").value = menuOverride.veg;
     document.getElementById("pChk5").value = menuOverride.chk5;
@@ -181,6 +191,7 @@
     document.getElementById("stallLatInput").value = stallSetup.lat || "";
     document.getElementById("stallLngInput").value = stallSetup.lng || "";
     paintStatusMode();
+    calcHours();
     renderSummaryAndOrders();
   }
 
@@ -205,9 +216,20 @@
     }
   }
 
+  function calcHours() {
+    const [oh, om] = (document.getElementById("openTime").value || "16:00").split(":").map(Number);
+    const [ch, cm] = (document.getElementById("closeTime").value || "19:00").split(":").map(Number);
+    let diff = (ch * 60 + cm) - (oh * 60 + om);
+    if (diff < 0) diff += 1440;
+    document.getElementById("hoursText").textContent = `Today duration: ${(diff / 60).toFixed(1)} hrs`;
+  }
+
   function saveShopStatus() {
+    shopStatus.openTime = document.getElementById("openTime").value || "16:00";
+    shopStatus.closeTime = document.getElementById("closeTime").value || "19:00";
     shopStatus.message = document.getElementById("leaveMsgInput").value.trim();
     shopStatus.updatedAt = new Date().toLocaleString();
+    localStorage.setItem("chaso_shop_control", JSON.stringify(shopStatus));
     localStorage.setItem("chaso_shop_status", JSON.stringify(shopStatus));
     paintStatusMode();
     alert(`Shop status updated to ${shopStatus.mode}!`);
