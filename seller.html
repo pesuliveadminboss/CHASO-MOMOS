@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chaso Momos — Seller Dashboard</title>
+  <style>
+    :root { --red:#8e1616; --gold:#f5b82e; --bg:#f6f3ee; --card:#fff; --border:#e5dfd7; --muted:#6b6560; --green:#16a34a; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:#1c1917; display:flex; justify-content:center; min-height:100vh; }
+    .shell { width:100%; max-width:460px; background:var(--bg); padding:14px; }
+    header { background:var(--red); color:#fff; padding:14px; border-radius:14px; margin-bottom:12px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; margin-bottom:12px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .stat { background:#faf7f2; border:1px solid var(--border); border-radius:12px; padding:10px; }
+    .stat small { color:var(--muted); font-size:11px; display:block; }
+    .stat strong { font-size:18px; }
+    .btn { border:0; border-radius:10px; padding:9px 12px; font-weight:800; cursor:pointer; text-decoration:none; display:inline-block; font-size:12px; }
+    .btn-red { background:var(--red); color:#fff; } .btn-green { background:var(--green); color:#fff; }
+    .btn-outline { background:#fff; color:var(--red); border:1px solid var(--red); }
+    input, textarea { width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); margin-top:6px; font-size:13px; }
+    .pill { padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:#5e0c0c; }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <strong>CHASO MOMOS — Seller Dashboard</strong>
+    <div style="font-size:12px;opacity:.9">Owner: CHANDRAN • 6381528154</div>
+  </header>
+
+  <div class="card" id="lockBox">
+    <strong>Seller PIN Login</strong>
+    <input id="pinInput" type="password" placeholder="Seller PIN (default: 2026)" />
+    <button class="btn btn-red" style="margin-top:8px;width:100%" onclick="unlock()">Unlock Dashboard</button>
+  </div>
+
+  <div id="dash" style="display:none">
+    <div class="card">
+      <div class="grid">
+        <div class="stat"><small>Total Orders</small><strong id="sOrders">0</strong></div>
+        <div class="stat"><small>Customers</small><strong id="sUsers">0</strong></div>
+        <div class="stat"><small>Plates Sold</small><strong id="sPlates">0</strong></div>
+        <div class="stat"><small>Sales Amount</small><strong id="sAmount">₹0</strong></div>
+        <div class="stat"><small>Confirmed / Delivered</small><strong id="sActive">0</strong></div>
+        <div class="stat"><small>Cancelled</small><strong id="sCancel">0</strong></div>
+      </div>
+    </div>
+
+    <div id="ordersList"></div>
+
+    <div class="card">
+      <strong>Backup / Sync Orders JSON</strong>
+      <textarea id="jsonBox" rows="4" placeholder="Paste orders JSON from customer/device to merge"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-outline" onclick="exportOrders()">Export</button>
+        <button class="btn btn-green" onclick="importOrders()">Import & Merge</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="./config.js"></script>
+<script>
+  const CFG = window.CHASO_CONFIG;
+  let orders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
+  let users = JSON.parse(localStorage.getItem("chaso_users") || "{}");
+
+  function unlock() {
+    if (document.getElementById("pinInput").value.trim() !== CFG.sellerPin) return alert("PIN தப்பு");
+    document.getElementById("lockBox").style.display = "none";
+    document.getElementById("dash").style.display = "block";
+    render();
+  }
+
+  function render() {
+    const valid = orders.filter(o => o.status !== "Cancelled");
+    const cancelled = orders.filter(o => o.status === "Cancelled");
+    document.getElementById("sOrders").textContent = orders.length;
+    document.getElementById("sUsers").textContent = Object.keys(users).length;
+    document.getElementById("sPlates").textContent = valid.reduce((a,b)=>a+(b.plates||0),0);
+    document.getElementById("sAmount").textContent = "₹" + valid.reduce((a,b)=>a+(b.total||0),0);
+    document.getElementById("sActive").textContent = valid.length;
+    document.getElementById("sCancel").textContent = cancelled.length;
+
+    document.getElementById("ordersList").innerHTML = orders.map((o,i)=>`
+      <div class="card">
+        <div style="display:flex;justify-content:space-between"><strong>#${o.id} — ${o.name}</strong><span class="pill">${o.status}</span></div>
+        <div style="font-size:12px;color:var(--muted);margin:4px 0">${o.addr || "-"} • ${o.plates} plates • ₹${o.total} (${o.payMode})</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+          ${o.phone ? `<a class="btn btn-outline" href="tel:${o.phone}">Call</a>` : ""}
+          <button class="btn btn-green" onclick="setStatus(${i},'Delivered')">Delivered</button>
+          <button class="btn btn-red" onclick="setStatus(${i},'Cancelled')">Cancel Order</button>
+        </div>
+      </div>
+    `).join("") || `<div class="card">No orders yet.</div>`;
+  }
+
+  function setStatus(i, status) {
+    orders[i].status = status;
+    localStorage.setItem("chaso_history", JSON.stringify(orders));
+    if (status === "Cancelled") {
+      const o = orders[i];
+      const msg = `SELLER CANCELLED - ${CFG.brandName} (${o.id})\nCustomer: ${o.name}\nTotal: ₹${o.total}`;
+      window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`,"_blank");
+    }
+    render();
+  }
+
+  function exportOrders() { document.getElementById("jsonBox").value = JSON.stringify(orders); }
+  function importOrders() {
+    try {
+      const incoming = JSON.parse(document.getElementById("jsonBox").value);
+      if (!Array.isArray(incoming)) return alert("Invalid JSON");
+      const map = new Map(orders.map(o=>[o.id,o]));
+      incoming.forEach(o=>map.set(o.id,o));
+      orders = Array.from(map.values());
+      localStorage.setItem("chaso_history", JSON.stringify(orders));
+      render();
+    } catch { alert("JSON parse error"); }
+  }
+</script>
+</body>
+</html>
