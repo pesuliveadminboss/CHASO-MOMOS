@@ -10,8 +10,10 @@ window.CHASO_CONFIG = {
   cancelWindowMinutes: 15,
   delivery: {
     freeRadiusKm: 5,
-    maxRadiusKm: 10,
+    comfortMaxKm: 10,
+    maxRadiusKm: 20,
     singlePlateFeeKm5To10: 25,
-    freePlatesThreshold: 2
+    freePlatesThreshold: 2,
+    doubleFeeMultiplierAbove10Km: 2
   }
 };
