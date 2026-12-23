@@ -89,14 +89,14 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <strong data-i18n="loginTitle">Customer Login</strong>
-          <button class="btn btn-outline btn-sm" data-i18n="btnRegister" onclick="openRegister()">Register</button>
+          <button type="button" class="btn btn-outline btn-sm" data-i18n="btnRegister" onclick="openRegister()">Register</button>
         </div>
         <label data-i18n="lblNameOrPhone">Name or Phone Number</label>
         <input id="loginId" placeholder="Enter Name or Phone Number" />
         <label data-i18n="lblPin">PIN</label>
         <input id="loginPin" type="password" placeholder="Enter PIN" />
-        <button class="btn btn-primary" data-i18n="btnLoginContinue" onclick="loginUser()">Login / Continue</button>
-        <button class="btn btn-outline" data-i18n="btnSaveWa" onclick="saveLinkToWhatsApp()">Save Link to WhatsApp</button>
+        <button type="button" class="btn btn-primary" data-i18n="btnLoginContinue" onclick="loginUser()">Login / Continue</button>
+        <button type="button" class="btn btn-outline" data-i18n="btnSaveWa" onclick="saveLinkToWhatsApp()">Save Link to WhatsApp</button>
         <a class="btn btn-outline" id="callSupportBtn" href="tel:6381528154" data-i18n="btnCallSeller">Call Seller (CHANDRAN)</a>
       </div>
     </section>
@@ -106,14 +106,14 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <strong data-i18n="regTitle">New Customer Register</strong>
-          <button class="btn btn-outline btn-sm" data-i18n="btnBackLogin" onclick="openLogin()">Login</button>
+          <button type="button" class="btn btn-outline btn-sm" data-i18n="btnBackLogin" onclick="openLogin()">Login</button>
         </div>
         <label data-i18n="lblFullName">Full Name</label>
         <input id="regName" placeholder="Your Name" />
         <label data-i18n="lblPhone">Phone Number</label>
         <input id="regPhone" type="tel" placeholder="10-digit Phone Number" />
 
-        <button class="btn btn-outline" data-i18n="btnLiveGpsFill" onclick="fetchRegGPSAndAddress()">Use Live GPS & Auto-Fill Address</button>
+        <button type="button" class="btn btn-outline" data-i18n="btnLiveGpsFill" onclick="fetchRegGPSAndAddress()">Use Live GPS & Auto-Fill Address</button>
         <div id="regMap"></div>
 
         <div class="grid-2">
@@ -133,7 +133,7 @@
           <div><label data-i18n="lblPin">PIN</label><input id="regPin" type="password" placeholder="4+ digit PIN" /></div>
           <div><label data-i18n="lblConfirmPin">Confirm PIN</label><input id="regPin2" type="password" placeholder="Re-enter PIN" /></div>
         </div>
-        <button class="btn btn-green" data-i18n="btnContinue" onclick="registerUser()">Continue</button>
+        <button type="button" class="btn btn-green" data-i18n="btnContinue" onclick="registerUser()">Continue</button>
       </div>
     </section>
 
@@ -146,7 +146,7 @@
           <div style="flex:1">
             <strong>Veg Momos (10 pcs)</strong>
             <div style="color:var(--muted);font-size:12px" id="priceVegLbl">₹70 / plate</div>
-            <div class="qty-box"><button onclick="changeQty('veg',-1)">-</button><span id="qty-veg">0</span><button onclick="changeQty('veg',1)">+</button></div>
+            <div class="qty-box"><button type="button" onclick="changeQty('veg',-1)">-</button><span id="qty-veg">0</span><button type="button" onclick="changeQty('veg',1)">+</button></div>
           </div>
         </div>
         <div class="card menu-row">
@@ -154,7 +154,7 @@
           <div style="flex:1">
             <strong>Chicken Momos (5 pcs)</strong>
             <div style="color:var(--muted);font-size:12px" id="priceChk5Lbl">₹70 / plate</div>
-            <div class="qty-box"><button onclick="changeQty('chk5',-1)">-</button><span id="qty-chk5">0</span><button onclick="changeQty('chk5',1)">+</button></div>
+            <div class="qty-box"><button type="button" onclick="changeQty('chk5',-1)">-</button><span id="qty-chk5">0</span><button type="button" onclick="changeQty('chk5',1)">+</button></div>
           </div>
         </div>
         <div class="card menu-row">
@@ -162,11 +162,11 @@
           <div style="flex:1">
             <strong>Chicken Momos (10 pcs)</strong>
             <div style="color:var(--muted);font-size:12px" id="priceChk10Lbl">₹140 / plate</div>
-            <div class="qty-box"><button onclick="changeQty('chk10',-1)">-</button><span id="qty-chk10">0</span><button onclick="changeQty('chk10',1)">+</button></div>
+            <div class="qty-box"><button type="button" onclick="changeQty('chk10',-1)">-</button><span id="qty-chk10">0</span><button type="button" onclick="changeQty('chk10',1)">+</button></div>
           </div>
         </div>
       </div>
-      <button class="btn btn-primary" id="btnNextCheckout" data-i18n="btnNextCheckout" onclick="goCheckout()">Next: Checkout →</button>
+      <button type="button" class="btn btn-primary" id="btnNextCheckout" data-i18n="btnNextCheckout" onclick="goCheckout()">Next: Checkout →</button>
     </section>
 
     <!-- 4. ADDRESSES -->
@@ -188,15 +188,15 @@
           <div><label data-i18n="lblPincode">Pincode</label><input id="addrPincode" type="tel" /></div>
         </div>
         <input id="addrLat" type="hidden" /><input id="addrLng" type="hidden" />
-        <button class="btn btn-outline" data-i18n="btnLiveGpsFill" onclick="fetchAddrTabGPS()">Use Live GPS & Auto-Fill Address</button>
-        <button class="btn btn-primary" data-i18n="btnSaveAddr" onclick="saveNewAddress()">Save Address</button>
+        <button type="button" class="btn btn-outline" data-i18n="btnLiveGpsFill" onclick="fetchAddrTabGPS()">Use Live GPS & Auto-Fill Address</button>
+        <button type="button" class="btn btn-primary" data-i18n="btnSaveAddr" onclick="saveNewAddress()">Save Address</button>
       </div>
     </section>
 
     <!-- 5. CHECKOUT -->
     <section id="checkout" class="screen">
       <div class="card">
-        <button class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back / Edit Menu</button>
+        <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back / Edit Menu</button>
         <div class="locked-box" style="margin-top:10px">
           <strong id="chkNamePhone">-</strong>
           <div id="chkAddrText" style="color:var(--muted);font-size:12px;margin-top:4px">-</div>
@@ -204,7 +204,7 @@
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
           <label style="margin:0" data-i18n="lblSelectAddr">Delivery Address</label>
-          <button class="btn btn-outline btn-sm" data-i18n="btnManageAddr" onclick="showScreen('addresses',document.querySelectorAll('#appTabs button')[4])">Change</button>
+          <button type="button" class="btn btn-outline btn-sm" data-i18n="btnManageAddr" onclick="showScreen('addresses',document.querySelectorAll('#appTabs button')[4])">Change</button>
         </div>
         <select id="addrSelect" onchange="onSelectAddress()" style="margin-top:6px"></select>
         <label data-i18n="lblOrderType">Order Type</label>
@@ -222,14 +222,14 @@
         <div class="summary-line"><span data-i18n="lblItemsTotal">Items Total</span><strong id="sumItems">₹0</strong></div>
         <div class="summary-line"><span data-i18n="lblDeliveryFee">Delivery Charge</span><strong id="sumDelivery">₹0</strong></div>
         <div class="summary-line total-line"><span data-i18n="lblGrandTotal">Grand Total</span><strong id="sumTotal">₹0</strong></div>
-        <button class="btn btn-green" id="btnConfirmOrder" data-i18n="btnConfirmOrder" onclick="placeOrder()">Confirm Order & Send to WhatsApp</button>
+        <button type="button" class="btn btn-green" id="btnConfirmOrder" data-i18n="btnConfirmOrder" onclick="placeOrder()">Confirm Order & Send to WhatsApp</button>
       </div>
     </section>
 
     <!-- 6. TRACK -->
     <section id="track" class="screen">
       <div class="card">
-        <button class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back to Menu</button>
+        <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back to Menu</button>
         <div style="display:flex;justify-content:space-between;margin-top:8px"><strong id="trackOrderId">No Active Order</strong><span class="pill" id="trackStatus">Idle</span></div>
         <div id="trackTimer" style="font-size:12px;color:var(--muted);margin:6px 0"></div>
         <div id="map"></div><div id="cancelArea"></div>
@@ -239,7 +239,7 @@
         <strong data-i18n="rateTitle">Rate Chaso Momos</strong>
         <div class="stars" id="starBox"><span onclick="setRating(1)">★</span><span onclick="setRating(2)">★</span><span onclick="setRating(3)">★</span><span onclick="setRating(4)">★</span><span onclick="setRating(5)">★</span></div>
         <textarea id="reviewComment" rows="2" placeholder="Write your feedback..."></textarea>
-        <button class="btn btn-outline" data-i18n="btnSubmitRating" onclick="saveReview()">Submit Rating</button>
+        <button type="button" class="btn btn-outline" data-i18n="btnSubmitRating" onclick="saveReview()">Submit Rating</button>
       </div>
     </section>
 
@@ -251,33 +251,31 @@
   </main>
 </div>
 
+<script>
+  window.onerror = function (msg, src, line) {
+    alert("ERR: " + msg + " @ " + line);
+  };
+</script>
 <script src="./config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-  const cfg = window.CHASO_CONFIG?.firebase;
-  if (cfg && cfg.apiKey && !cfg.apiKey.startsWith("PASTE_")) {
-    const app = initializeApp(cfg);
-    const db = getFirestore(app);
-    onSnapshot(doc(db, "shopStatus", "chaso"), (snap) => {
-      if (!snap.exists()) return;
-      const d = snap.data();
-      localStorage.setItem("chaso_shop_control", JSON.stringify(d));
-      localStorage.setItem("chaso_shop_status", JSON.stringify(d));
-      if (window.applyLiveShopControl) window.applyLiveShopControl(d);
-    });
-  }
-</script>
 <script>
-  const CFG = window.CHASO_CONFIG;
+  const CFG = window.CHASO_CONFIG || {
+    brandName: "CHASO MOMOS",
+    ownerWhatsApp: "916381528154",
+    supportPhone: "6381528154",
+    upiId: "cchandran63332@ybl",
+    stallCoords: { lat: 11.08515, lng: 77.47680 },
+    prices: { veg: 70, chk5: 70, chk10: 140 },
+    prepMinutes: 60,
+    cancelWindowMinutes: 15,
+    delivery: { freeRadiusKm: 5, comfortMaxKm: 10, maxRadiusKm: 20, singlePlateFeeKm5To10: 25, freePlatesThreshold: 2, doubleFeeMultiplierAbove10Km: 2 }
+  };
   const MENU = JSON.parse(localStorage.getItem("chaso_menu_override") || "null") || CFG.prices;
   const PREP_MIN = MENU.prepMinutes || CFG.prepMinutes;
   const I18N = {
     en: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnBackLogin:"Login", regTitle:"New Customer Register", lblNameOrPhone:"Name or Phone Number", lblFullName:"Full Name", lblPhone:"Phone Number", lblPin:"PIN", lblConfirmPin:"Confirm PIN", btnLoginContinue:"Login / Continue", btnContinue:"Continue", btnSaveWa:"Save Link to WhatsApp", btnCallSeller:"Call Seller (CHANDRAN)", btnLiveGpsFill:"Use Live GPS & Auto-Fill Address", lblHouseNo:"House / Building No.", lblStreet:"Street / Road", lblArea:"Area / Landmark", lblDistrict:"District", lblPincode:"Pincode", menuBanner:"Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.", btnNextCheckout:"Next: Checkout →", savedAddrTitle:"Saved Delivery Addresses", addAddrTitle:"Add New Address", btnSaveAddr:"Save Address", btnBackMenu:"← Back / Edit Menu", lblSelectAddr:"Delivery Address", btnManageAddr:"Change", lblOrderType:"Order Type", lblReadyTime:"Ready Time (+60 min)", lblPayMode:"Payment Mode", lblPlates:"Plates", lblItemsTotal:"Items Total", lblDeliveryFee:"Delivery Charge", lblGrandTotal:"Grand Total", btnConfirmOrder:"Confirm Order & Send to WhatsApp", billTitle:"Order Bill / Receipt", rateTitle:"Rate Chaso Momos", btnSubmitRating:"Submit Rating" },
-    ta: { tabMenu:"மெனு", tabCheckout:"செக்அவுட்", tabTrack:"டிராக்", tabHistory:"ஹிஸ்டரி", tabAddresses:"அட்ரஸ்", tabLogout:"வெளியேறு", loginTitle:"கஸ்டமர் லாகின்", btnRegister:"ரெஜிஸ்டர்", btnBackLogin:"லாகின்", regTitle:"புதிய கஸ்டமர் ரெஜிஸ்டர்", lblNameOrPhone:"பெயர் அல்லது போன் நம்பர்", lblFullName:"முழுப் பெயர்", lblPhone:"போன் நம்பர்", lblPin:"பின்", lblConfirmPin:"பின் உறுதி செய்", btnLoginContinue:"லாகின் / தொடரவும்", btnContinue:"தொடரவும்", btnSaveWa:"WhatsApp-ல் லிங்க் சேவ்", btnCallSeller:"விற்பனையாளரை அழைக்க", btnLiveGpsFill:"லைவ் GPS & ஆட்டோ அட்ரஸ்", lblHouseNo:"வீடு / கட்டிட எண்", lblStreet:"தெரு / சாலை", lblArea:"பகுதி / அடையாளம்", lblDistrict:"மாவட்டம்", lblPincode:"பின்கோடு", menuBanner:"சூடாக ஆவி பறக்கும் (+60 நிமிடம்). 0–5 km இலவசம்.", btnNextCheckout:"அடுத்து: செக்அவுட் →", savedAddrTitle:"சேமித்த முகவரிகள்",
-          hi: { tabMenu:"मेनू", tabCheckout:"चेकआउट", tabTrack:"ट्रैक", tabHistory:"हिस्ट्री", tabAddresses:"पता", tabLogout:"लॉगआउट", loginTitle:"ग्राहक लॉगिन", btnRegister:"रजिस्टर", btnBackLogin:"लॉगिन", regTitle:"नया रजिस्टर", lblNameOrPhone:"नाम या फ़ोन", lblFullName:"पूरा नाम", lblPhone:"फ़ोन नंबर", lblPin:"पिन", lblConfirmPin:"पिन कन्फर्म", btnLoginContinue:"लॉगिन / जारी रखें", btnContinue:"जारी रखें", btnSaveWa:"WhatsApp में सेव", btnCallSeller:"कॉल करें", btnLiveGpsFill:"लाइव GPS और पता भरें", lblHouseNo:"मकान नं.", lblStreet:"रोड", lblArea:"एरिया", lblDistrict:"ज़िला", lblPincode:"पिनकोड", btnNextCheckout:"चेकआउट →", savedAddrTitle:"सेव पते", addAddrTitle:"नया पता", btnSaveAddr:"सेव करें", btnBackMenu:"← मेनू", lblSelectAddr:"डिलीवरी पता", btnManageAddr:"बदलें", lblOrderType:"प्रकार", lblReadyTime:"समय", lblPayMode:"भुगतान", lblPlates:"प्लेट्स", lblItemsTotal:"आइटम", lblDeliveryFee:"डिलीवरी", lblGrandTotal:"कुल", btnConfirmOrder:"ऑर्डर & WhatsApp", billTitle:"बिल", rateTitle:"रेटिंग", btnSubmitRating:"भेजें" },
+    ta: { tabMenu:"மெனு", tabCheckout:"செக்அவுட்", tabTrack:"டிராக்", tabHistory:"ஹிஸ்டரி", tabAddresses:"அட்ரஸ்", tabLogout:"வெளியேறு", loginTitle:"கஸ்டமர் லாகின்", btnRegister:"ரெஜிஸ்டர்", btnBackLogin:"லாகின்", regTitle:"புதிய கஸ்டமர் ரெஜிஸ்டர்", lblNameOrPhone:"பெயர் அல்லது போன் நம்பர்", lblFullName:"முழுப் பெயர்", lblPhone:"போன் நம்பர்", lblPin:"பின்", lblConfirmPin:"பின் உறுதி செய்", btnLoginContinue:"லாகின் / தொடரவும்", btnContinue:"தொடரவும்", btnSaveWa:"WhatsApp-ல் லிங்க் சேவ்", btnCallSeller:"விற்பனையாளரை அழைக்க", btnLiveGpsFill:"லைவ் GPS & ஆட்டோ அட்ரஸ்", lblHouseNo:"வீடு / கட்டிட எண்", lblStreet:"தெரு / சாலை", lblArea:"பகுதி / அடையாளம்", lblDistrict:"மாவட்டம்", lblPincode:"பின்கோடு", menuBanner:"சூடாக ஆவி பறக்கும் (+60 நிமிடம்). 0–5 km இலவசம்.", btnNextCheckout:"அடுத்து: செக்அவுட் →", savedAddrTitle:"சேமித்த முகவரிகள்", addAddrTitle:"புதிய முகவரி", btnSaveAddr:"சேமி", btnBackMenu:"← மெனு", lblSelectAddr:"டெலிவரி முகவரி", btnManageAddr:"மாற்று", lblOrderType:"ஆர்டர் வகை", lblReadyTime:"தயார் நேரம்", lblPayMode:"கட்டணம்", lblPlates:"பிளேட்டுகள்", lblItemsTotal:"பொருட்கள்", lblDeliveryFee:"டெலிவரி", lblGrandTotal:"மொத்தம்", btnConfirmOrder:"ஆர்டர் & WhatsApp", billTitle:"பில்", rateTitle:"மதிப்பீடு", btnSubmitRating:"அனுப்பு" },
+    hi: { tabMenu:"मेनू", tabCheckout:"चेकआउट", tabTrack:"ट्रैक", tabHistory:"हिस्ट्री", tabAddresses:"पता", tabLogout:"लॉगआउट", loginTitle:"ग्राहक लॉगिन", btnRegister:"रजिस्टर", btnBackLogin:"लॉगिन", regTitle:"नया रजिस्टर", lblNameOrPhone:"नाम या फ़ोन", lblFullName:"पूरा नाम", lblPhone:"फ़ोन नंबर", lblPin:"पिन", lblConfirmPin:"पिन कन्फर्म", btnLoginContinue:"लॉगिन / जारी रखें", btnContinue:"जारी रखें", btnSaveWa:"WhatsApp में सेव", btnCallSeller:"कॉल करें", btnLiveGpsFill:"लाइव GPS और पता भरें", lblHouseNo:"मकान नं.", lblStreet:"रोड", lblArea:"एरिया", lblDistrict:"ज़िला", lblPincode:"पिनकोड", btnNextCheckout:"चेकआउट →", savedAddrTitle:"सेव पते", addAddrTitle:"नया पता", btnSaveAddr:"सेव करें", btnBackMenu:"← मेनू", lblSelectAddr:"डिलीवरी पता", btnManageAddr:"बदलें", lblOrderType:"प्रकार", lblReadyTime:"समय", lblPayMode:"भुगतान", lblPlates:"प्लेट्स", lblItemsTotal:"आइटम", lblDeliveryFee:"डिलीवरी", lblGrandTotal:"कुल", btnConfirmOrder:"ऑर्डर & WhatsApp", billTitle:"बिल", rateTitle:"रेटिंग", btnSubmitRating:"भेजें" },
     ml: { tabMenu:"മെനു", tabCheckout:"ചെക്ക്ഔട്ട്", tabTrack:"ട്രാക്ക്", tabHistory:"ഹിസ്റ്ററി", tabAddresses:"വിലാസം", tabLogout:"ലോഗൗട്ട്", loginTitle:"ലോഗിൻ", btnRegister:"രജിസ്റ്റർ", btnBackLogin:"ലോഗിൻ", regTitle:"രജിസ്റ്റർ", lblNameOrPhone:"പേര് / ഫോൺ", lblFullName:"പേര്", lblPhone:"ഫോൺ", lblPin:"പിൻ", lblConfirmPin:"കൺഫേം പിൻ", btnLoginContinue:"ലോഗിൻ", btnContinue:"തുടരുക", btnSaveWa:"WhatsApp സേവ്", btnCallSeller:"വിളിക്കുക", btnLiveGpsFill:"GPS & വിലാസം", btnNextCheckout:"ചെക്ക്ഔട്ട് →", btnConfirmOrder:"WhatsApp ഓർഡർ" },
     te: { tabMenu:"మెనూ", tabCheckout:"చెక్అవుట్", tabTrack:"ట్రాక్", tabHistory:"హిస్టరీ", tabAddresses:"చిరునామా", tabLogout:"లాగౌట్", loginTitle:"లాగిన్", btnRegister:"రిజిస్టర్", btnBackLogin:"లాగిన్", regTitle:"రిజిస్టర్", lblNameOrPhone:"పేరు / ఫోన్", lblFullName:"పేరు", lblPhone:"ఫోన్", lblPin:"పిన్", lblConfirmPin:"కన్ఫర్మ్ పిన్", btnLoginContinue:"లాగిన్", btnContinue:"కొనసాగించు", btnSaveWa:"WhatsApp సేవ్", btnCallSeller:"కాల్", btnLiveGpsFill:"GPS & చిరునామా", btnNextCheckout:"చెక్అవుట్ →", btnConfirmOrder:"WhatsApp ఆర్డర్" },
     kn: { tabMenu:"ಮೆನು", tabCheckout:"ಚೆಕ್ಔಟ್", tabTrack:"ಟ್ರ್ಯಾಕ್", tabHistory:"ಹಿಸ್ಟರಿ", tabAddresses:"ವಿಳಾಸ", tabLogout:"ಲಾಗ್ಔಟ್", loginTitle:"ಲಾಗಿನ್", btnRegister:"ರಿಜಿಸ್ಟರ್", btnBackLogin:"ಲಾಗಿನ್", regTitle:"ರಿಜಿಸ್ಟರ್", lblNameOrPhone:"ಹೆಸರು / ಫೋನ್", lblFullName:"ಹೆಸರು", lblPhone:"ಫೋನ್", lblPin:"ಪಿನ್", lblConfirmPin:"ಖಚಿತ ಪಿನ್", btnLoginContinue:"ಲಾಗಿನ್", btnContinue:"ಮುಂದುವರಿಸಿ", btnSaveWa:"WhatsApp ಸೇವ್", btnCallSeller:"ಕರೆ", btnLiveGpsFill:"GPS & ವಿಳಾಸ", btnNextCheckout:"ಚೆಕ್ಔಟ್ →", btnConfirmOrder:"WhatsApp ಆರ್ಡರ್" },
@@ -354,6 +352,7 @@
   }
 
   function initRegMap() {
+    if (typeof L === "undefined") return;
     if (!regMap) {
       regMap = L.map("regMap").setView([CFG.stallCoords.lat, CFG.stallCoords.lng], 13);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(regMap);
@@ -384,8 +383,7 @@
       document.getElementById("regLat").value = lat;
       document.getElementById("regLng").value = lng;
       initRegMap();
-      regMap.setView([lat, lng], 16);
-      regMarker.setLatLng([lat, lng]);
+      if (regMap && regMarker) { regMap.setView([lat, lng], 16); regMarker.setLatLng([lat, lng]); }
       const addr = await reverseGeocode(lat, lng);
       if (addr) {
         if (addr.house) document.getElementById("regHouse").value = addr.house;
@@ -618,7 +616,7 @@
     document.getElementById("trackTimer").textContent = `Ready by ${o.readyTime} (${PREP_MIN}m prep)`;
     const mins = (Date.now() - o.createdAt) / 60000, area = document.getElementById("cancelArea");
     if (o.status === "Delivered" || o.status === "Cancelled") area.innerHTML = "";
-    else if (mins <= CFG.cancelWindowMinutes) area.innerHTML = `<button class="btn btn-outline" onclick="cancelOrder()">Cancel Order (${Math.ceil(CFG.cancelWindowMinutes - mins)}m left)</button>`;
+    else if (mins <= CFG.cancelWindowMinutes) area.innerHTML = `<button type="button" class="btn btn-outline" onclick="cancelOrder()">Cancel Order (${Math.ceil(CFG.cancelWindowMinutes - mins)}m left)</button>`;
     else area.innerHTML = `<div class="banner">${CFG.cancelWindowMinutes}m expired — Call: <a href="tel:${CFG.supportPhone}">${CFG.supportPhone}</a></div>`;
     document.getElementById("billText").textContent = `${CFG.brandName} BILL (#${o.id})\nCustomer: ${o.name} (${o.phone || "-"})\nAddress: ${o.addr}\nVeg 10pcs: ${o.qty.veg} | Chk 5pcs: ${o.qty.chk5} | Chk 10pcs: ${o.qty.chk10}\nItems: ₹${o.itemsTotal} | Delivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}\nStatus: ${o.status}`;
   }
@@ -635,6 +633,7 @@
   }
 
   function initMap() {
+    if (typeof L === "undefined") return;
     if (!map) {
       map = L.map("map").setView([CFG.stallCoords.lat, CFG.stallCoords.lng], 13);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(map);
@@ -667,5 +666,32 @@
   changeLang(savedLang);
   openLogin();
 </script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  try {
+    const cfg = window.CHASO_CONFIG?.firebase;
+    if (cfg && cfg.apiKey && !cfg.apiKey.startsWith("PASTE_")) {
+      const app = initializeApp(cfg);
+      const db = getFirestore(app);
+      onSnapshot(
+        doc(db, "shopStatus", "chaso"),
+        (snap) => {
+          if (!snap.exists()) return;
+          const d = snap.data();
+          localStorage.setItem("chaso_shop_control", JSON.stringify(d));
+          localStorage.setItem("chaso_shop_status", JSON.stringify(d));
+          if (window.applyLiveShopControl) window.applyLiveShopControl(d);
+        },
+        (err) => console.warn("Firestore sync notice:", err.message)
+      );
+    }
+  } catch (e) {
+    console.warn("Firebase init skipped:", e.message);
+  }
+</script>
 </body>
 </html>
+  
+          
