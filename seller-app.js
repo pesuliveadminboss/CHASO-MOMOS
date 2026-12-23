@@ -239,6 +239,7 @@ function renderSummaryAndOrders() {
     const hasMap = o.lat != null && o.lng != null && o.lat !== "" && o.lng !== "";
     const mapUrl = hasMap ? `https://maps.google.com/?q=${encodeURIComponent(o.lat)},${encodeURIComponent(o.lng)}` : "";
     const cleanPhone = escHtml(String(o.phone || "").replace(/\D/g, ""));
+    const statusLabel = o.status === "Cancelled" ? "✕ Cancelled" : escHtml(o.status);
 
     return `
       <div class="card">
@@ -247,7 +248,7 @@ function renderSummaryAndOrders() {
             <strong>#${escHtml(o.id)} — ${escHtml(o.name)}</strong>
             <div style="font-size:12px;color:var(--muted);margin-top:2px">${Number(o.plates || 0)} plates • ₹${Number(o.total || 0)} (${escHtml(o.payMode || "COD")}) • Tap to ${isOpen ? "hide" : "open"}</div>
           </div>
-          <span class="pill">${escHtml(o.status)}</span>
+          <span class="pill" style="${o.status === "Cancelled" ? "background:#fee2e2;color:#991b1b" : ""}">${statusLabel}</span>
         </div>
 
         <div class="order-detail" style="display:${isOpen ? "block" : "none"}">
@@ -261,7 +262,7 @@ function renderSummaryAndOrders() {
             <div class="item-lines">${itemLines}</div>
             <div style="margin-top:6px"><strong>Items Total:</strong> ₹${Number(o.itemsTotal || 0)} | <strong>Delivery:</strong> ₹${Number(o.deliveryFee || 0)}</div>
             <div><strong>Grand Total:</strong> ₹${Number(o.total || 0)} (${escHtml(o.payMode || "COD")})</div>
-            ${o.cancelReason ? `<div style="margin-top:6px;color:#991b1b"><strong>Cancel Reason:</strong> ${escHtml(o.cancelReason)}</div>` : ""}
+            ${o.cancelReason ? `<div style="margin-top:6px;color:#991b1b"><strong>✕ Cancel Reason:</strong> ${escHtml(o.cancelReason)}</div>` : ""}
             ${hasMap ? `<div style="margin-top:6px"><a class="map-link" href="${mapUrl}" target="_blank" rel="noopener">📍 Open Customer Location in Google Maps</a></div>` : `<div class="note">Location link not shared</div>`}
           </div>
         </div>
@@ -315,7 +316,7 @@ async function setStatus(i, status, notifyCustomerWa = false) {
     if (notifyCustomerWa) {
       window.open(buildCustomerCancelWhatsAppUrl(target), "_blank");
     } else {
-      const msg = `SELLER CANCELLED - ${CFG.brandName} (${target.id})\nCustomer: ${target.name}\nTotal: ₹${target.total}`;
+      const msg = `✕ SELLER CANCELLED - ${CFG.brandName} (${target.id})\nCustomer: ${target.name}\nTotal: ₹${target.total}`;
       window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank");
     }
   }
