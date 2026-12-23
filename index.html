@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chaso Momos — Order Web App</title>
+  <link rel="icon" type="image/png" href="./logo.png?v=7" />
+  <link rel="apple-touch-icon" href="./logo.png?v=7" />
+  <meta property="og:title" content="Chaso Momos — Order Web App" />
+  <meta property="og:description" content="Freshly steamed handmade Veg & Chicken Momos — Padiyur, Kangayam Road, Tiruppur." />
+  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=7" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root { --red:#8e1616; --red-dark:#5e0c0c; --gold:#f5b82e; --bg:#f6f3ee; --card:#fff; --text:#1c1917; --muted:#6b6560; --green:#16a34a; --border:#e5dfd7; }
@@ -13,7 +18,8 @@
     header { background:var(--red); color:#fff; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; position:sticky; top:0; z-index:20; }
     .brand { display:flex; align-items:center; gap:9px; min-width:0; }
     .drawer-btn { width:34px; height:34px; border-radius:8px; border:1px solid rgba(255,255,255,.35); background:rgba(0,0,0,.15); color:#fff; font-size:18px; font-weight:800; cursor:pointer; display:none; place-items:center; flex-shrink:0; }
-    .brand-badge { width:36px; height:36px; border-radius:50%; background:var(--gold); color:var(--red-dark); font-weight:900; display:grid; place-items:center; flex-shrink:0; }
+    .brand-badge { width:38px; height:38px; border-radius:50%; background:var(--gold); color:var(--red-dark); font-weight:900; display:grid; place-items:center; flex-shrink:0; overflow:hidden; padding:0; border:1.5px solid var(--gold); }
+    .brand-badge img { width:100%; height:100%; object-fit:cover; display:block; }
     .brand h1 { margin:0; font-size:15px; white-space:nowrap; line-height:1.1; }
     .shop-status-sub { display:flex; align-items:center; gap:5px; font-size:11px; font-weight:700; margin-top:2px; }
     .status-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px currentColor; display:inline-block; }
@@ -73,7 +79,9 @@
   <header>
     <div class="brand">
       <button type="button" class="drawer-btn" id="drawerBtn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
-      <div class="brand-badge" id="brandLogoBadge">CS</div>
+      <div class="brand-badge" id="brandLogoBadge">
+        <img src="./logo.png?v=7" alt="Chaso Momos" />
+      </div>
       <div>
         <h1>CHASO MOMOS</h1>
         <div class="shop-status-sub">
@@ -311,7 +319,6 @@
       alert("Profile updated!");
     }
   }
-  const origEnterApp = window.enterApp;
   const tabObserver = new MutationObserver(() => {
     const tabs = document.getElementById("appTabs");
     const btn = document.getElementById("drawerBtn");
