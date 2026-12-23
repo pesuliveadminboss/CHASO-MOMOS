@@ -4,12 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chaso Momos — Seller Dashboard</title>
+  <link rel="icon" type="image/png" href="./logo.png?v=8" />
   <style>
     :root { --red:#8e1616; --gold:#f5b82e; --bg:#f6f3ee; --card:#fff; --border:#e5dfd7; --muted:#6b6560; --green:#16a34a; --amber:#d97706; }
     * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
     body { margin:0; background:#1c1917; display:flex; justify-content:center; min-height:100vh; }
     .shell { width:100%; max-width:460px; background:var(--bg); padding:14px; }
-    header { background:var(--red); color:#fff; padding:14px; border-radius:14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
+    header { background:var(--red); color:#fff; padding:14px; border-radius:14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .hdr-brand { display:flex; align-items:center; gap:10px; }
+    .hdr-logo { width:44px; height:44px; border-radius:50%; overflow:hidden; border:2px solid var(--gold); flex-shrink:0; }
+    .hdr-logo img { width:100%; height:100%; object-fit:cover; display:block; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; margin-bottom:12px; }
     .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .stat { background:#faf7f2; border:1px solid var(--border); border-radius:12px; padding:10px; }
@@ -24,6 +28,7 @@
     .btn-red { background:var(--red); color:#fff; }
     .btn-green { background:var(--green); color:#fff; }
     .btn-outline { background:#fff; color:var(--red); border:1px solid var(--red); }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
     label { display:block; font-size:12px; font-weight:700; margin:8px 0 4px; }
     input, textarea, select { width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); font-size:13px; background:#fff; }
     .pill { padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:#5e0c0c; }
@@ -31,19 +36,26 @@
     .order-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; cursor:pointer; }
     .order-detail { margin-top:8px; }
     .detail-box { background:#faf7f2; border:1px solid var(--border); border-radius:10px; padding:10px; font-size:12px; line-height:1.5; }
-    .item-lines { margin-top:2px; padding-left:4px; }
-    .map-link { color:var(--red); font-weight:800; text-decoration:underline; }
+    .item-lines { margin-top:4px; }
     .filter-row { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
     .check-row { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; font-weight:700; }
     .check-row input { width:auto; }
+    .summary-line { display:flex; justify-content:space-between; font-size:13px; margin:5px 0; }
+    .progress-wrap { height:10px; background:#e5dfd7; border-radius:999px; overflow:hidden; margin:6px 0; }
+    .progress-bar { height:100%; background:linear-gradient(90deg,var(--red),var(--gold)); width:0%; }
+    .profit-box { background:#f0fdf4; border:1px solid #86efac; color:#166534; border-radius:10px; padding:10px; margin-top:8px; font-weight:800; }
+    .pay-strip { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:8px 10px; font-size:12px; font-weight:700; margin-top:8px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; }
   </style>
 </head>
 <body>
 <div class="shell">
   <header>
-    <div>
-      <strong>CHASO MOMOS — Seller</strong>
-      <div style="font-size:12px;opacity:.9" id="sellerSub">CHANDRAN • Locked</div>
+    <div class="hdr-brand">
+      <div class="hdr-logo"><img src="./logo.png?v=8" alt="Chaso Momos" /></div>
+      <div>
+        <strong style="font-size:16px">CHASO MOMOS</strong>
+        <div style="font-size:12px;opacity:.92" id="sellerSub">Seller Dashboard • Locked</div>
+      </div>
     </div>
     <button class="btn btn-outline" id="lockBtn" style="display:none" onclick="logoutSeller()">Lock</button>
   </header>
@@ -58,7 +70,7 @@
   </div>
 
   <div id="dash" style="display:none">
-    <!-- 1. SHOP STATUS, 12-HR TIMING & LEAVE CONTROL -->
+    <!-- 1. SHOP STATUS, DAYS & 12-HR AM/PM TIMING -->
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <strong>Shop Status & Timing (12-hr AM/PM)</strong>
@@ -66,84 +78,121 @@
       </div>
       <div class="note">Padiyur, Kangayam Rd</div>
 
-      <div id="opt-OPEN" class="status-opt" onclick="selectStatusMode('OPEN')">
-        <span>● OPEN NOW</span><span>✓</span>
-      </div>
-      <div id="opt-CLOSED" class="status-opt" onclick="selectStatusMode('CLOSED')">
-        <span>● CLOSED FOR TODAY</span><span>✓</span>
-      </div>
-      <div id="opt-LEAVE" class="status-opt" onclick="selectStatusMode('LEAVE')">
-        <span>● ON LEAVE / HOLIDAY</span><span>✓</span>
-      </div>
+      <div id="opt-OPEN" class="status-opt" onclick="selectStatusMode('OPEN')"><span>● OPEN NOW</span><span>✓</span></div>
+      <div id="opt-CLOSED" class="status-opt" onclick="selectStatusMode('CLOSED')"><span>● CLOSED FOR TODAY</span><span>✓</span></div>
+      <div id="opt-LEAVE" class="status-opt" onclick="selectStatusMode('LEAVE')"><span>● ON LEAVE / HOLIDAY</span><span>✓</span></div>
+
+      <label>Operating Days (Shown in App)</label>
+      <input id="shopDaysInput" value="Mon - Sat" onchange="calcHours()" placeholder="e.g. Mon - Sat or Mon - Fri" />
 
       <div class="grid" style="margin-top:8px">
         <div><label>Open Time</label><input id="openTime" type="time" value="16:00" onchange="calcHours()" /></div>
         <div><label>Close Time</label><input id="closeTime" type="time" value="19:00" onchange="calcHours()" /></div>
       </div>
-      <div class="note" id="hoursText">Today duration: 3.0 hrs</div>
+      <div class="note" id="hoursText">Mon - Sat • 04:00 PM - 07:00 PM (3.0 hrs)</div>
 
-      <label class="check-row">
-        <input id="pickupOnlyToggle" type="checkbox" />
-        <span>Pickup only (pause delivery during rain/peak)</span>
-      </label>
-
+      <label class="check-row"><input id="pickupOnlyToggle" type="checkbox" /><span>Pickup only (pause delivery during rain/peak)</span></label>
       <label>Leave / Status Message for Customers</label>
-      <textarea id="leaveMsgInput" rows="2" placeholder="e.g. On leave till Friday. Reopening 4:00 PM."></textarea>
+      <textarea id="leaveMsgInput" rows="2" placeholder="e.g. On leave till Friday. Reopening 04:00 PM."></textarea>
       <button class="btn btn-green btn-full" style="margin-top:8px" onclick="saveShopStatus()">Update Shop Status</button>
       <div class="note" id="statusSavedNote"></div>
     </div>
 
-    <!-- 2. TODAY'S SUMMARY, DAILY TARGET & 30-DAY SALES -->
+    <!-- 2. DATE FILTERS, MONTHLY/WEEKLY, INCOME, INVESTMENT & NET PROFIT -->
     <div class="card">
-      <strong>Today's Summary & Target</strong>
-      <div class="grid" style="margin-top:8px">
-        <div class="stat"><small>Today's Orders</small><strong id="sTodayOrders">0</strong></div>
-        <div class="stat"><small>Today's Sales</small><strong id="sTodaySales">₹0</strong></div>
-        <div class="stat"><small>Cancelled Today</small><strong id="sTodayCancel">0</strong></div>
-        <div class="stat"><small>Confirmed Orders</small><strong id="sConfirmedOrders">0</strong></div>
-        <div class="stat"><small>Plates Sold Today</small><strong id="sTodayPlates">0</strong></div>
-        <div class="stat"><small>New Customers Today</small><strong id="sNewCust">0</strong></div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Seller Dashboard Summary</strong>
+        <span class="pill" id="activeDateBadge">Today</span>
       </div>
-      <div class="note" id="sPlatesBreakdown" style="margin-top:8px">Veg(10p): 0 • Chk(5p): 0 • Chk(10p): 0 • Total pcs: 0 • Remaining to target: 200</div>
-      <div class="note" id="sMonthSales" style="font-weight:700;color:var(--red)">30-day Sales: ₹0 (0 orders)</div>
-      <div class="grid" style="margin-top:8px;align-items:end">
-        <div><label>Daily Target (pcs)</label><input id="dailyTargetInput" type="number" value="200" min="1" /></div>
-        <div><button class="btn btn-outline btn-full" onclick="saveDailyTarget()">Save Target</button></div>
-      </div>
-    </div>
 
-    <!-- 3. MENU, PIECE & PREP TIME EDITOR -->
-    <div class="card">
-      <strong>Menu, Price & Prep Editor</strong>
-      <div class="grid" style="margin-top:6px">
-        <div><label>Veg 10 pcs (₹)</label><input id="pVeg" type="number" /></div>
-        <div><label>Chicken 5 pcs (₹)</label><input id="pChk5" type="number" /></div>
-        <div><label>Chicken 10 pcs (₹)</label><input id="pChk10" type="number" /></div>
-        <div><label>Prep Min</label><input id="pPrep" type="number" /></div>
+      <div class="filter-row">
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('YESTERDAY')">Yesterday</button>
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('TODAY')">Today</button>
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('TOMORROW')">Tomorrow</button>
+        <input type="date" style="width:auto;padding:6px 8px;font-size:12px" onchange="setOrderFilterDate(this.value)" />
       </div>
-      <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="saveMenuPrices()">Save Menu Prices</button>
 
-      <div style="margin-top:10px;border-top:1px dashed var(--border);padding-top:8px">
-        <strong style="font-size:12px">Add Extra Menu Item</strong>
-        <div class="grid" style="margin-top:6px">
-          <div><label>Item Name</label><input id="newMenuName" placeholder="e.g. Kurkure Momos" /></div>
-          <div>
-            <label>Pieces</label>
-            <select id="newMenuPieces">
-              <option value="5">5 pcs</option>
-              <option value="10" selected>10 pcs</option>
-              <option value="15">15 pcs</option>
-            </select>
-          </div>
-          <div><label>Price (₹)</label><input id="newMenuPrice" type="number" value="90" /></div>
-          <div><label>Spice Level</label><input id="newMenuSpice" value="Medium" /></div>
+      <div class="card" style="background:#faf7f2;margin-top:10px">
+        <div class="filter-row" style="margin-top:0">
+          <button type="button" class="btn btn-outline" onclick="setPeriodMode('MONTHLY')">Monthly</button>
+          <button type="button" class="btn btn-outline" onclick="setPeriodMode('WEEKLY')">Weekly</button>
         </div>
-        <button class="btn btn-green btn-full" style="margin-top:8px" onclick="addDynamicMenuItem()">Add Item</button>
-        <div id="dynamicMenuList"></div>
+        <div class="note">One Month Total Income</div>
+        <strong style="font-size:20px" id="periodIncomeVal">₹0</strong>
+        <div class="note" id="periodDaysList">No data</div>
+      </div>
+
+      <div class="grid">
+        <div class="stat"><small>Your Income (Gross)</small><strong id="yourIncomeVal">₹0</strong></div>
+        <div class="stat"><small>Total Momos Sold</small><strong id="totalMomosSoldVal">0 Momos</strong></div>
+        <div class="stat"><small>Bike Delivery Fees</small><strong id="bikeDeliveryFeeVal">₹0</strong></div>
+        <div class="stat"><small>Total Expenses</small><strong id="totalExpensesVal">₹0</strong></div>
+      </div>
+
+      <div class="card" style="background:#faf7f2;margin-top:10px">
+        <strong>Today's Investment & Expenses (Materials & Fuel)</strong>
+        <div class="grid" style="margin-top:6px">
+          <div><label>Materials (₹)</label><input id="expenseMaterialsInput" type="number" min="0" value="0" /></div>
+          <div><label>Fuel (₹)</label><input id="expenseFuelInput" type="number" min="0" value="0" /></div>
+        </div>
+        <button type="button" class="btn btn-green btn-full" style="margin-top:8px" onclick="saveDailyExpenses()">Confirm Investment & Expenses</button>
+        <div class="profit-box">Remaining Net Profit: <span id="remainingNetProfitVal">₹0</span></div>
+      </div>
+
+      <div class="card" style="background:#faf7f2;margin-top:10px">
+        <div style="text-align:center">
+          <small style="color:var(--muted);font-weight:700">Today's Target</small>
+          <div><strong id="todayTargetText">0 / 250 Momos (0%)</strong></div>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="targetProgressBar"></div></div>
+        <div class="note" id="rateCalcText">₹14 / pc → 0 × ₹14 = ₹0</div>
+        <div class="grid" style="margin-top:8px;align-items:end">
+          <div><label>Target (Momos)</label><input id="dailyTargetInput" type="number" value="250" min="1" /></div>
+          <div><label>Per-Piece Rate (₹)</label><input id="perPieceRateInput" type="number" value="14" min="0" /></div>
+        </div>
+        <button type="button" class="btn btn-outline btn-full" style="margin-top:8px" onclick="saveDailyTarget()">Save Target & Rate</button>
+        <div id="itemBreakdownList" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card" style="background:#faf7f2;margin-top:10px">
+        <strong>Time-Wise Shift Log</strong>
+        <div id="shiftLogBox" style="margin-top:6px"></div>
+      </div>
+
+      <div class="pay-strip">
+        <span>Cash Collected: <strong id="cashCollectedVal">₹0</strong></span>
+        <span>UPI Collected: <strong id="upiCollectedVal">₹0</strong></span>
+      </div>
+
+      <div class="grid" style="margin-top:10px">
+        <button type="button" class="btn btn-outline" onclick="downloadSellerPdfReport()">Download Daily PDF Report</button>
+        <button type="button" class="btn btn-green" onclick="sendSummaryToChandranWhatsApp()">Send Summary to Chandran</button>
       </div>
     </div>
 
-    <!-- 4. STALL ADDRESS & GPS (ONE-TIME) -->
+    <!-- 3. 100% EDITABLE MENU EDITOR (ADD / EDIT / DELETE ALL ITEMS) -->
+    <div class="card">
+      <strong>100% Editable Menu Editor</strong>
+      <div class="grid" style="margin-top:6px">
+        <div><label>Item Name</label><input id="newMenuName" placeholder="e.g. Steamed Chicken Momos" /></div>
+        <div>
+          <label>Pieces</label>
+          <select id="newMenuPieces">
+            <option value="5">5 pcs</option>
+            <option value="10" selected>10 pcs</option>
+            <option value="15">15 pcs</option>
+          </select>
+        </div>
+        <div><label>Price (₹)</label><input id="newMenuPrice" type="number" value="70" /></div>
+        <div><label>Spice Level</label><input id="newMenuSpice" value="Medium" /></div>
+      </div>
+      <label>Photo URL / Path</label>
+      <input id="newMenuPhoto" value="./logo.png" placeholder="./logo.png" />
+      <button type="button" class="btn btn-green btn-full" id="menuSaveBtn" style="margin-top:8px" onclick="addOrUpdateMenuItem()">Add / Save Menu Item</button>
+      <div id="dynamicMenuList"></div>
+    </div>
+
+    <!-- 4. STALL ADDRESS & GPS -->
     <div class="card">
       <strong>Stall Address & GPS</strong>
       <label>Shop Address</label>
@@ -158,7 +207,7 @@
       </div>
     </div>
 
-    <!-- 5. ORDER FILTERS & ORDERS LIST -->
+    <!-- 5. ORDERS FILTER & ORDERS LIST -->
     <div class="card">
       <strong>Orders Filter (Default: All)</strong>
       <div class="filter-row">
@@ -167,10 +216,6 @@
         <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('YESTERDAY')">Yesterday</button>
         <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('CONFIRMED_DELIVERED')">Confirmed/Delivered</button>
         <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('CANCELLED')">Cancelled</button>
-      </div>
-      <div class="grid" style="margin-top:8px;align-items:end">
-        <div><label>Pick Date</label><input type="date" onchange="setOrderFilterDate(this.value)" /></div>
-        <div><button type="button" class="btn btn-outline btn-full" onclick="setOrderFilterDate('');renderSummaryAndOrders()">Clear Date</button></div>
       </div>
     </div>
 
@@ -191,6 +236,7 @@
 
 <script src="./config.js"></script>
 <script src="./i18n-data.js"></script>
+<script src="./order-flow.js"></script>
 <script src="./seller-ops.js"></script>
 <script src="./seller-app.js"></script>
 <script type="module">
