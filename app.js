@@ -24,19 +24,91 @@ const CFG = window.CHASO_CONFIG || {
 const MENU = JSON.parse(localStorage.getItem("chaso_menu_override") || "null") || CFG.prices;
 const PREP_MIN = MENU.prepMinutes || CFG.prepMinutes;
 
+const CANCEL_REASONS_BY_LANG = {
+  en: [
+    "Shop closed",
+    "Out of stock",
+    "Weather problem",
+    "Maintenance reason",
+    "Other reason"
+  ],
+  ta: [
+    "Shop closed",
+    "Out of stock",
+    "Weather problem",
+    "Maintenance reason",
+    "Other reason"
+  ],
+  hi: [
+    "Shop closed",
+    "Out of stock",
+    "Weather problem",
+    "Maintenance reason",
+    "Other reason"
+  ]
+};
+
 const I18N = {
-  en: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnBackLogin:"Login", regTitle:"New Customer Register", lblNameOrPhone:"Name or Phone Number", lblFullName:"Full Name", lblPhone:"Phone Number", lblPin:"PIN", lblConfirmPin:"Confirm PIN", btnLoginContinue:"Login / Continue", btnContinue:"Continue", btnSaveWa:"Save Link to WhatsApp", btnCallSeller:"Call Seller (CHANDRAN)", btnLiveGpsFill:"Use Live GPS & Auto-Fill Address", lblHouseNo:"House / Building No.", lblStreet:"Street / Road", lblArea:"Area / Landmark", lblDistrict:"District", lblPincode:"Pincode", menuBanner:"Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.", btnNextCheckout:"Next: Checkout →", savedAddrTitle:"Saved Delivery Addresses", addAddrTitle:"Add New Address", btnSaveAddr:"Save Address", btnBackMenu:"← Back / Edit Menu", lblSelectAddr:"Delivery Address", btnManageAddr:"Change", lblOrderType:"Order Type", lblReadyTime:"Ready Time (+60 min)", lblPayMode:"Payment Mode", lblPlates:"Plates", lblItemsTotal:"Items Total", lblDeliveryFee:"Delivery Charge", lblGrandTotal:"Grand Total", btnConfirmOrder:"Confirm Order & Send to WhatsApp", billTitle:"Order Bill / Receipt", rateTitle:"Rate Chaso Momos", btnSubmitRating:"Submit Rating" },
-  ta: { tabMenu:"மெனு", tabCheckout:"செக்அவுட்", tabTrack:"டிராக்", tabHistory:"ஹிஸ்டரி", tabAddresses:"அட்ரஸ்", tabLogout:"வெளியேறு", loginTitle:"கஸ்டமர் லாகின்", btnRegister:"ரெஜிஸ்டர்", btnBackLogin:"லாகின்", regTitle:"புதிய கஸ்டமர் ரெஜிஸ்டர்", lblNameOrPhone:"பெயர் அல்லது போன் நம்பர்", lblFullName:"முழுப் பெயர்", lblPhone:"போன் நம்பர்", lblPin:"பின்", lblConfirmPin:"பின் உறுதி செய்", btnLoginContinue:"லாகின் / தொடரவும்", btnContinue:"தொடரவும்", btnSaveWa:"WhatsApp-ல் லிங்க் சேவ்", btnCallSeller:"விற்பனையாளரை அழைக்க", btnLiveGpsFill:"லைவ் GPS & ஆட்டோ அட்ரஸ்", lblHouseNo:"வீடு / கட்டிட எண்", lblStreet:"தெரு / சாலை", lblArea:"பகுதி / அடையாளம்", lblDistrict:"மாவட்டம்", lblPincode:"பின்கோடு", menuBanner:"சூடாக ஆவி பறக்கும் (+60 நிமிடம்). 0–5 km இலவசம்.", btnNextCheckout:"அடுத்து: செக்அவுட் →", savedAddrTitle:"சேமித்த முகவரிகள்", addAddrTitle:"புதிய முகவரி", btnSaveAddr:"சேமி", btnBackMenu:"← மெனு", lblSelectAddr:"டெலிவரி முகவரி", btnManageAddr:"மாற்று", lblOrderType:"ஆர்டர் வகை", lblReadyTime:"தயார் நேரம்", lblPayMode:"கட்டணம்", lblPlates:"பிளேட்டுகள்", lblItemsTotal:"பொருட்கள்", lblDeliveryFee:"டெலிவரி", lblGrandTotal:"மொத்தம்", btnConfirmOrder:"ஆர்டர் & WhatsApp", billTitle:"பில்", rateTitle:"மதிப்பீடு", btnSubmitRating:"அனுப்பு" },
-  hi: { tabMenu:"मेनू", tabCheckout:"चेकआउट", tabTrack:"ट्रैक", tabHistory:"हिस्ट्री", tabAddresses:"पता", tabLogout:"लॉगआउट", loginTitle:"ग्राहक लॉगिन", btnRegister:"रजिस्टर", btnBackLogin:"लॉगिन", regTitle:"नया रजिस्टर", lblNameOrPhone:"नाम या फ़ोन", lblFullName:"पूरा नाम", lblPhone:"फ़ोन नंबर", lblPin:"पिन", lblConfirmPin:"पिन कन्फर्म", btnLoginContinue:"लॉगिन / जारी रखें", btnContinue:"जारी रखें", btnSaveWa:"WhatsApp में सेव", btnCallSeller:"कॉल करें", btnLiveGpsFill:"लाइव GPS और पता भरें", lblHouseNo:"मकान नं.", lblStreet:"रोड", lblArea:"एरिया", lblDistrict:"ज़िला", lblPincode:"पिनकोड", btnNextCheckout:"चेकआउट →", savedAddrTitle:"सेव पते", addAddrTitle:"नया पता", btnSaveAddr:"सेव करें", btnBackMenu:"← मेनू", lblSelectAddr:"डिलीवरी पता", btnManageAddr:"बदलें", lblOrderType:"प्रकार", lblReadyTime:"समय", lblPayMode:"भुगतान", lblPlates:"प्लेट्स", lblItemsTotal:"आइटम", lblDeliveryFee:"डिलीवरी", lblGrandTotal:"कुल", btnConfirmOrder:"ऑर्डर & WhatsApp", billTitle:"बिल", rateTitle:"रेटिंग", btnSubmitRating:"भेजें" },
-  ml: { tabMenu:"മെനു", tabCheckout:"ചെക്ക്ഔട്ട്", tabTrack:"ട്രാക്ക്", tabHistory:"ഹിസ്റ്ററി", tabAddresses:"വിലാസം", tabLogout:"ലോഗൗട്ട്", loginTitle:"ലോഗിൻ", btnRegister:"രജിസ്റ്റർ", btnBackLogin:"ലോഗിൻ", regTitle:"രജിസ്റ്റർ", lblNameOrPhone:"പേര് / ഫോൺ", lblFullName:"പേര്", lblPhone:"ഫോൺ", lblPin:"പിൻ", lblConfirmPin:"കൺഫേം പിൻ", btnLoginContinue:"ലോഗിൻ", btnContinue:"തുടരുക", btnSaveWa:"WhatsApp സേവ്", btnCallSeller:"വിളിക്കുക", btnLiveGpsFill:"GPS & വിലാസം", btnNextCheckout:"ചെക്ക്ഔട്ട് →", btnConfirmOrder:"WhatsApp ഓർഡർ" },
-  te: { tabMenu:"మెనూ", tabCheckout:"చెక్అవుట్", tabTrack:"ట్రాక్", tabHistory:"హిస్టరీ", tabAddresses:"చిరునామా", tabLogout:"లాగౌట్", loginTitle:"లాగిన్", btnRegister:"రిజిస్టర్", btnBackLogin:"లాగిన్", regTitle:"రిజిస్టర్", lblNameOrPhone:"పేరు / ఫోన్", lblFullName:"పేరు", lblPhone:"ఫోన్", lblPin:"పిన్", lblConfirmPin:"కన్ఫర్మ్ పిన్", btnLoginContinue:"లాగిన్", btnContinue:"కొనసాగించు", btnSaveWa:"WhatsApp సేవ్", btnCallSeller:"కాల్", btnLiveGpsFill:"GPS & చిరునామా", btnNextCheckout:"చెక్అవుట్ →", btnConfirmOrder:"WhatsApp ఆర్డర్" },
-  kn: { tabMenu:"ಮೆನು", tabCheckout:"ಚೆಕ್ಔಟ್", tabTrack:"ಟ್ರ್ಯಾಕ್", tabHistory:"ಹಿಸ್ಟರಿ", tabAddresses:"ವಿಳಾಸ", tabLogout:"ಲಾಗ್ಔಟ್", loginTitle:"ಲಾಗಿನ್", btnRegister:"ರಿಜಿಸ್ಟರ್", btnBackLogin:"ಲಾಗಿನ್", regTitle:"ರಿಜಿಸ್ಟರ್", lblNameOrPhone:"ಹೆಸರು / ಫೋನ್", lblFullName:"ಹೆಸರು", lblPhone:"ಫೋನ್", lblPin:"ಪಿನ್", lblConfirmPin:"ಖಚಿತ ಪಿನ್", btnLoginContinue:"ಲಾಗಿನ್", btnContinue:"ಮುಂದುವರಿಸಿ", btnSaveWa:"WhatsApp ಸೇವ್", btnCallSeller:"ಕರೆ", btnLiveGpsFill:"GPS & ವಿಳಾಸ", btnNextCheckout:"ಚೆಕ್ಔಟ್ →", btnConfirmOrder:"WhatsApp ಆರ್ಡರ್" },
-  as: { tabMenu:"মেনু", tabCheckout:"চেকআউট", tabTrack:"ট্ৰেক", tabHistory:"ইতিহাস", tabAddresses:"ঠিকনা", tabLogout:"লগআউট", loginTitle:"লগইন", btnRegister:"ৰেজিষ্টাৰ", btnLoginContinue:"লগইন" },
-  bn: { tabMenu:"মেনু", tabCheckout:"চেকআউট", tabTrack:"ট্র্যাক", tabHistory:"ইতিহাস", tabAddresses:"ঠিকানা", tabLogout:"লগআউট", loginTitle:"লগইন", btnRegister:"রেজিস্টার", btnLoginContinue:"লগইন" },
-  or: { tabMenu:"ମେନୁ", tabCheckout:"ଚେକଆଉଟ", tabTrack:"ଟ୍ରାକ", tabHistory:"ଇତିହାସ", tabAddresses:"ଠିକଣା", tabLogout:"ଲଗଆଉଟ", loginTitle:"ଲଗଇନ", btnRegister:"ରେଜିଷ୍ଟର", btnLoginContinue:"ଲଗଇନ" },
-  mr: { tabMenu:"मेनू", tabCheckout:"चेकआउट", tabTrack:"ट्रॅक", tabHistory:"इतिहास", tabAddresses:"पत्ता", tabLogout:"लॉगआउट", loginTitle:"लॉगिन", btnRegister:"रजिस्टर", btnLoginContinue:"लॉगिन" },
-  pa: { tabMenu:"ਮੀਨੂ", tabCheckout:"ਚੈੱਕਆਊਟ", tabTrack:"ਟਰੈਕ", tabHistory:"ਇਤਿਹਾਸ", tabAddresses:"ਪਤਾ", tabLogout:"ਲਾਗਆਊਟ", loginTitle:"ਲਾਗਇਨ", btnRegister:"ਰਜਿਸਟਰ", btnLoginContinue:"ਲਾਗਇਨ" },
-  gu: { tabMenu:"મેનુ", tabCheckout:"ચેકઆઉટ", tabTrack:"ટ્રેક", tabHistory:"ઇતિહાસ", tabAddresses:"સરનામું", tabLogout:"લૉગઆઉટ", loginTitle:"લૉગિન", btnRegister:"રજિસ્ટર", btnLoginContinue:"લૉગિન" }
+  en: {
+    tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout",
+    loginTitle:"Customer Login", btnRegister:"Register", btnBackLogin:"Login", regTitle:"New Customer Register",
+    lblNameOrPhone:"Name or Phone Number", lblFullName:"Full Name", lblPhone:"Phone Number", lblPin:"PIN", lblConfirmPin:"Confirm PIN",
+    btnLoginContinue:"Login / Continue", btnContinue:"Continue", btnSaveWa:"Save Link to WhatsApp", btnCallSeller:"Call Seller (CHANDRAN)",
+    btnLiveGpsFill:"Use Live GPS & Auto-Fill Address", lblHouseNo:"House / Building No.", lblStreet:"Street / Road",
+    lblArea:"Area / Landmark", lblDistrict:"District", lblPincode:"Pincode",
+    menuBanner:"Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.",
+    btnNextCheckout:"Next: Checkout →", savedAddrTitle:"Saved Delivery Addresses", addAddrTitle:"Add New Address",
+    btnSaveAddr:"Save Address", btnBackMenu:"← Back / Edit Menu", lblSelectAddr:"Delivery Address", btnManageAddr:"Change",
+    lblOrderType:"Order Type", lblReadyTime:"Ready Time (+60 min)", lblPayMode:"Payment Mode",
+    lblPlates:"Plates", lblItemsTotal:"Items Total", lblDeliveryFee:"Delivery Charge", lblGrandTotal:"Grand Total",
+    btnConfirmOrder:"Confirm Order & Send to WhatsApp", billTitle:"Order Bill / Receipt", rateTitle:"Rate Chaso Momos",
+    btnSubmitRating:"Submit Rating", selectCancelReason:"Select Cancel Reason:", keepOrder:"Keep Order",
+    orderCancelledTitle:"✕ ORDER CANCELLED", cancelReasonLbl:"Reason:", whatsappSupport:"WhatsApp Support",
+    statusCancelled:"✕ Cancelled", noOrdersYet:"No orders yet.", tapToView:"Tap any order above to view details."
+  },
+  ta: {
+    tabMenu:"மெனு", tabCheckout:"செக்அவுட்", tabTrack:"டிராக்", tabHistory:"ஹிஸ்டரி", tabAddresses:"அட்ரஸ்", tabLogout:"வெளியேறு",
+    loginTitle:"கஸ்டமர் லாகின்", btnRegister:"ரெஜிஸ்டர்", btnBackLogin:"லாகின்", regTitle:"புதிய கஸ்டமர் ரெஜிஸ்டர்",
+    lblNameOrPhone:"பெயர் அல்லது போன் நம்பர்", lblFullName:"முழுப் பெயர்", lblPhone:"போன் நம்பர்", lblPin:"பின்", lblConfirmPin:"பின் உறுதி செய்",
+    btnLoginContinue:"லாகின் / தொடரவும்", btnContinue:"தொடரவும்", btnSaveWa:"WhatsApp-ல் லிங்க் சேவ்", btnCallSeller:"விற்பனையாளரை அழைக்க",
+    btnLiveGpsFill:"லைவ் GPS & ஆட்டோ அட்ரஸ்", lblHouseNo:"வீடு / கட்டிட எண்", lblStreet:"தெரு / சாலை",
+    lblArea:"பகுதி / அடையாளம்", lblDistrict:"மாவட்டம்", lblPincode:"பின்கோடு",
+    menuBanner:"சூடாக ஆவி பறக்கும் (+60 நிமிடம்). 0–5 km இலவசம்; 5–10 km: 1 பிளேட் ₹25, 2+ இலவசம்.",
+    btnNextCheckout:"அடுத்து: செக்அவுட் →", savedAddrTitle:"சேமித்த முகவரிகள்", addAddrTitle:"புதிய முகவரி",
+    btnSaveAddr:"சேமி", btnBackMenu:"← மெனு", lblSelectAddr:"டெலிவரி முகவரி", btnManageAddr:"மாற்று",
+    lblOrderType:"ஆர்டர் வகை", lblReadyTime:"தயார் நேரம் (+60 நிமிடம்)", lblPayMode:"கட்டணம்",
+    lblPlates:"பிளேட்டுகள்", lblItemsTotal:"பொருட்கள்", lblDeliveryFee:"டெலிவரி", lblGrandTotal:"மொத்தம்",
+    btnConfirmOrder:"ஆர்டர் & WhatsApp", billTitle:"பில்", rateTitle:"மதிப்பீடு",
+    btnSubmitRating:"அனுப்பு", selectCancelReason:"கேன்சல் காரணத்தைத் தேர்ந்தெடுக்கவும்:", keepOrder:"ஆர்டரைத் தொடர்",
+    orderCancelledTitle:"✕ ORDER CANCELLED", cancelReasonLbl:"காரணம்:", whatsappSupport:"WhatsApp Support",
+    statusCancelled:"✕ Cancelled", noOrdersYet:"இன்னும் ஆர்டர்கள் இல்லை.", tapToView:"விவரங்களைப் பார்க்க மேலே உள்ள ஆர்டரைத் தட்டவும்."
+  },
+  hi: {
+    tabMenu:"मेनू", tabCheckout:"चेकआउट", tabTrack:"ट्रैक", tabHistory:"हिस्ट्री", tabAddresses:"पता", tabLogout:"लॉगआउट",
+    loginTitle:"Customer Login", btnRegister:"Register", btnBackLogin:"Login", regTitle:"New Customer Register",
+    lblNameOrPhone:"Name or Phone Number", lblFullName:"Full Name", lblPhone:"Phone Number", lblPin:"PIN", lblConfirmPin:"Confirm PIN",
+    btnLoginContinue:"Login / Continue", btnContinue:"Continue", btnSaveWa:"Save Link to WhatsApp", btnCallSeller:"Call Seller (CHANDRAN)",
+    btnLiveGpsFill:"Use Live GPS & Auto-Fill Address", lblHouseNo:"House / Building No.", lblStreet:"Street / Road",
+    lblArea:"Area / Landmark", lblDistrict:"District", lblPincode:"Pincode",
+    menuBanner:"Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.",
+    btnNextCheckout:"Next: Checkout →", savedAddrTitle:"Saved Delivery Addresses", addAddrTitle:"Add New Address",
+    btnSaveAddr:"Save Address", btnBackMenu:"← Back / Edit Menu", lblSelectAddr:"Delivery Address", btnManageAddr:"Change",
+    lblOrderType:"Order Type", lblReadyTime:"Ready Time (+60 min)", lblPayMode:"Payment Mode",
+    lblPlates:"Plates", lblItemsTotal:"Items Total", lblDeliveryFee:"Delivery Charge", lblGrandTotal:"Grand Total",
+    btnConfirmOrder:"Confirm Order & Send to WhatsApp", billTitle:"Order Bill / Receipt", rateTitle:"Rate Chaso Momos",
+    btnSubmitRating:"Submit Rating", selectCancelReason:"Select Cancel Reason:", keepOrder:"Keep Order",
+    orderCancelledTitle:"✕ ORDER CANCELLED", cancelReasonLbl:"Reason:", whatsappSupport:"WhatsApp Support",
+    statusCancelled:"✕ Cancelled", noOrdersYet:"No orders yet.", tapToView:"Tap any order above to view details."
+  },
+  ml: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
+  te: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
+  kn: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
+  as: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
+  bn: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
+  or: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
+  mr: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
+  pa: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
+  gu: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" }
 };
 
 const qty = { veg:0, chk5:0, chk10:0 };
@@ -52,6 +124,16 @@ document.getElementById("callSupportBtn").href = `tel:${CFG.supportPhone}`;
 document.getElementById("priceVegLbl").textContent = `₹${MENU.veg} / plate`;
 document.getElementById("priceChk5Lbl").textContent = `₹${MENU.chk5} / plate`;
 document.getElementById("priceChk10Lbl").textContent = `₹${MENU.chk10} / plate`;
+
+function getLangDict() {
+  const lang = localStorage.getItem("chaso_lang") || "en";
+  return { ...(I18N.en || {}), ...(I18N[lang] || {}) };
+}
+
+function getCancelReasons() {
+  const lang = localStorage.getItem("chaso_lang") || "en";
+  return CANCEL_REASONS_BY_LANG[lang] || CANCEL_REASONS_BY_LANG.en;
+}
 
 window.applyLiveShopControl = function(d) {
   liveShop = d || liveShop;
@@ -76,12 +158,15 @@ window.applyLiveShopControl = function(d) {
 window.applyLiveShopControl(liveShop);
 
 function changeLang(lang) {
-  localStorage.setItem("chaso_lang", lang);
-  const dict = I18N[lang] || I18N.en;
+  const chosen = lang || "en";
+  localStorage.setItem("chaso_lang", chosen);
+  const dict = getLangDict();
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const k = el.getAttribute("data-i18n");
     el.textContent = dict[k] || I18N.en[k] || el.textContent;
   });
+  if (document.getElementById("track")?.classList.contains("active")) renderTrack();
+  if (document.getElementById("history")?.classList.contains("active")) renderHistory();
 }
 
 function hashPin(pin) {
@@ -365,23 +450,25 @@ function placeOrder() {
 
 function renderCustomerCancelBannerHtml(o) {
   if (!o || o.status !== "Cancelled") return "";
+  const dict = getLangDict();
   const reason = o.cancelReason || "Cancelled by seller";
   const waHref = `https://wa.me/91${CFG.supportPhone}?text=${encodeURIComponent(
     `✕ Order #${o.id} shows CANCELLED. Reason: ${reason}`
   )}`;
   return `
     <div style="background:#fef2f2;border:1.5px solid #dc2626;color:#991b1b;border-radius:10px;padding:10px;margin-top:8px">
-      <strong>✕ ORDER CANCELLED</strong>
-      <div style="font-size:12px;margin-top:4px">Reason: ${reason}</div>
-      <a href="${waHref}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#dc2626">WhatsApp Support</a>
+      <strong>${dict.orderCancelledTitle}</strong>
+      <div style="font-size:12px;margin-top:4px">${dict.cancelReasonLbl} ${reason}</div>
+      <a href="${waHref}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#dc2626">${dict.whatsappSupport}</a>
     </div>
   `;
 }
 
 function renderTrack() {
   if (!currentOrder) return; const o = currentOrder;
+  const dict = getLangDict();
   document.getElementById("trackOrderId").textContent = `Order #${o.id}`;
-  document.getElementById("trackStatus").textContent = o.status === "Cancelled" ? "✕ Cancelled" : o.status;
+  document.getElementById("trackStatus").textContent = o.status === "Cancelled" ? dict.statusCancelled : o.status;
   document.getElementById("trackTimer").textContent = `Ready by ${o.readyTime} (${PREP_MIN}m prep)`;
   const mins = (Date.now() - o.createdAt) / 60000, area = document.getElementById("cancelArea");
   const cancelBanner = renderCustomerCancelBannerHtml(o);
@@ -391,15 +478,31 @@ function renderTrack() {
   document.getElementById("billText").textContent = `${CFG.brandName} BILL (#${o.id})\nCustomer: ${o.name} (${o.phone || "-"})\nAddress: ${o.addr}\nVeg 10pcs: ${o.qty.veg} | Chk 5pcs: ${o.qty.chk5} | Chk 10pcs: ${o.qty.chk10}\nItems: ₹${o.itemsTotal} | Delivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}\nStatus: ${o.status}${o.cancelReason ? `\nCancel Reason: ${o.cancelReason}` : ""}`;
 }
 
-function cancelOrder() {
+function cancelOrder(presetReason) {
   if (!currentOrder) return;
+  if (!presetReason) {
+    const area = document.getElementById("cancelArea");
+    if (!area) return;
+    const dict = getLangDict();
+    const reasons = getCancelReasons();
+    area.innerHTML = `
+      <div style="background:#fef2f2;border:1.5px solid #dc2626;border-radius:10px;padding:10px;margin-top:8px">
+        <strong style="color:#991b1b">${dict.selectCancelReason}</strong>
+        ${reasons.map(r =>
+          `<button type="button" class="btn btn-outline" style="margin-top:6px;text-align:left" onclick="cancelOrder('${r.replace(/'/g, "\\'")}')">${r}</button>`
+        ).join("")}
+        <button type="button" class="btn btn-outline" style="margin-top:6px" onclick="renderTrack()">${dict.keepOrder}</button>
+      </div>
+    `;
+    return;
+  }
   currentOrder.status = "Cancelled";
-  currentOrder.cancelReason = currentOrder.cancelReason || "Cancelled by customer";
+  currentOrder.cancelReason = presetReason;
   localStorage.setItem("chaso_active", JSON.stringify(currentOrder));
   historyOrders = historyOrders.map(x => x.id === currentOrder.id ? currentOrder : x);
   localStorage.setItem("chaso_history", JSON.stringify(historyOrders));
   if (window.syncOrderToCloud) window.syncOrderToCloud(currentOrder).catch(() => {});
-  const msg = `✕ ORDER CANCELLED - ${CFG.brandName} (${currentOrder.id})\nCustomer: ${currentOrder.name} (${currentOrder.phone || "-"})\nItems: Veg(${currentOrder.qty.veg}), Chk5(${currentOrder.qty.chk5}), Chk10(${currentOrder.qty.chk10})\nTotal: ₹${currentOrder.total}`;
+  const msg = `✕ ORDER CANCELLED - ${CFG.brandName} (${currentOrder.id})\nCustomer: ${currentOrder.name} (${currentOrder.phone || "-"})\nReason: ${currentOrder.cancelReason}\nItems: Veg(${currentOrder.qty.veg}), Chk5(${currentOrder.qty.chk5}), Chk10(${currentOrder.qty.chk10})\nTotal: ₹${currentOrder.total}`;
   window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank");
   renderTrack();
 }
@@ -425,12 +528,14 @@ function saveReview() { const c = document.getElementById("reviewComment").value
 
 function renderHistory() {
   const b = document.getElementById("historyList");
-  b.innerHTML = historyOrders.length ? historyOrders.map((o, idx) => `<div class="card" onclick="showHistoryDetail(${idx})" style="cursor:pointer"><div style="display:flex;justify-content:space-between"><strong>#${o.id}</strong><span class="pill" style="${o.status === "Cancelled" ? "background:#fee2e2;color:#991b1b" : ""}">${o.status === "Cancelled" ? "✕ Cancelled" : o.status}</span></div><div style="font-size:12px;color:var(--muted);margin-top:4px">${o.name} • ${o.plates} plates • ₹${o.total} (${o.payMode})</div>${renderCustomerCancelBannerHtml(o)}</div>`).join("") : `<div class="card">No orders yet.</div>`;
+  const dict = getLangDict();
+  b.innerHTML = historyOrders.length ? historyOrders.map((o, idx) => `<div class="card" onclick="showHistoryDetail(${idx})" style="cursor:pointer"><div style="display:flex;justify-content:space-between"><strong>#${o.id}</strong><span class="pill" style="${o.status === "Cancelled" ? "background:#fee2e2;color:#991b1b" : ""}">${o.status === "Cancelled" ? dict.statusCancelled : o.status}</span></div><div style="font-size:12px;color:var(--muted);margin-top:4px">${o.name} • ${o.plates} plates • ₹${o.total} (${o.payMode})</div>${renderCustomerCancelBannerHtml(o)}</div>`).join("") : `<div class="card">${dict.noOrdersYet}</div>`;
 }
 
 function showHistoryDetail(idx) {
   const o = historyOrders[idx]; if (!o) return;
-  document.getElementById("historyDetail").innerHTML = `<strong>#${o.id} — ${o.status === "Cancelled" ? "✕ Cancelled" : o.status}</strong><pre style="white-space:pre-wrap;font-size:12px;margin:6px 0 0">Address: ${o.addr}\nItems: Veg(${o.qty.veg}), Chk5(${o.qty.chk5}), Chk10(${o.qty.chk10})\nDelivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}${o.cancelReason ? `\nCancel Reason: ${o.cancelReason}` : ""}</pre>${renderCustomerCancelBannerHtml(o)}`;
+  const dict = getLangDict();
+  document.getElementById("historyDetail").innerHTML = `<strong>#${o.id} — ${o.status === "Cancelled" ? dict.statusCancelled : o.status}</strong><pre style="white-space:pre-wrap;font-size:12px;margin:6px 0 0">Address: ${o.addr}\nItems: Veg(${o.qty.veg}), Chk5(${o.qty.chk5}), Chk10(${o.qty.chk10})\nDelivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}${o.cancelReason ? `\nCancel Reason: ${o.cancelReason}` : ""}</pre>${renderCustomerCancelBannerHtml(o)}`;
 }
 
 window.onCloudOrderStatusUpdate = function (cloudOrder) {
