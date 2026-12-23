@@ -261,6 +261,7 @@ function renderSummaryAndOrders() {
             <div class="item-lines">${itemLines}</div>
             <div style="margin-top:6px"><strong>Items Total:</strong> ₹${Number(o.itemsTotal || 0)} | <strong>Delivery:</strong> ₹${Number(o.deliveryFee || 0)}</div>
             <div><strong>Grand Total:</strong> ₹${Number(o.total || 0)} (${escHtml(o.payMode || "COD")})</div>
+            ${o.cancelReason ? `<div style="margin-top:6px;color:#991b1b"><strong>Cancel Reason:</strong> ${escHtml(o.cancelReason)}</div>` : ""}
             ${hasMap ? `<div style="margin-top:6px"><a class="map-link" href="${mapUrl}" target="_blank" rel="noopener">📍 Open Customer Location in Google Maps</a></div>` : `<div class="note">Location link not shared</div>`}
           </div>
         </div>
@@ -268,14 +269,41 @@ function renderSummaryAndOrders() {
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
           ${cleanPhone ? `<a class="btn btn-outline" href="tel:${cleanPhone}">Call</a>` : ""}
           <button class="btn btn-green" onclick="setStatus(${i},'Delivered')">Delivered</button>
-          <button class="btn btn-red" onclick="setStatus(${i},'Cancelled')">Cancel Order</button>
+          <button class="btn btn-red" onclick="cancelOrderWithReason(${i})">Cancel Order</button>
         </div>
       </div>
     `;
   }).join("") || `<div class="card">No orders yet.</div>`;
 }
 
-async function setStatus(i, status) {
+function buildCustomerCancelWhatsAppUrl(order) {
+  const digits = String(order.phone || "").replace(/\D/g, "");
+  const targetPhone = digits.length === 10 ? `91${digits}` : (digits || CFG.ownerWhatsApp);
+  const itemsText = buildOrderLines(order).join("\n");
+  const msg =
+`✕ ORDER CANCELLED - ${CFG.brandName} (#${order.id})
+Customer: ${order.name}
+Reason: ${order.cancelReason || "Cancelled by seller"}
+Items:
+${itemsText}
+Total: ₹${order.total} (${order.payMode || "COD"})
+Support: ${CFG.ownerPhone}`;
+  return `https://wa.me/${targetPhone}?text=${encodeURIComponent(msg)}`;
+}
+
+async function cancelOrderWithReason(i) {
+  const target = orders[i];
+  if (!target) return;
+  const reason = prompt(
+    `Reason for cancelling #${target.id}?`,
+    target.cancelReason || "Out of stock / Shop closed"
+  );
+  if (reason === null) return;
+  target.cancelReason = reason.trim() || "Cancelled by seller";
+  await setStatus(i, "Cancelled", true);
+}
+
+async function setStatus(i, status, notifyCustomerWa = false) {
   const target = orders[i];
   if (!target) return;
   target.status = status;
@@ -284,8 +312,12 @@ async function setStatus(i, status) {
     try { await window.syncOrderStatusToCloud(target); } catch (e) { console.warn("Order status sync:", e.message); }
   }
   if (status === "Cancelled") {
-    const msg = `SELLER CANCELLED - ${CFG.brandName} (${target.id})\nCustomer: ${target.name}\nTotal: ₹${target.total}`;
-    window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank");
+    if (notifyCustomerWa) {
+      window.open(buildCustomerCancelWhatsAppUrl(target), "_blank");
+    } else {
+      const msg = `SELLER CANCELLED - ${CFG.brandName} (${target.id})\nCustomer: ${target.name}\nTotal: ₹${target.total}`;
+      window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
   }
   renderSummaryAndOrders();
 }
