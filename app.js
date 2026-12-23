@@ -1,7 +1,7 @@
 const SHOP = { lat: 11.0168, lng: 76.9558, name: "Chaso Momos", phone: "6381528154", upi: "chasomomos@okaxis" };
 const DEFAULT_PRICES = { veg: 70, chk5: 70, chk10: 140, prepMin: 60 };
 
-let currentLang = localStorage.getItem("chaso_lang") || "en";
+let currentLang = "en";
 let currentUser = null;
 let cart = { veg: 0, chk5: 0, chk10: 0 };
 let selectedAddrIdx = 0;
@@ -28,8 +28,8 @@ function getShopControl() {
   const saved = readJ(K.shopCtrl, null);
   const base = {
     mode: "OPEN",
-    openTime: "04:00",
-    closeTime: "07:00",
+    openTime: "16:00",
+    closeTime: "19:00",
     daysLabel: "Mon - Sat",
     pickupOnly: false,
     leaveMsg: "",
@@ -135,14 +135,16 @@ function renderMenuCards() {
   const items = window.CHASO_SELLER_OPS ? window.CHASO_SELLER_OPS.getMenuItems() : [];
   if (!items.length) return;
 
+  const fallbackPhotos = ["./momos-1.png", "./momos-2.png", "./momos-3.png", "./momos-4.png"];
+
   wrap.innerHTML = items.map((it, i) => {
     const qty = Number(cart[it.id] || 0);
     const promo = i === 0 ? (dict.promoVeg || it.promo) : i === 1 ? (dict.promoChk5 || it.promo) : i === 2 ? (dict.promoChk10 || it.promo) : it.promo;
-    const imgSrc = it.photo || "./logo.png";
+    const imgSrc = it.photo && it.photo !== "./logo.png" ? it.photo : fallbackPhotos[i % fallbackPhotos.length];
     return `
       <div class="card menu-row">
         <div class="menu-thumb">
-          <img src="${imgSrc}" alt="${it.name}" onerror="this.onerror=null;this.src='./logo.png';" />
+          <img src="${imgSrc}" alt="${it.name}" onerror="this.onerror=null;this.src='${fallbackPhotos[i % fallbackPhotos.length]}';" />
         </div>
         <div style="flex:1">
           <strong>${it.name}</strong>
@@ -270,7 +272,7 @@ function saveLinkToWhatsApp() {
 }
 
 function reverseGeocode(lat, lng, cb) {
-  fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+  fetch(`https://nominatim.openstreetmap.org/reverse?format=json&accept-language=en&lat=${lat}&lon=${lng}`)
     .then((r) => r.json())
     .then((d) => cb(d.address || {}))
     .catch(() => cb({}));
@@ -415,7 +417,7 @@ function renderCheckout() {
   }
   const addr = addrs[selectedAddrIdx] || { lat: SHOP.lat, lng: SHOP.lng };
   document.getElementById("chkNamePhone").textContent = `${currentUser.name} • ${currentUser.phone}`;
-  document.getElementById("chkAddrText").textContent = [addr.house, addr.street, addr.area, addr.district, addr.pincode].filter(Boolean).join(", ") || "Padiyur, Tiruppur";
+  document.getElementById("chkAddrText").textContent = [addr.house, addr.street, addr.area, addr.district, addr.pincode].filter(Boolean).join(", ") || "Padiyur, Kangayam Road, Tiruppur";
 
   const stall = readJ(K.stall, { lat: SHOP.lat, lng: SHOP.lng });
   const km = haversineKm(stall.lat || SHOP.lat, stall.lng || SHOP.lng, addr.lat || SHOP.lat, addr.lng || SHOP.lng);
@@ -519,8 +521,20 @@ function placeOrder() {
     window.syncOrderToCloud(order).catch(() => {});
   }
 
-  const lines = items.map((x) => `${x.name} x${x.qty} = ₹${x.subtotal}`).join("\n");
-  const msg = `Chaso Momos Order #${id}\n${lines}\nDelivery: ₹${deliveryFee}\nTotal: ₹${total}\nCode: ${code}`;
+  const addrText = [addr.house, addr.street, addr.area, addr.district, addr.pincode].filter(Boolean).join(", ") || "Padiyur, Kangayam Road, Tiruppur";
+  const locLink = `https://maps.google.com/?q=${addr.lat || SHOP.lat},${addr.lng || SHOP.lng}`;
+  const lines = items.map((x) => `${x.name} x${x.qty} = Rs ${x.subtotal}`).join("\n");
+  const msg = [
+    `CHASO MOMOS Order #${id}`,
+    `Customer: ${currentUser.name} (${currentUser.phone})`,
+    `Type: ${orderType} | Payment: ${payMode}`,
+    lines,
+    `Delivery Fee: Rs ${deliveryFee}`,
+    `Total: Rs ${total}`,
+    `Delivery Code: ${code}`,
+    `Address: ${addrText}`,
+    `Location: ${locLink}`
+  ].join("\n");
   window.open(`https://wa.me/91${SHOP.phone}?text=${encodeURIComponent(msg)}`, "_blank");
 
   cart = {};
@@ -679,6 +693,8 @@ window.onCloudOrderStatusUpdate = function (cloudOrder) {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
+  currentLang = "en";
+  localStorage.setItem("chaso_lang", "en");
   applyI18n();
   renderMenuCards();
 
@@ -699,4 +715,3 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }, 1000);
 });
-    
