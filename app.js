@@ -10,7 +10,7 @@ const CFG = window.CHASO_CONFIG || {
   stallCoords: { lat: 11.08515, lng: 77.47680 },
   prices: { veg: 70, chk5: 70, chk10: 140 },
   prepMinutes: 60,
-  cancelWindowMinutes: 15,
+  cancelWindowMinutes: 10,
   delivery: {
     freeRadiusKm: 5,
     comfortMaxKm: 10,
@@ -23,30 +23,15 @@ const CFG = window.CHASO_CONFIG || {
 
 const MENU = JSON.parse(localStorage.getItem("chaso_menu_override") || "null") || CFG.prices;
 const PREP_MIN = MENU.prepMinutes || CFG.prepMinutes;
+const CANCEL_WINDOW_MIN = Number(CFG.cancelWindowMinutes || 10);
 
-const CANCEL_REASONS_BY_LANG = {
-  en: [
-    "Shop closed",
-    "Out of stock",
-    "Weather problem",
-    "Maintenance reason",
-    "Other reason"
-  ],
-  ta: [
-    "Shop closed",
-    "Out of stock",
-    "Weather problem",
-    "Maintenance reason",
-    "Other reason"
-  ],
-  hi: [
-    "Shop closed",
-    "Out of stock",
-    "Weather problem",
-    "Maintenance reason",
-    "Other reason"
-  ]
-};
+const CUSTOMER_CANCEL_REASONS = [
+  "Changed mind",
+  "Ordered by mistake",
+  "Delay / Wait time too long",
+  "Found food elsewhere",
+  "Other reason"
+];
 
 const I18N = {
   en: {
@@ -64,27 +49,13 @@ const I18N = {
     btnConfirmOrder:"Confirm Order & Send to WhatsApp", billTitle:"Order Bill / Receipt", rateTitle:"Rate Chaso Momos",
     btnSubmitRating:"Submit Rating", selectCancelReason:"Select Cancel Reason:", keepOrder:"Keep Order",
     orderCancelledTitle:"✕ ORDER CANCELLED", cancelReasonLbl:"Reason:", whatsappSupport:"WhatsApp Support",
-    statusCancelled:"✕ Cancelled", noOrdersYet:"No orders yet.", tapToView:"Tap any order above to view details."
+    statusCancelled:"✕ Cancelled", noOrdersYet:"No orders yet.", tapToView:"Tap any order above to view details.",
+    preparingNote:"Preparing your order — cancellation is locked.",
+    pickedUpNote:"Rider picked up order & is on the way.",
+    deliveredNote:"Order delivered! Thank you for choosing Chaso Momos."
   },
   ta: {
     tabMenu:"மெனு", tabCheckout:"செக்அவுட்", tabTrack:"டிராக்", tabHistory:"ஹிஸ்டரி", tabAddresses:"அட்ரஸ்", tabLogout:"வெளியேறு",
-    loginTitle:"கஸ்டமர் லாகின்", btnRegister:"ரெஜிஸ்டர்", btnBackLogin:"லாகின்", regTitle:"புதிய கஸ்டமர் ரெஜிஸ்டர்",
-    lblNameOrPhone:"பெயர் அல்லது போன் நம்பர்", lblFullName:"முழுப் பெயர்", lblPhone:"போன் நம்பர்", lblPin:"பின்", lblConfirmPin:"பின் உறுதி செய்",
-    btnLoginContinue:"லாகின் / தொடரவும்", btnContinue:"தொடரவும்", btnSaveWa:"WhatsApp-ல் லிங்க் சேவ்", btnCallSeller:"விற்பனையாளரை அழைக்க",
-    btnLiveGpsFill:"லைவ் GPS & ஆட்டோ அட்ரஸ்", lblHouseNo:"வீடு / கட்டிட எண்", lblStreet:"தெரு / சாலை",
-    lblArea:"பகுதி / அடையாளம்", lblDistrict:"மாவட்டம்", lblPincode:"பின்கோடு",
-    menuBanner:"சூடாக ஆவி பறக்கும் (+60 நிமிடம்). 0–5 km இலவசம்; 5–10 km: 1 பிளேட் ₹25, 2+ இலவசம்.",
-    btnNextCheckout:"அடுத்து: செக்அவுட் →", savedAddrTitle:"சேமித்த முகவரிகள்", addAddrTitle:"புதிய முகவரி",
-    btnSaveAddr:"சேமி", btnBackMenu:"← மெனு", lblSelectAddr:"டெலிவரி முகவரி", btnManageAddr:"மாற்று",
-    lblOrderType:"ஆர்டர் வகை", lblReadyTime:"தயார் நேரம் (+60 நிமிடம்)", lblPayMode:"கட்டணம்",
-    lblPlates:"பிளேட்டுகள்", lblItemsTotal:"பொருட்கள்", lblDeliveryFee:"டெலிவரி", lblGrandTotal:"மொத்தம்",
-    btnConfirmOrder:"ஆர்டர் & WhatsApp", billTitle:"பில்", rateTitle:"மதிப்பீடு",
-    btnSubmitRating:"அனுப்பு", selectCancelReason:"கேன்சல் காரணத்தைத் தேர்ந்தெடுக்கவும்:", keepOrder:"ஆர்டரைத் தொடர்",
-    orderCancelledTitle:"✕ ORDER CANCELLED", cancelReasonLbl:"காரணம்:", whatsappSupport:"WhatsApp Support",
-    statusCancelled:"✕ Cancelled", noOrdersYet:"இன்னும் ஆர்டர்கள் இல்லை.", tapToView:"விவரங்களைப் பார்க்க மேலே உள்ள ஆர்டரைத் தட்டவும்."
-  },
-  hi: {
-    tabMenu:"मेनू", tabCheckout:"चेकआउट", tabTrack:"ट्रैक", tabHistory:"हिस्ट्री", tabAddresses:"पता", tabLogout:"लॉगआउट",
     loginTitle:"Customer Login", btnRegister:"Register", btnBackLogin:"Login", regTitle:"New Customer Register",
     lblNameOrPhone:"Name or Phone Number", lblFullName:"Full Name", lblPhone:"Phone Number", lblPin:"PIN", lblConfirmPin:"Confirm PIN",
     btnLoginContinue:"Login / Continue", btnContinue:"Continue", btnSaveWa:"Save Link to WhatsApp", btnCallSeller:"Call Seller (CHANDRAN)",
@@ -98,8 +69,12 @@ const I18N = {
     btnConfirmOrder:"Confirm Order & Send to WhatsApp", billTitle:"Order Bill / Receipt", rateTitle:"Rate Chaso Momos",
     btnSubmitRating:"Submit Rating", selectCancelReason:"Select Cancel Reason:", keepOrder:"Keep Order",
     orderCancelledTitle:"✕ ORDER CANCELLED", cancelReasonLbl:"Reason:", whatsappSupport:"WhatsApp Support",
-    statusCancelled:"✕ Cancelled", noOrdersYet:"No orders yet.", tapToView:"Tap any order above to view details."
+    statusCancelled:"✕ Cancelled", noOrdersYet:"No orders yet.", tapToView:"Tap any order above to view details.",
+    preparingNote:"Preparing your order — cancellation is locked.",
+    pickedUpNote:"Rider picked up order & is on the way.",
+    deliveredNote:"Order delivered! Thank you for choosing Chaso Momos."
   },
+  hi: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
   ml: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
   te: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
   kn: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
@@ -116,7 +91,7 @@ let activePhone = "";
 let users = JSON.parse(localStorage.getItem("chaso_users") || "{}");
 let historyOrders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
 let currentOrder = JSON.parse(localStorage.getItem("chaso_active") || "null");
-let selectedAddrIdx = 0, ratingVal = 0, map, stallMarker, custMarker, regMap, regMarker;
+let selectedAddrIdx = 0, ratingVal = 0, map, stallMarker, custMarker, routeLine, riderMarker, regMap, regMarker;
 let liveShop = JSON.parse(localStorage.getItem("chaso_shop_control") || "null") || { mode: "OPEN", openTime: "16:00", closeTime: "19:00", message: "" };
 
 document.getElementById("upiDisplay").textContent = CFG.upiId;
@@ -128,11 +103,6 @@ document.getElementById("priceChk10Lbl").textContent = `₹${MENU.chk10} / plate
 function getLangDict() {
   const lang = localStorage.getItem("chaso_lang") || "en";
   return { ...(I18N.en || {}), ...(I18N[lang] || {}) };
-}
-
-function getCancelReasons() {
-  const lang = localStorage.getItem("chaso_lang") || "en";
-  return CANCEL_REASONS_BY_LANG[lang] || CANCEL_REASONS_BY_LANG.en;
 }
 
 window.applyLiveShopControl = function(d) {
@@ -451,7 +421,7 @@ function placeOrder() {
 function renderCustomerCancelBannerHtml(o) {
   if (!o || o.status !== "Cancelled") return "";
   const dict = getLangDict();
-  const reason = o.cancelReason || "Cancelled by seller";
+  const reason = o.cancelReason || "Cancelled";
   const waHref = `https://wa.me/91${CFG.supportPhone}?text=${encodeURIComponent(
     `✕ Order #${o.id} shows CANCELLED. Reason: ${reason}`
   )}`;
@@ -464,32 +434,58 @@ function renderCustomerCancelBannerHtml(o) {
   `;
 }
 
+function formatStatusBadge(status) {
+  const dict = getLangDict();
+  if (status === "Cancelled") return dict.statusCancelled;
+  if (status === "Preparing") return "Preparing Order";
+  if (status === "PickedUp") return "Rider Picked Up";
+  if (status === "Delivered") return "Delivered";
+  return status || "Confirmed";
+}
+
 function renderTrack() {
   if (!currentOrder) return; const o = currentOrder;
   const dict = getLangDict();
   document.getElementById("trackOrderId").textContent = `Order #${o.id}`;
-  document.getElementById("trackStatus").textContent = o.status === "Cancelled" ? dict.statusCancelled : o.status;
+  document.getElementById("trackStatus").textContent = formatStatusBadge(o.status);
   document.getElementById("trackTimer").textContent = `Ready by ${o.readyTime} (${PREP_MIN}m prep)`;
-  const mins = (Date.now() - o.createdAt) / 60000, area = document.getElementById("cancelArea");
-  const cancelBanner = renderCustomerCancelBannerHtml(o);
-  if (o.status === "Delivered" || o.status === "Cancelled") area.innerHTML = cancelBanner;
-  else if (mins <= CFG.cancelWindowMinutes) area.innerHTML = `<button type="button" class="btn btn-outline" onclick="cancelOrder()">Cancel Order (${Math.ceil(CFG.cancelWindowMinutes - mins)}m left)</button>`;
-  else area.innerHTML = `<div class="banner">${CFG.cancelWindowMinutes}m expired — Call: <a href="tel:${CFG.supportPhone}">${CFG.supportPhone}</a></div>`;
-  document.getElementById("billText").textContent = `${CFG.brandName} BILL (#${o.id})\nCustomer: ${o.name} (${o.phone || "-"})\nAddress: ${o.addr}\nVeg 10pcs: ${o.qty.veg} | Chk 5pcs: ${o.qty.chk5} | Chk 10pcs: ${o.qty.chk10}\nItems: ₹${o.itemsTotal} | Delivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}\nStatus: ${o.status}${o.cancelReason ? `\nCancel Reason: ${o.cancelReason}` : ""}`;
+
+  const mins = (Date.now() - Number(o.createdAt || Date.now())) / 60000;
+  const area = document.getElementById("cancelArea");
+
+  if (o.status === "Cancelled") {
+    area.innerHTML = renderCustomerCancelBannerHtml(o);
+  } else if (o.status === "Delivered") {
+    area.innerHTML = `<div class="banner" style="background:#f0fdf4;border-color:#86efac;color:#166534">${dict.deliveredNote}</div>`;
+  } else if (o.status === "PickedUp") {
+    area.innerHTML = `<div class="banner" style="background:#eff6ff;border-color:#93c5fd;color:#1e40af">${dict.pickedUpNote}</div>`;
+  } else if (o.status === "Preparing" || o.status === "ConfirmedBySeller") {
+    area.innerHTML = `<div class="banner">${dict.preparingNote}</div>`;
+  } else if (mins <= CANCEL_WINDOW_MIN) {
+    area.innerHTML = `<button type="button" class="btn btn-outline" onclick="cancelOrder()">Cancel Order (${Math.ceil(CANCEL_WINDOW_MIN - mins)}m left)</button>`;
+  } else {
+    area.innerHTML = `<div class="banner">Cancel window expired — Call: <a href="tel:${CFG.supportPhone}">${CFG.supportPhone}</a></div>`;
+  }
+
+  document.getElementById("billText").textContent = `${CFG.brandName} BILL (#${o.id})\nCustomer: ${o.name} (${o.phone || "-"})\nAddress: ${o.addr}\nVeg 10pcs: ${o.qty.veg} | Chk 5pcs: ${o.qty.chk5} | Chk 10pcs: ${o.qty.chk10}\nItems: ₹${o.itemsTotal} | Delivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}\nStatus: ${formatStatusBadge(o.status)}${o.cancelReason ? `\nCancel Reason: ${o.cancelReason}` : ""}`;
+  initMap();
 }
 
 function cancelOrder(presetReason) {
   if (!currentOrder) return;
+  const mins = (Date.now() - Number(currentOrder.createdAt || Date.now())) / 60000;
+  if (["ConfirmedBySeller", "Preparing", "PickedUp", "Delivered", "Cancelled"].includes(currentOrder.status) || mins > CANCEL_WINDOW_MIN) {
+    return renderTrack();
+  }
   if (!presetReason) {
     const area = document.getElementById("cancelArea");
     if (!area) return;
     const dict = getLangDict();
-    const reasons = getCancelReasons();
     area.innerHTML = `
       <div style="background:#fef2f2;border:1.5px solid #dc2626;border-radius:10px;padding:10px;margin-top:8px">
         <strong style="color:#991b1b">${dict.selectCancelReason}</strong>
-        ${reasons.map(r =>
-          `<button type="button" class="btn btn-outline" style="margin-top:6px;text-align:left" onclick="cancelOrder('${r.replace(/'/g, "\\'")}')">${r}</button>`
+        ${CUSTOMER_CANCEL_REASONS.map(r =>
+          `<button type="button" class="btn btn-outline" style="margin-top:6px;text-align:left" onclick="handleCustomerCancelReason('${r.replace(/'/g, "\\'")}')">${r}</button>`
         ).join("")}
         <button type="button" class="btn btn-outline" style="margin-top:6px" onclick="renderTrack()">${dict.keepOrder}</button>
       </div>
@@ -507,6 +503,30 @@ function cancelOrder(presetReason) {
   renderTrack();
 }
 
+function handleCustomerCancelReason(reason) {
+  if (reason === "Other reason") {
+    const area = document.getElementById("cancelArea");
+    if (!area) return;
+    area.innerHTML = `
+      <div style="background:#fef2f2;border:1.5px solid #dc2626;border-radius:10px;padding:10px;margin-top:8px">
+        <strong style="color:#991b1b">Type your reason:</strong>
+        <input id="customCustCancelInput" placeholder="Enter reason" style="margin-top:6px" />
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button type="button" class="btn btn-primary" style="margin:0" onclick="submitCustomCustomerCancel()">Confirm Cancel</button>
+          <button type="button" class="btn btn-outline" style="margin:0" onclick="renderTrack()">Back</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+  cancelOrder(reason);
+}
+
+function submitCustomCustomerCancel() {
+  const val = (document.getElementById("customCustCancelInput")?.value || "").trim();
+  cancelOrder(val || "Other reason");
+}
+
 function initMap() {
   if (typeof L === "undefined") return;
   if (!map) {
@@ -519,7 +539,19 @@ function initMap() {
   if (currentOrder?.lat && currentOrder?.lng) {
     if (custMarker) map.removeLayer(custMarker);
     custMarker = L.marker([currentOrder.lat, currentOrder.lng]).addTo(map).bindPopup("Customer");
-    map.fitBounds([[CFG.stallCoords.lat, CFG.stallCoords.lng], [currentOrder.lat, currentOrder.lng]], { padding: [30, 30] });
+
+    const points = [[CFG.stallCoords.lat, CFG.stallCoords.lng], [currentOrder.lat, currentOrder.lng]];
+    if (routeLine) map.removeLayer(routeLine);
+    routeLine = L.polyline(points, { color: "#8e1616", weight: 4, dashArray: "6,6" }).addTo(map);
+
+    if (riderMarker) map.removeLayer(riderMarker);
+    const progress = currentOrder.status === "Delivered" ? 1 : (currentOrder.status === "PickedUp" ? 0.55 : 0);
+    const riderLat = CFG.stallCoords.lat + (currentOrder.lat - CFG.stallCoords.lat) * progress;
+    const riderLng = CFG.stallCoords.lng + (currentOrder.lng - CFG.stallCoords.lng) * progress;
+    const riderIcon = L.divIcon({ className: "", html: `<div class="shop-pin" style="background:#16a34a;color:#fff">🛵 Rider</div>`, iconSize: [74, 26], iconAnchor: [37, 13] });
+    riderMarker = L.marker([riderLat, riderLng], { icon: riderIcon }).addTo(map);
+
+    map.fitBounds(points, { padding: [30, 30] });
   }
 }
 
@@ -529,13 +561,12 @@ function saveReview() { const c = document.getElementById("reviewComment").value
 function renderHistory() {
   const b = document.getElementById("historyList");
   const dict = getLangDict();
-  b.innerHTML = historyOrders.length ? historyOrders.map((o, idx) => `<div class="card" onclick="showHistoryDetail(${idx})" style="cursor:pointer"><div style="display:flex;justify-content:space-between"><strong>#${o.id}</strong><span class="pill" style="${o.status === "Cancelled" ? "background:#fee2e2;color:#991b1b" : ""}">${o.status === "Cancelled" ? dict.statusCancelled : o.status}</span></div><div style="font-size:12px;color:var(--muted);margin-top:4px">${o.name} • ${o.plates} plates • ₹${o.total} (${o.payMode})</div>${renderCustomerCancelBannerHtml(o)}</div>`).join("") : `<div class="card">${dict.noOrdersYet}</div>`;
+  b.innerHTML = historyOrders.length ? historyOrders.map((o, idx) => `<div class="card" onclick="showHistoryDetail(${idx})" style="cursor:pointer"><div style="display:flex;justify-content:space-between"><strong>#${o.id}</strong><span class="pill" style="${o.status === "Cancelled" ? "background:#fee2e2;color:#991b1b" : ""}">${formatStatusBadge(o.status)}</span></div><div style="font-size:12px;color:var(--muted);margin-top:4px">${o.name} • ${o.plates} plates • ₹${o.total} (${o.payMode})</div>${renderCustomerCancelBannerHtml(o)}</div>`).join("") : `<div class="card">${dict.noOrdersYet}</div>`;
 }
 
 function showHistoryDetail(idx) {
   const o = historyOrders[idx]; if (!o) return;
-  const dict = getLangDict();
-  document.getElementById("historyDetail").innerHTML = `<strong>#${o.id} — ${o.status === "Cancelled" ? dict.statusCancelled : o.status}</strong><pre style="white-space:pre-wrap;font-size:12px;margin:6px 0 0">Address: ${o.addr}\nItems: Veg(${o.qty.veg}), Chk5(${o.qty.chk5}), Chk10(${o.qty.chk10})\nDelivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}${o.cancelReason ? `\nCancel Reason: ${o.cancelReason}` : ""}</pre>${renderCustomerCancelBannerHtml(o)}`;
+  document.getElementById("historyDetail").innerHTML = `<strong>#${o.id} — ${formatStatusBadge(o.status)}</strong><pre style="white-space:pre-wrap;font-size:12px;margin:6px 0 0">Address: ${o.addr}\nItems: Veg(${o.qty.veg}), Chk5(${o.qty.chk5}), Chk10(${o.qty.chk10})\nDelivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}${o.cancelReason ? `\nCancel Reason: ${o.cancelReason}` : ""}</pre>${renderCustomerCancelBannerHtml(o)}`;
 }
 
 window.onCloudOrderStatusUpdate = function (cloudOrder) {
