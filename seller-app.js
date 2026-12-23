@@ -185,19 +185,35 @@ function handleMenuPhotoUpload(input) {
   reader.readAsDataURL(file);
 }
 
+function autoFillMenuPhotoPreview() {
+  if (!window.CHASO_SELLER_OPS) return;
+  const name = (document.getElementById("newMenuName")?.value || "").trim();
+  const type = (document.getElementById("newMenuType")?.value || "VEG").toUpperCase();
+  const photoEl = document.getElementById("newMenuPhoto");
+  if (!photoEl) return;
+  const cur = (photoEl.value || "").trim();
+  if (!cur || cur.startsWith("./momos-")) {
+    photoEl.value = window.CHASO_SELLER_OPS.resolveAutoPhotoByName(name, type, 0);
+  }
+}
+
 function addOrUpdateMenuItem() {
   if (!window.CHASO_SELLER_OPS) return;
   const editId = localStorage.getItem(SK.editingMenuId) || "";
   const name = (document.getElementById("newMenuName")?.value || "").trim();
+  const type = (document.getElementById("newMenuType")?.value || "VEG").toUpperCase();
+  const bestseller = !!document.getElementById("newMenuBestseller")?.checked;
   const pieces = parseInt(document.getElementById("newMenuPieces")?.value || "10", 10);
   const price = Number(document.getElementById("newMenuPrice")?.value || 0);
   const spice = (document.getElementById("newMenuSpice")?.value || "Medium").trim();
-  const photo = (document.getElementById("newMenuPhoto")?.value || "./momos-1.png").trim() || "./momos-1.png";
+  const photo = (document.getElementById("newMenuPhoto")?.value || "").trim();
   if (!name) return alert("Enter item name.");
 
   window.CHASO_SELLER_OPS.upsertMenuItem({
     id: editId || undefined,
     name,
+    type,
+    bestseller,
     pieces,
     price,
     spice,
@@ -205,8 +221,14 @@ function addOrUpdateMenuItem() {
   });
   localStorage.removeItem(SK.editingMenuId);
   document.getElementById("newMenuName").value = "";
+  const typeEl = document.getElementById("newMenuType");
+  if (typeEl) typeEl.value = "VEG";
+  const bestEl = document.getElementById("newMenuBestseller");
+  if (bestEl) bestEl.checked = false;
   const fileEl = document.getElementById("newMenuPhotoFile");
   if (fileEl) fileEl.value = "";
+  const photoEl = document.getElementById("newMenuPhoto");
+  if (photoEl) photoEl.value = "./momos-1.png";
   const saveBtn = document.getElementById("menuSaveBtn");
   if (saveBtn) saveBtn.textContent = "Add / Save Menu Item";
   renderEditableMenuList();
@@ -218,6 +240,10 @@ function startEditMenuItem(id) {
   if (!item) return;
   localStorage.setItem(SK.editingMenuId, id);
   document.getElementById("newMenuName").value = item.name;
+  const typeEl = document.getElementById("newMenuType");
+  if (typeEl) typeEl.value = item.type === "NON_VEG" ? "NON_VEG" : "VEG";
+  const bestEl = document.getElementById("newMenuBestseller");
+  if (bestEl) bestEl.checked = !!item.bestseller;
   document.getElementById("newMenuPieces").value = String(item.pieces);
   document.getElementById("newMenuPrice").value = String(item.price);
   document.getElementById("newMenuSpice").value = item.spice || "Medium";
@@ -237,18 +263,22 @@ function renderEditableMenuList() {
   const box = document.getElementById("dynamicMenuList");
   if (!box || !window.CHASO_SELLER_OPS) return;
   const items = window.CHASO_SELLER_OPS.getMenuItems();
-  box.innerHTML = items.map((it) => `
-    <div class="stat" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px">
-      <div>
-        <strong>${it.name}</strong>
-        <div class="note" style="margin:2px 0 0">${it.pieces} pcs • ₹${it.price} • ${it.spice}</div>
+  box.innerHTML = items.map((it) => {
+    const typeTag = it.type === "NON_VEG" ? "Non-Veg" : "Veg";
+    const bestTag = it.bestseller ? " • Best Seller" : "";
+    return `
+      <div class="stat" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div>
+          <strong>${it.name}</strong>
+          <div class="note" style="margin:2px 0 0">${typeTag}${bestTag} • ${it.pieces} pcs • ₹${it.price} • ${it.spice}</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn btn-outline" onclick="startEditMenuItem('${it.id}')">Edit</button>
+          <button type="button" class="btn btn-red" onclick="removeMenuItem('${it.id}')">Delete</button>
+        </div>
       </div>
-      <div style="display:flex;gap:6px">
-        <button type="button" class="btn btn-outline" onclick="startEditMenuItem('${it.id}')">Edit</button>
-        <button type="button" class="btn btn-red" onclick="removeMenuItem('${it.id}')">Delete</button>
-      </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
 function fetchStallGPS() {
