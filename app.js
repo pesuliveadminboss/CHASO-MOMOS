@@ -10,7 +10,7 @@ const CFG = window.CHASO_CONFIG || {
   stallCoords: { lat: 11.08515, lng: 77.47680 },
   prices: { veg: 70, chk5: 70, chk10: 140 },
   prepMinutes: 60,
-  cancelWindowMinutes: 10,
+  cancelWindowMinutes: 5,
   delivery: {
     freeRadiusKm: 5,
     comfortMaxKm: 10,
@@ -23,9 +23,34 @@ const CFG = window.CHASO_CONFIG || {
 
 const MENU = JSON.parse(localStorage.getItem("chaso_menu_override") || "null") || CFG.prices;
 const PREP_MIN = MENU.prepMinutes || CFG.prepMinutes;
-const CANCEL_WINDOW_MIN = Number(CFG.cancelWindowMinutes || 10);
+const CANCEL_WINDOW_MIN = Number(CFG.cancelWindowMinutes || 5);
 
-const CUSTOMER_CANCEL_REASONS = [
+const FALLBACK_I18N = {
+  en: {
+    tabMenu: "Menu", tabCheckout: "Checkout", tabTrack: "Track", tabHistory: "History", tabAddresses: "Address", tabLogout: "Logout",
+    loginTitle: "Customer Login", btnRegister: "Register", btnBackLogin: "Login", regTitle: "New Customer Register",
+    lblNameOrPhone: "Name or Phone Number", lblFullName: "Full Name", lblPhone: "Phone Number", lblPin: "PIN", lblConfirmPin: "Confirm PIN",
+    btnLoginContinue: "Login / Continue", btnContinue: "Continue", btnSaveWa: "Save Link to WhatsApp", btnCallSeller: "Call Seller (CHANDRAN)",
+    btnLiveGpsFill: "Use Live GPS & Auto-Fill Address", lblHouseNo: "House / Building No.", lblStreet: "Street / Road",
+    lblArea: "Area / Landmark", lblDistrict: "District", lblPincode: "Pincode",
+    menuBanner: "Freshly steamed handmade momos. 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.",
+    btnNextCheckout: "Next: Checkout →", savedAddrTitle: "Saved Delivery Addresses", addAddrTitle: "Add New Address",
+    btnSaveAddr: "Save Address", btnBackMenu: "← Back / Edit Menu", lblSelectAddr: "Delivery Address", btnManageAddr: "Change",
+    lblOrderType: "Order Type", lblReadyTime: "Ready Time", lblPayMode: "Payment Mode",
+    lblPlates: "Plates", lblItemsTotal: "Items Total", lblDeliveryFee: "Delivery Charge", lblGrandTotal: "Grand Total",
+    btnConfirmOrder: "Confirm Order & Send to WhatsApp", billTitle: "Order Bill / Receipt", rateTitle: "Rate Chaso Momos",
+    btnSubmitRating: "Submit Rating", selectCancelReason: "Select Cancel Reason:", keepOrder: "Keep Order",
+    orderCancelledTitle: "✕ ORDER CANCELLED", cancelReasonLbl: "Reason:", whatsappSupport: "WhatsApp Support",
+    statusCancelled: "✕ Cancelled", noOrdersYet: "No orders yet.", tapToView: "Tap any order above to view details.",
+    preparingNote: "Preparing your order — cancellation is locked.",
+    pickedUpNote: "Rider coming soon! Order is on the way.",
+    deliveredNote: "Order delivered! Thank you for choosing Chaso Momos.",
+    cancelClosedNote: "Cancel window closed — Call seller for help.",
+    logoutConfirmTitle: "Are you sure you want to logout?", btnYes: "Yes, Logout", btnNo: "No, Stay"
+  }
+};
+
+const CUSTOMER_CANCEL_REASONS = (window.CHASO_CANCEL_REASONS && window.CHASO_CANCEL_REASONS.customer) || [
   "Changed mind",
   "Ordered by mistake",
   "Delay / Wait time too long",
@@ -33,61 +58,9 @@ const CUSTOMER_CANCEL_REASONS = [
   "Other reason"
 ];
 
-const I18N = {
-  en: {
-    tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout",
-    loginTitle:"Customer Login", btnRegister:"Register", btnBackLogin:"Login", regTitle:"New Customer Register",
-    lblNameOrPhone:"Name or Phone Number", lblFullName:"Full Name", lblPhone:"Phone Number", lblPin:"PIN", lblConfirmPin:"Confirm PIN",
-    btnLoginContinue:"Login / Continue", btnContinue:"Continue", btnSaveWa:"Save Link to WhatsApp", btnCallSeller:"Call Seller (CHANDRAN)",
-    btnLiveGpsFill:"Use Live GPS & Auto-Fill Address", lblHouseNo:"House / Building No.", lblStreet:"Street / Road",
-    lblArea:"Area / Landmark", lblDistrict:"District", lblPincode:"Pincode",
-    menuBanner:"Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.",
-    btnNextCheckout:"Next: Checkout →", savedAddrTitle:"Saved Delivery Addresses", addAddrTitle:"Add New Address",
-    btnSaveAddr:"Save Address", btnBackMenu:"← Back / Edit Menu", lblSelectAddr:"Delivery Address", btnManageAddr:"Change",
-    lblOrderType:"Order Type", lblReadyTime:"Ready Time (+60 min)", lblPayMode:"Payment Mode",
-    lblPlates:"Plates", lblItemsTotal:"Items Total", lblDeliveryFee:"Delivery Charge", lblGrandTotal:"Grand Total",
-    btnConfirmOrder:"Confirm Order & Send to WhatsApp", billTitle:"Order Bill / Receipt", rateTitle:"Rate Chaso Momos",
-    btnSubmitRating:"Submit Rating", selectCancelReason:"Select Cancel Reason:", keepOrder:"Keep Order",
-    orderCancelledTitle:"✕ ORDER CANCELLED", cancelReasonLbl:"Reason:", whatsappSupport:"WhatsApp Support",
-    statusCancelled:"✕ Cancelled", noOrdersYet:"No orders yet.", tapToView:"Tap any order above to view details.",
-    preparingNote:"Preparing your order — cancellation is locked.",
-    pickedUpNote:"Rider picked up order & is on the way.",
-    deliveredNote:"Order delivered! Thank you for choosing Chaso Momos."
-  },
-  ta: {
-    tabMenu:"மெனு", tabCheckout:"செக்அவுட்", tabTrack:"டிராக்", tabHistory:"ஹிஸ்டரி", tabAddresses:"அட்ரஸ்", tabLogout:"வெளியேறு",
-    loginTitle:"Customer Login", btnRegister:"Register", btnBackLogin:"Login", regTitle:"New Customer Register",
-    lblNameOrPhone:"Name or Phone Number", lblFullName:"Full Name", lblPhone:"Phone Number", lblPin:"PIN", lblConfirmPin:"Confirm PIN",
-    btnLoginContinue:"Login / Continue", btnContinue:"Continue", btnSaveWa:"Save Link to WhatsApp", btnCallSeller:"Call Seller (CHANDRAN)",
-    btnLiveGpsFill:"Use Live GPS & Auto-Fill Address", lblHouseNo:"House / Building No.", lblStreet:"Street / Road",
-    lblArea:"Area / Landmark", lblDistrict:"District", lblPincode:"Pincode",
-    menuBanner:"Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.",
-    btnNextCheckout:"Next: Checkout →", savedAddrTitle:"Saved Delivery Addresses", addAddrTitle:"Add New Address",
-    btnSaveAddr:"Save Address", btnBackMenu:"← Back / Edit Menu", lblSelectAddr:"Delivery Address", btnManageAddr:"Change",
-    lblOrderType:"Order Type", lblReadyTime:"Ready Time (+60 min)", lblPayMode:"Payment Mode",
-    lblPlates:"Plates", lblItemsTotal:"Items Total", lblDeliveryFee:"Delivery Charge", lblGrandTotal:"Grand Total",
-    btnConfirmOrder:"Confirm Order & Send to WhatsApp", billTitle:"Order Bill / Receipt", rateTitle:"Rate Chaso Momos",
-    btnSubmitRating:"Submit Rating", selectCancelReason:"Select Cancel Reason:", keepOrder:"Keep Order",
-    orderCancelledTitle:"✕ ORDER CANCELLED", cancelReasonLbl:"Reason:", whatsappSupport:"WhatsApp Support",
-    statusCancelled:"✕ Cancelled", noOrdersYet:"No orders yet.", tapToView:"Tap any order above to view details.",
-    preparingNote:"Preparing your order — cancellation is locked.",
-    pickedUpNote:"Rider picked up order & is on the way.",
-    deliveredNote:"Order delivered! Thank you for choosing Chaso Momos."
-  },
-  hi: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
-  ml: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
-  te: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
-  kn: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
-  as: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
-  bn: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
-  or: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
-  mr: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
-  pa: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" },
-  gu: { tabMenu:"Menu", tabCheckout:"Checkout", tabTrack:"Track", tabHistory:"History", tabAddresses:"Address", tabLogout:"Logout", loginTitle:"Customer Login", btnRegister:"Register", btnLoginContinue:"Login / Continue" }
-};
-
-const qty = { veg:0, chk5:0, chk10:0 };
+const qty = { veg: 0, chk5: 0, chk10: 0 };
 let activePhone = "";
+let activeScreenId = "menu";
 let users = JSON.parse(localStorage.getItem("chaso_users") || "{}");
 let historyOrders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
 let currentOrder = JSON.parse(localStorage.getItem("chaso_active") || "null");
@@ -102,25 +75,50 @@ document.getElementById("priceChk10Lbl").textContent = `₹${MENU.chk10} / plate
 
 function getLangDict() {
   const lang = localStorage.getItem("chaso_lang") || "en";
-  return { ...(I18N.en || {}), ...(I18N[lang] || {}) };
+  const src = window.CHASO_I18N || FALLBACK_I18N;
+  return { ...(src.en || FALLBACK_I18N.en), ...(src[lang] || {}) };
 }
 
-window.applyLiveShopControl = function(d) {
+function persistSession(phone, screenId) {
+  if (phone) {
+    sessionStorage.setItem("chaso_active_phone", phone);
+    localStorage.setItem("chaso_last_phone", phone);
+  }
+  if (screenId) {
+    sessionStorage.setItem("chaso_active_screen", screenId);
+  }
+}
+
+window.applyLiveShopControl = function (d) {
   liveShop = d || liveShop;
   const banner = document.getElementById("shopLockBanner");
   const wrap = document.getElementById("menuItemsWrap");
   const nextBtn = document.getElementById("btnNextCheckout");
   const confirmBtn = document.getElementById("btnConfirmOrder");
+  const dict = getLangDict();
   const isClosed = liveShop.mode && liveShop.mode !== "OPEN";
+  const dot = document.getElementById("shopStatusDot");
+  const txt = document.getElementById("shopStatusText");
+  if (dot && txt) {
+    if (isClosed) {
+      dot.style.background = "#ef4444";
+      txt.textContent = liveShop.mode === "LEAVE" ? (dict.shopLeave || "ON LEAVE") : (dict.shopClosed || "CLOSED");
+    } else {
+      dot.style.background = "#22c55e";
+      txt.textContent = dict.shopOpen || "OPEN";
+    }
+  }
   if (isClosed) {
-    banner.style.display = "block";
-    banner.textContent = `SHOP ${liveShop.mode} (${liveShop.openTime || ""}–${liveShop.closeTime || ""}) — ${liveShop.message || "Ordering temporarily paused."}`;
-    wrap.classList.add("menu-locked");
+    if (banner) {
+      banner.style.display = "block";
+      banner.textContent = `SHOP ${liveShop.mode} (${liveShop.openTime || ""}–${liveShop.closeTime || ""}) — ${liveShop.message || "Ordering temporarily paused."}`;
+    }
+    if (wrap) wrap.classList.add("menu-locked");
     if (nextBtn) nextBtn.disabled = true;
     if (confirmBtn) confirmBtn.disabled = true;
   } else {
-    banner.style.display = "none";
-    wrap.classList.remove("menu-locked");
+    if (banner) banner.style.display = "none";
+    if (wrap) wrap.classList.remove("menu-locked");
     if (nextBtn) nextBtn.disabled = false;
     if (confirmBtn) confirmBtn.disabled = false;
   }
@@ -133,8 +131,9 @@ function changeLang(lang) {
   const dict = getLangDict();
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const k = el.getAttribute("data-i18n");
-    el.textContent = dict[k] || I18N.en[k] || el.textContent;
+    el.textContent = dict[k] || FALLBACK_I18N.en[k] || el.textContent;
   });
+  window.applyLiveShopControl(liveShop);
   if (document.getElementById("track")?.classList.contains("active")) renderTrack();
   if (document.getElementById("history")?.classList.contains("active")) renderHistory();
 }
@@ -146,15 +145,18 @@ function hashPin(pin) {
 }
 
 function openLogin() {
+  if (window.CHASO_ORDER_FLOW) window.CHASO_ORDER_FLOW.stopReverseCountdown();
   document.getElementById("appTabs").style.display = "none";
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById("login").classList.add("active");
+  activeScreenId = "login";
 }
 
 function openRegister() {
   document.getElementById("appTabs").style.display = "none";
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById("register").classList.add("active");
+  activeScreenId = "register";
   setTimeout(initRegMap, 150);
 }
 
@@ -243,6 +245,7 @@ function registerUser() {
   localStorage.setItem("chaso_users", JSON.stringify(users));
   activePhone = phone;
   selectedAddrIdx = 0;
+  persistSession(phone, "menu");
   enterApp(users[phone]);
 }
 
@@ -257,21 +260,50 @@ function loginUser() {
   if (!user || user.pinHash !== hashPin(pin)) return alert("Invalid login or PIN.");
   activePhone = user.phone;
   selectedAddrIdx = 0;
+  persistSession(user.phone, "menu");
   enterApp(user);
 }
 
-function enterApp(u) {
+function enterApp(u, targetScreen = "menu") {
   document.getElementById("appTabs").style.display = "flex";
   renderAddresses();
-  showScreen("menu", document.querySelectorAll("#appTabs button")[0]);
+  const btns = document.querySelectorAll("#appTabs button");
+  const idxMap = { menu: 0, checkout: 1, track: 2, history: 3, addresses: 4 };
+  const btn = btns[idxMap[targetScreen] ?? 0];
+  showScreen(targetScreen, btn, true);
 }
 
 function logoutUser() {
+  const dict = getLangDict();
+  const ok = confirm(dict.logoutConfirmTitle || "Are you sure you want to logout?");
+  if (!ok) return;
   activePhone = "";
+  sessionStorage.removeItem("chaso_active_phone");
+  sessionStorage.removeItem("chaso_active_screen");
+  localStorage.removeItem("chaso_last_phone");
   document.getElementById("loginId").value = "";
   document.getElementById("loginPin").value = "";
   openLogin();
 }
+
+function updateUserProfile(newName, newPhone) {
+  if (!activePhone || !users[activePhone]) return false;
+  const u = users[activePhone];
+  if (newName) u.name = String(newName).trim();
+  const cleanNew = String(newPhone || "").replace(/\D/g, "");
+  if (cleanNew.length >= 10 && cleanNew !== activePhone) {
+    users[cleanNew] = { ...u, phone: cleanNew };
+    delete users[activePhone];
+    activePhone = cleanNew;
+  } else {
+    users[activePhone] = u;
+  }
+  localStorage.setItem("chaso_users", JSON.stringify(users));
+  persistSession(activePhone, activeScreenId);
+  calcSummary();
+  return true;
+}
+window.updateChasoProfile = updateUserProfile;
 
 function getUserAddresses() {
   if (!activePhone || !users[activePhone]) return [];
@@ -297,7 +329,6 @@ function saveNewAddress() {
   renderAddresses();
   alert("Address saved!");
 }
-
 function renderAddresses() {
   const addrs = getUserAddresses();
   const listEl = document.getElementById("savedAddrList");
@@ -308,11 +339,11 @@ function renderAddresses() {
     return;
   }
   listEl.innerHTML = addrs.map((a, i) => `
-    <div class="addr-card ${i===selectedAddrIdx?'selected':''}" onclick="selectedAddrIdx=${i};renderAddresses();calcSummary();">
-      <strong>${a.type}</strong> — ${a.house}, ${a.street}${a.area?', '+a.area:''}, ${a.district} ${a.pincode||''}
+    <div class="addr-card ${i === selectedAddrIdx ? 'selected' : ''}" onclick="selectedAddrIdx=${i};renderAddresses();calcSummary();">
+      <strong>${a.type}</strong> — ${a.house}, ${a.street}${a.area ? ', ' + a.area : ''}, ${a.district} ${a.pincode || ''}
     </div>
   `).join("");
-  selEl.innerHTML = addrs.map((a, i) => `<option value="${i}" ${i===selectedAddrIdx?'selected':''}>${a.type}: ${a.house}, ${a.street}, ${a.district} ${a.pincode||''}</option>`).join("");
+  selEl.innerHTML = addrs.map((a, i) => `<option value="${i}" ${i === selectedAddrIdx ? 'selected' : ''}>${a.type}: ${a.house}, ${a.street}, ${a.district} ${a.pincode || ''}</option>`).join("");
 }
 
 function onSelectAddress() {
@@ -326,10 +357,15 @@ function saveLinkToWhatsApp() {
   window.open(`https://wa.me/?text=${txt}`, "_blank");
 }
 
-function showScreen(id, btn) {
-  if (!activePhone && !["login","register"].includes(id)) return openLogin();
+function showScreen(id, btn, skipPush = false) {
+  if (!activePhone && !["login", "register"].includes(id)) return openLogin();
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
+  activeScreenId = id;
+  persistSession(activePhone, id);
+  if (!skipPush && history && history.pushState) {
+    try { history.pushState({ chasoScreen: id }, "", `#${id}`); } catch {}
+  }
   if (btn) {
     document.querySelectorAll("#appTabs button").forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
@@ -339,6 +375,14 @@ function showScreen(id, btn) {
   if (id === "history") renderHistory();
   if (id === "addresses") renderAddresses();
 }
+
+window.addEventListener("popstate", function (ev) {
+  if (!activePhone) return;
+  const target = (ev.state && ev.state.chasoScreen) || "menu";
+  const btns = document.querySelectorAll("#appTabs button");
+  const idxMap = { menu: 0, checkout: 1, track: 2, history: 3, addresses: 4 };
+  showScreen(target, btns[idxMap[target] ?? 0], true);
+});
 
 function toggleUpiBox() {
   const isUpi = document.getElementById("payMode").value === "UPI";
@@ -352,7 +396,12 @@ function toggleUpiBox() {
 function changeQty(k, d) { qty[k] = Math.max(0, qty[k] + d); document.getElementById("qty-" + k).textContent = qty[k]; calcSummary(); }
 function totalPlates() { return qty.veg + qty.chk5 + qty.chk10; }
 function itemsTotal() { return qty.veg * MENU.veg + qty.chk5 * MENU.chk5 + qty.chk10 * MENU.chk10; }
-function haversineKm(a, b) { const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180; const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2; return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); }
+function haversineKm(a, b) {
+  if (window.CHASO_ORDER_FLOW) return window.CHASO_ORDER_FLOW.haversineKm(a, b);
+  const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
 
 function calcDelivery(dist, plates, type) {
   if (type === "Pickup") return { fee: 0, allowed: true, note: "Self Pickup (Free)" };
@@ -374,7 +423,7 @@ function calcSummary() {
   const u = users[activePhone] || {};
   const addrs = getUserAddresses();
   const selAddr = addrs[selectedAddrIdx] || null;
-  const addrText = selAddr ? `${selAddr.type}: ${selAddr.house}, ${selAddr.street}${selAddr.area?', '+selAddr.area:''}, ${selAddr.district} ${selAddr.pincode||''}` : "No address saved";
+  const addrText = selAddr ? `${selAddr.type}: ${selAddr.house}, ${selAddr.street}${selAddr.area ? ', ' + selAddr.area : ''}, ${selAddr.district} ${selAddr.pincode || ''}` : "No address saved";
   document.getElementById("chkNamePhone").textContent = `${u.name || ""} • ${u.phone || ""}`;
   document.getElementById("chkAddrText").textContent = addrText;
 
@@ -407,7 +456,14 @@ function placeOrder() {
   if (!s.d.allowed) return alert(`>${CFG.delivery.maxRadiusKm} km no delivery. Call: ${CFG.supportPhone}`);
 
   const payMode = document.getElementById("payMode").value, orderType = document.getElementById("orderType").value;
-  const order = { id: "CS-" + Math.floor(1000 + Math.random() * 9000), createdAt: Date.now(), readyTime: s.readyTime, name: s.u.name, phone: s.u.phone, addr: s.addrText, lat: s.selAddr?.lat || null, lng: s.selAddr?.lng || null, orderType, payMode, qty: { ...qty }, plates: s.plates, itemsTotal: s.items, deliveryFee: s.d.fee, total: s.items + s.d.fee, distNote: s.d.note, status: "Confirmed", cancelReason: "" };
+  const orderId = "CS-" + Math.floor(1000 + Math.random() * 9000);
+  const handoverCode = window.CHASO_ORDER_FLOW ? window.CHASO_ORDER_FLOW.getHandoverCode({ id: orderId }) : orderId.slice(-4);
+  const order = {
+    id: orderId, handoverCode, createdAt: Date.now(), readyTime: s.readyTime,
+    name: s.u.name, phone: s.u.phone, addr: s.addrText, lat: s.selAddr?.lat || null, lng: s.selAddr?.lng || null,
+    orderType, payMode, qty: { ...qty }, plates: s.plates, itemsTotal: s.items, deliveryFee: s.d.fee,
+    total: s.items + s.d.fee, distNote: s.d.note, status: "Confirmed", cancelReason: ""
+  };
   currentOrder = order; localStorage.setItem("chaso_active", JSON.stringify(order));
   historyOrders.unshift(order); localStorage.setItem("chaso_history", JSON.stringify(historyOrders));
   if (window.syncOrderToCloud) window.syncOrderToCloud(order).catch(() => {});
@@ -422,9 +478,7 @@ function renderCustomerCancelBannerHtml(o) {
   if (!o || o.status !== "Cancelled") return "";
   const dict = getLangDict();
   const reason = o.cancelReason || "Cancelled";
-  const waHref = `https://wa.me/91${CFG.supportPhone}?text=${encodeURIComponent(
-    `✕ Order #${o.id} shows CANCELLED. Reason: ${reason}`
-  )}`;
+  const waHref = `https://wa.me/91${CFG.supportPhone}?text=${encodeURIComponent(`✕ Order #${o.id} shows CANCELLED. Reason: ${reason}`)}`;
   return `
     <div style="background:#fef2f2;border:1.5px solid #dc2626;color:#991b1b;border-radius:10px;padding:10px;margin-top:8px">
       <strong>${dict.orderCancelledTitle}</strong>
@@ -436,47 +490,70 @@ function renderCustomerCancelBannerHtml(o) {
 
 function formatStatusBadge(status) {
   const dict = getLangDict();
-  if (status === "Cancelled") return dict.statusCancelled;
-  if (status === "Preparing") return "Preparing Order";
-  if (status === "PickedUp") return "Rider Picked Up";
-  if (status === "Delivered") return "Delivered";
+  if (status === "Cancelled") return dict.statusCancelled || "✕ Cancelled";
+  if (status === "Preparing" || status === "ConfirmedBySeller") return dict.statusPreparing || "Preparing Order";
+  if (status === "PickedUp") return dict.statusPickedUp || "Rider Picked Up";
+  if (status === "Delivered") return dict.statusDelivered || "Delivered";
   return status || "Confirmed";
 }
 
 function renderTrack() {
-  if (!currentOrder) return; const o = currentOrder;
+  if (!currentOrder) return;
+  const o = currentOrder;
   const dict = getLangDict();
+  const flow = window.CHASO_ORDER_FLOW;
+  const eta = flow && o.lat && o.lng ? flow.estimateEtaMinutes(CFG.stallCoords, { lat: o.lat, lng: o.lng }) : null;
+  const code = flow ? flow.getHandoverCode(o) : String(o.id).slice(-4);
+
   document.getElementById("trackOrderId").textContent = `Order #${o.id}`;
   document.getElementById("trackStatus").textContent = formatStatusBadge(o.status);
-  document.getElementById("trackTimer").textContent = `Ready by ${o.readyTime} (${PREP_MIN}m prep)`;
+  document.getElementById("trackTimer").textContent =
+    `Ready by ${o.readyTime} (${PREP_MIN}m prep) • Code: ${code}` + (o.status === "PickedUp" && eta ? ` • ETA ~${eta} min` : "");
 
-  const mins = (Date.now() - Number(o.createdAt || Date.now())) / 60000;
   const area = document.getElementById("cancelArea");
+  if (flow) flow.stopReverseCountdown();
 
   if (o.status === "Cancelled") {
     area.innerHTML = renderCustomerCancelBannerHtml(o);
   } else if (o.status === "Delivered") {
     area.innerHTML = `<div class="banner" style="background:#f0fdf4;border-color:#86efac;color:#166534">${dict.deliveredNote}</div>`;
   } else if (o.status === "PickedUp") {
-    area.innerHTML = `<div class="banner" style="background:#eff6ff;border-color:#93c5fd;color:#1e40af">${dict.pickedUpNote}</div>`;
+    area.innerHTML = `<div class="banner" style="background:#eff6ff;border-color:#93c5fd;color:#1e40af">${dict.pickedUpNote}${eta ? ` (~${eta} min)` : ""}</div>`;
   } else if (o.status === "Preparing" || o.status === "ConfirmedBySeller") {
     area.innerHTML = `<div class="banner">${dict.preparingNote}</div>`;
-  } else if (mins <= CANCEL_WINDOW_MIN) {
-    area.innerHTML = `<button type="button" class="btn btn-outline" onclick="cancelOrder()">Cancel Order (${Math.ceil(CANCEL_WINDOW_MIN - mins)}m left)</button>`;
+  } else if (flow && flow.startReverseCountdown) {
+    flow.startReverseCountdown(
+      o,
+      (rem, mmss) => {
+        if (rem > 0) {
+          area.innerHTML = `<button type="button" class="btn btn-outline" onclick="cancelOrder()">Cancel Order (${mmss} left)</button>`;
+        }
+      },
+      () => {
+        area.innerHTML = `<div class="banner">${dict.cancelClosedNote} — Call: <a href="tel:${CFG.supportPhone}">${CFG.supportPhone}</a></div>`;
+      }
+    );
   } else {
-    area.innerHTML = `<div class="banner">Cancel window expired — Call: <a href="tel:${CFG.supportPhone}">${CFG.supportPhone}</a></div>`;
+    const mins = (Date.now() - Number(o.createdAt || Date.now())) / 60000;
+    if (mins <= CANCEL_WINDOW_MIN) {
+      area.innerHTML = `<button type="button" class="btn btn-outline" onclick="cancelOrder()">Cancel Order (${Math.ceil(CANCEL_WINDOW_MIN - mins)}m left)</button>`;
+    } else {
+      area.innerHTML = `<div class="banner">${dict.cancelClosedNote} — Call: <a href="tel:${CFG.supportPhone}">${CFG.supportPhone}</a></div>`;
+    }
   }
 
-  document.getElementById("billText").textContent = `${CFG.brandName} BILL (#${o.id})\nCustomer: ${o.name} (${o.phone || "-"})\nAddress: ${o.addr}\nVeg 10pcs: ${o.qty.veg} | Chk 5pcs: ${o.qty.chk5} | Chk 10pcs: ${o.qty.chk10}\nItems: ₹${o.itemsTotal} | Delivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}\nStatus: ${formatStatusBadge(o.status)}${o.cancelReason ? `\nCancel Reason: ${o.cancelReason}` : ""}`;
+  document.getElementById("billText").textContent =
+    `${CFG.brandName} BILL (#${o.id})\nCustomer: ${o.name} (${o.phone || "-"})\nAddress: ${o.addr}\nVeg 10pcs: ${o.qty.veg} | Chk 5pcs: ${o.qty.chk5} | Chk 10pcs: ${o.qty.chk10}\nItems: ₹${o.itemsTotal} | Delivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}\nStatus: ${formatStatusBadge(o.status)}${o.cancelReason ? `\nCancel Reason: ${o.cancelReason}` : ""}`;
   initMap();
 }
 
 function cancelOrder(presetReason) {
   if (!currentOrder) return;
-  const mins = (Date.now() - Number(currentOrder.createdAt || Date.now())) / 60000;
-  if (["ConfirmedBySeller", "Preparing", "PickedUp", "Delivered", "Cancelled"].includes(currentOrder.status) || mins > CANCEL_WINDOW_MIN) {
-    return renderTrack();
-  }
+  const locked = window.CHASO_ORDER_FLOW
+    ? window.CHASO_ORDER_FLOW.isCancelLocked(currentOrder)
+    : ((Date.now() - Number(currentOrder.createdAt || Date.now())) / 60000) > CANCEL_WINDOW_MIN;
+  if (locked) return renderTrack();
+
   if (!presetReason) {
     const area = document.getElementById("cancelArea");
     if (!area) return;
@@ -545,7 +622,7 @@ function initMap() {
     routeLine = L.polyline(points, { color: "#8e1616", weight: 4, dashArray: "6,6" }).addTo(map);
 
     if (riderMarker) map.removeLayer(riderMarker);
-    const progress = currentOrder.status === "Delivered" ? 1 : (currentOrder.status === "PickedUp" ? 0.55 : 0);
+    const progress = currentOrder.status === "Delivered" ? 1 : (currentOrder.status === "PickedUp" ? 0.65 : 0);
     const riderLat = CFG.stallCoords.lat + (currentOrder.lat - CFG.stallCoords.lat) * progress;
     const riderLng = CFG.stallCoords.lng + (currentOrder.lng - CFG.stallCoords.lng) * progress;
     const riderIcon = L.divIcon({ className: "", html: `<div class="shop-pin" style="background:#16a34a;color:#fff">🛵 Rider</div>`, iconSize: [74, 26], iconAnchor: [37, 13] });
@@ -554,14 +631,22 @@ function initMap() {
     map.fitBounds(points, { padding: [30, 30] });
   }
 }
-
 function setRating(n) { ratingVal = n; document.querySelectorAll("#starBox span").forEach((s, i) => s.classList.toggle("active", i < n)); }
-function saveReview() { const c = document.getElementById("reviewComment").value.trim(); if (!ratingVal) return alert("Select stars"); const r = JSON.parse(localStorage.getItem("chaso_reviews") || "[]"); r.unshift({ orderId: currentOrder?.id || "N/A", rating: ratingVal, comment: c, at: new Date().toLocaleString() }); localStorage.setItem("chaso_reviews", JSON.stringify(r)); alert("Thanks for rating!"); }
+function saveReview() {
+  const c = document.getElementById("reviewComment").value.trim();
+  if (!ratingVal) return alert("Select stars");
+  const r = JSON.parse(localStorage.getItem("chaso_reviews") || "[]");
+  r.unshift({ orderId: currentOrder?.id || "N/A", rating: ratingVal, comment: c, at: new Date().toLocaleString() });
+  localStorage.setItem("chaso_reviews", JSON.stringify(r));
+  alert("Thanks for rating!");
+}
 
 function renderHistory() {
   const b = document.getElementById("historyList");
   const dict = getLangDict();
-  b.innerHTML = historyOrders.length ? historyOrders.map((o, idx) => `<div class="card" onclick="showHistoryDetail(${idx})" style="cursor:pointer"><div style="display:flex;justify-content:space-between"><strong>#${o.id}</strong><span class="pill" style="${o.status === "Cancelled" ? "background:#fee2e2;color:#991b1b" : ""}">${formatStatusBadge(o.status)}</span></div><div style="font-size:12px;color:var(--muted);margin-top:4px">${o.name} • ${o.plates} plates • ₹${o.total} (${o.payMode})</div>${renderCustomerCancelBannerHtml(o)}</div>`).join("") : `<div class="card">${dict.noOrdersYet}</div>`;
+  b.innerHTML = historyOrders.length
+    ? historyOrders.map((o, idx) => `<div class="card" onclick="showHistoryDetail(${idx})" style="cursor:pointer"><div style="display:flex;justify-content:space-between"><strong>#${o.id}</strong><span class="pill" style="${o.status === "Cancelled" ? "background:#fee2e2;color:#991b1b" : ""}">${formatStatusBadge(o.status)}</span></div><div style="font-size:12px;color:var(--muted);margin-top:4px">${o.name} • ${o.plates} plates • ₹${o.total} (${o.payMode})</div>${renderCustomerCancelBannerHtml(o)}</div>`).join("")
+    : `<div class="card">${dict.noOrdersYet}</div>`;
 }
 
 function showHistoryDetail(idx) {
@@ -584,4 +669,12 @@ window.onCloudOrderStatusUpdate = function (cloudOrder) {
 const savedLang = localStorage.getItem("chaso_lang") || "en";
 document.getElementById("langSelect").value = savedLang;
 changeLang(savedLang);
-openLogin();
+
+const restoredPhone = sessionStorage.getItem("chaso_active_phone") || localStorage.getItem("chaso_last_phone") || "";
+const restoredScreen = sessionStorage.getItem("chaso_active_screen") || "menu";
+if (restoredPhone && users[restoredPhone]) {
+  activePhone = restoredPhone;
+  enterApp(users[restoredPhone], restoredScreen);
+} else {
+  openLogin();
+}
