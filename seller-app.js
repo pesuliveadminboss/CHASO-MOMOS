@@ -172,6 +172,19 @@ function saveDailyExpenses() {
   alert("Investment & expenses confirmed!");
 }
 
+function handleMenuPhotoUpload(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const photoEl = document.getElementById("newMenuPhoto");
+    if (photoEl && e.target && e.target.result) {
+      photoEl.value = e.target.result;
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
 function addOrUpdateMenuItem() {
   if (!window.CHASO_SELLER_OPS) return;
   const editId = localStorage.getItem(SK.editingMenuId) || "";
@@ -179,7 +192,7 @@ function addOrUpdateMenuItem() {
   const pieces = parseInt(document.getElementById("newMenuPieces")?.value || "10", 10);
   const price = Number(document.getElementById("newMenuPrice")?.value || 0);
   const spice = (document.getElementById("newMenuSpice")?.value || "Medium").trim();
-  const photo = (document.getElementById("newMenuPhoto")?.value || "./logo.png").trim() || "./logo.png";
+  const photo = (document.getElementById("newMenuPhoto")?.value || "./momos-1.png").trim() || "./momos-1.png";
   if (!name) return alert("Enter item name.");
 
   window.CHASO_SELLER_OPS.upsertMenuItem({
@@ -192,6 +205,8 @@ function addOrUpdateMenuItem() {
   });
   localStorage.removeItem(SK.editingMenuId);
   document.getElementById("newMenuName").value = "";
+  const fileEl = document.getElementById("newMenuPhotoFile");
+  if (fileEl) fileEl.value = "";
   const saveBtn = document.getElementById("menuSaveBtn");
   if (saveBtn) saveBtn.textContent = "Add / Save Menu Item";
   renderEditableMenuList();
@@ -207,7 +222,7 @@ function startEditMenuItem(id) {
   document.getElementById("newMenuPrice").value = String(item.price);
   document.getElementById("newMenuSpice").value = item.spice || "Medium";
   const photoEl = document.getElementById("newMenuPhoto");
-  if (photoEl) photoEl.value = item.photo || "./logo.png";
+  if (photoEl) photoEl.value = item.photo || "./momos-1.png";
   const saveBtn = document.getElementById("menuSaveBtn");
   if (saveBtn) saveBtn.textContent = "Update Item";
 }
@@ -468,8 +483,8 @@ function importOrders() {
     renderSummaryAndOrders();
     alert("Merged!");
   } catch {
-    alert("Invalid JSON.")
-    }
+    alert("Invalid JSON.");
+  }
 }
 
 window.onCloudShopStatusUpdate = function (d) {
