@@ -1,545 +1,507 @@
-const CFG = window.CHASO_CONFIG || {
-  brandName: "CHASO MOMOS",
-  ownerName: "CHANDRAN",
-  ownerPhone: "6381528154",
-  ownerWhatsApp: "916381528154",
-  sellerPin: "7237",
-  stallCoords: { lat: 11.08515, lng: 77.47680 },
-  prices: { veg: 70, chk5: 70, chk10: 140 },
-  prepMinutes: 60,
-  cancelWindowMinutes: 5
+const SELLER_AUTH = { phone: "6381528154", pin: "1234", name: "CHANDRAN" };
+const SK = {
+  orders: "chaso_orders_v1",
+  shopCtrl: "chaso_shop_control",
+  stall: "chaso_stall_v1",
+  prices: "chaso_prices_v1",
+  unlocked: "chaso_seller_unlocked_v1",
+  filterMode: "chaso_seller_filter_mode",
+  filterDate: "chaso_seller_filter_date",
+  periodMode: "chaso_seller_period_mode",
+  editingMenuId: "chaso_editing_menu_id"
 };
 
-const SELLER_CANCEL_REASONS = (window.CHASO_CANCEL_REASONS && window.CHASO_CANCEL_REASONS.seller) || [
-  "Shop closed",
-  "Out of stock",
-  "Weather problem",
-  "Maintenance reason",
-  "Other reason"
-];
+let selectedStatusMode = "OPEN";
+let expandedOrderId = null;
+let sellerTickTimer = null;
 
-const CANCEL_LOCK_MINUTES = Number(CFG.cancelWindowMinutes || 5);
+const sRead = (k, f) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(f)); } catch { return f; } };
+const sWrite = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-let orders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
-let users = JSON.parse(localStorage.getItem("chaso_users") || "{}");
-let shopStatus = JSON.parse(localStorage.getItem("chaso_shop_control") || localStorage.getItem("chaso_shop_status") || "null") || {
-  mode: "OPEN",
-  openTime: "16:00",
-  closeTime: "19:00",
-  message: "Open daily 4:00 PM – 7:00 PM.",
-  updatedAt: ""
-};
-let menuOverride = JSON.parse(localStorage.getItem("chaso_menu_override") || "null") || {
-  veg: CFG.prices.veg,
-  chk5: CFG.prices.chk5,
-  chk10: CFG.prices.chk10,
-  prepMinutes: CFG.prepMinutes
-};
-let stallSetup = JSON.parse(localStorage.getItem("chaso_stall_setup") || "null") || {
-  addr: "Padiyur, Kangayam Road, Tiruppur",
-  lat: CFG.stallCoords.lat,
-  lng: CFG.stallCoords.lng
-};
-let expandedOrders = {};
-let cancelPickerOrderIdx = null;
-let orderFilterMode = "ALL";
-let orderFilterDate = "";
+function getOrders() { return sRead(SK.orders, []); }
+function saveOrders(list) { sWrite(SK.orders, list); }
 
-function escHtml(val) {
-  return String(val ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+function getShopCtrl() {
+  return Object.assign({
+    mode: "OPEN",
+    openTime: "16:00",
+    closeTime: "19:00",
+    daysLabel: "Mon - Sat",
+    pickupOnly: false,
+    leaveMsg: "",
+    updatedAt: ""
+  }, sRead(SK.shopCtrl, {}));
 }
-
-function fmt12(hhmm) {
-  if (window.CHASO_SELLER_OPS) return window.CHASO_SELLER_OPS.format12Hour(hhmm);
-  return String(hhmm || "");
-}
-
-function toggleOrderDetails(orderId) {
-  const key = String(orderId || "");
-  expandedOrders[key] = !expandedOrders[key];
-  renderSummaryAndOrders();
-}
-
-function buildOrderLines(o) {
-  const q = o.qty || {};
-  const vegQty = Number(q.veg || 0);
-  const chk5Qty = Number(q.chk5 || 0);
-  const chk10Qty = Number(q.chk10 || 0);
-  const pVeg = Number(menuOverride.veg || CFG.prices.veg);
-  const pChk5 = Number(menuOverride.chk5 || CFG.prices.chk5);
-  const pChk10 = Number(menuOverride.chk10 || CFG.prices.chk10);
-  const lines = [];
-  if (vegQty > 0) lines.push(`Veg Momos (10 pcs): ${vegQty} plate × ₹${pVeg} = ₹${vegQty * pVeg}`);
-  if (chk5Qty > 0) lines.push(`Chicken Momos (5 pcs): ${chk5Qty} plate × ₹${pChk5} = ₹${chk5Qty * pChk5}`);
-  if (chk10Qty > 0) lines.push(`Chicken Momos (10 pcs): ${chk10Qty} plate × ₹${pChk10} = ₹${chk10Qty * pChk10}`);
-  if (Array.isArray(o.customItems)) {
-    o.customItems.forEach(ci => {
-      lines.push(`${ci.name} (${ci.pieces || 10} pcs): ${ci.qty || 1} × ₹${ci.price || 0}`);
-    });
-  }
-  return lines.length ? lines : ["Item details not recorded"];
-}
-
-function mergeOrdersList(incomingList) {
-  if (!Array.isArray(incomingList)) return;
-  const map = new Map(orders.map(o => [o.id, o]));
-  incomingList.forEach(o => {
-    if (o && o.id) {
-      const prev = map.get(o.id) || {};
-      map.set(o.id, { ...prev, ...o });
-    }
-  });
-  orders = Array.from(map.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  localStorage.setItem("chaso_history", JSON.stringify(orders));
-  if (sessionStorage.getItem("chaso_seller_auth") === "1") {
-    renderSummaryAndOrders();
-  }
-}
-
-window.onCloudOrdersUpdate = function (cloudOrders) {
-  mergeOrdersList(cloudOrders);
-};
-
-window.onCloudShopStatusUpdate = function (d) {
-  if (!d) return;
-  shopStatus = { ...shopStatus, ...d };
-  localStorage.setItem("chaso_shop_control", JSON.stringify(shopStatus));
-  localStorage.setItem("chaso_shop_status", JSON.stringify(shopStatus));
-  if (sessionStorage.getItem("chaso_seller_auth") === "1") {
-    document.getElementById("openTime").value = shopStatus.openTime || "16:00";
-    document.getElementById("closeTime").value = shopStatus.closeTime || "19:00";
-    document.getElementById("leaveMsgInput").value = shopStatus.message || "";
-    paintStatusMode();
-    calcHours();
-  }
-};
 
 function unlockSeller() {
-  const phone = document.getElementById("sellerPhoneInput").value.replace(/\D/g, "");
-  const pin = document.getElementById("sellerPinInput").value.trim();
-  if (phone !== CFG.ownerPhone || pin !== CFG.sellerPin) return alert("Invalid Seller Phone or PIN.");
-  sessionStorage.setItem("chaso_seller_auth", "1");
-  showDash();
+  const phone = (document.getElementById("sellerPhoneInput")?.value || "").trim();
+  const pin = (document.getElementById("sellerPinInput")?.value || "").trim();
+  if (phone !== SELLER_AUTH.phone || pin !== SELLER_AUTH.pin) {
+    alert("Invalid Seller Phone or PIN.");
+    return;
+  }
+  localStorage.setItem(SK.unlocked, "1");
+  showDashboard();
 }
 
 function logoutSeller() {
-  sessionStorage.removeItem("chaso_seller_auth");
+  localStorage.removeItem(SK.unlocked);
   document.getElementById("dash").style.display = "none";
-  document.getElementById("lockBtn").style.display = "none";
   document.getElementById("lockBox").style.display = "block";
+  document.getElementById("lockBtn").style.display = "none";
   document.getElementById("sellerSub").textContent = "CHANDRAN • Locked";
 }
 
-function showDash() {
+function showDashboard() {
   document.getElementById("lockBox").style.display = "none";
   document.getElementById("dash").style.display = "block";
   document.getElementById("lockBtn").style.display = "inline-block";
-  document.getElementById("sellerSub").textContent = `${CFG.ownerName} • ${CFG.ownerPhone}`;
-  document.getElementById("openTime").value = shopStatus.openTime || "16:00";
-  document.getElementById("closeTime").value = shopStatus.closeTime || "19:00";
-  document.getElementById("leaveMsgInput").value = shopStatus.message || "";
-  document.getElementById("pVeg").value = menuOverride.veg;
-  document.getElementById("pChk5").value = menuOverride.chk5;
-  document.getElementById("pChk10").value = menuOverride.chk10;
-  document.getElementById("pPrep").value = menuOverride.prepMinutes;
-  document.getElementById("stallAddrInput").value = stallSetup.addr || "";
-  document.getElementById("stallLatInput").value = stallSetup.lat || "";
-  document.getElementById("stallLngInput").value = stallSetup.lng || "";
+  document.getElementById("sellerSub").textContent = "CHANDRAN • Unlocked";
+  hydrateControls();
+  renderAllSeller();
+}
 
-  const targetEl = document.getElementById("dailyTargetInput");
-  if (targetEl && window.CHASO_SELLER_OPS) {
-    targetEl.value = window.CHASO_SELLER_OPS.getDailyTarget();
-  }
+function hydrateControls() {
+  const ctrl = getShopCtrl();
+  selectStatusMode(ctrl.mode || "OPEN");
+  const openEl = document.getElementById("openTime");
+  const closeEl = document.getElementById("closeTime");
+  const daysEl = document.getElementById("shopDaysInput");
   const pickupEl = document.getElementById("pickupOnlyToggle");
-  if (pickupEl && window.CHASO_SELLER_OPS) {
-    pickupEl.checked = window.CHASO_SELLER_OPS.getPickupOnlyMode();
-  }
-  renderDynamicMenuList();
-  paintStatusMode();
+  const leaveEl = document.getElementById("leaveMsgInput");
+  if (openEl) openEl.value = ctrl.openTime || "16:00";
+  if (closeEl) closeEl.value = ctrl.closeTime || "19:00";
+  if (daysEl) daysEl.value = ctrl.daysLabel || "Mon - Sat";
+  if (pickupEl) pickupEl.checked = !!ctrl.pickupOnly;
+  if (leaveEl) leaveEl.value = ctrl.leaveMsg || "";
   calcHours();
-  renderSummaryAndOrders();
+
+  const stall = sRead(SK.stall, { address: "Padiyur, Kangayam Road, Tiruppur", lat: 11.0168, lng: 76.9558 });
+  const addrEl = document.getElementById("stallAddrInput");
+  const latEl = document.getElementById("stallLatInput");
+  const lngEl = document.getElementById("stallLngInput");
+  if (addrEl) addrEl.value = stall.address || "";
+  if (latEl) latEl.value = stall.lat || "";
+  if (lngEl) lngEl.value = stall.lng || "";
+
+  if (window.CHASO_SELLER_OPS) {
+    const targetEl = document.getElementById("dailyTargetInput");
+    const rateEl = document.getElementById("perPieceRateInput");
+    if (targetEl) targetEl.value = String(window.CHASO_SELLER_OPS.getDailyTargetMomos());
+    if (rateEl) rateEl.value = String(window.CHASO_SELLER_OPS.getPerPieceRate());
+  }
+
+  const refDate = getActiveDateKey();
+  if (window.CHASO_SELLER_OPS) {
+    const exp = window.CHASO_SELLER_OPS.getDailyExpense(refDate);
+    const matEl = document.getElementById("expenseMaterialsInput");
+    const fuelEl = document.getElementById("expenseFuelInput");
+    if (matEl) matEl.value = String(exp.materials);
+    if (fuelEl) fuelEl.value = String(exp.fuel);
+  }
 }
 
 function selectStatusMode(mode) {
-  shopStatus.mode = mode;
-  paintStatusMode();
-}
-
-function paintStatusMode() {
-  ["OPEN", "CLOSED", "LEAVE"].forEach(m => {
-    const el = document.getElementById("opt-" + m);
+  selectedStatusMode = String(mode || "OPEN").toUpperCase();
+  ["OPEN", "CLOSED", "LEAVE"].forEach((m) => {
+    const el = document.getElementById(`opt-${m}`);
     if (!el) return;
     el.className = "status-opt";
-    if (shopStatus.mode === m) {
-      if (m === "OPEN") el.classList.add("active-open");
-      if (m === "CLOSED") el.classList.add("active-closed");
-      if (m === "LEAVE") el.classList.add("active-leave");
+    if (m === selectedStatusMode) {
+      el.classList.add(m === "OPEN" ? "active-open" : m === "CLOSED" ? "active-closed" : "active-leave");
     }
   });
-  document.getElementById("liveStatusPill").textContent = shopStatus.mode;
-  const noteEl = document.getElementById("statusSavedNote");
-  const range12 = `${fmt12(shopStatus.openTime || "16:00")} – ${fmt12(shopStatus.closeTime || "19:00")}`;
-  if (noteEl) {
-    noteEl.textContent = `12-hr window: ${range12}` + (shopStatus.updatedAt ? ` • Last updated: ${shopStatus.updatedAt}` : "");
-  }
+  const pill = document.getElementById("liveStatusPill");
+  if (pill) pill.textContent = selectedStatusMode;
 }
 
 function calcHours() {
-  const openVal = document.getElementById("openTime").value || "16:00";
-  const closeVal = document.getElementById("closeTime").value || "19:00";
+  const openVal = document.getElementById("openTime")?.value || "16:00";
+  const closeVal = document.getElementById("closeTime")?.value || "19:00";
+  const daysVal = (document.getElementById("shopDaysInput")?.value || "Mon - Sat").trim();
+  const flow = window.CHASO_ORDER_FLOW;
+  const open12 = flow ? flow.format12Hour(openVal) : openVal;
+  const close12 = flow ? flow.format12Hour(closeVal) : closeVal;
+
   const [oh, om] = openVal.split(":").map(Number);
   const [ch, cm] = closeVal.split(":").map(Number);
-  let diff = (ch * 60 + cm) - (oh * 60 + om);
-  if (diff < 0) diff += 1440;
-  document.getElementById("hoursText").textContent =
-    `Today duration: ${(diff / 60).toFixed(1)} hrs (${fmt12(openVal)} – ${fmt12(closeVal)})`;
+  let diffHrs = ((ch * 60 + cm) - (oh * 60 + om)) / 60;
+  if (isNaN(diffHrs)) diffHrs = 0;
+  if (diffHrs < 0) diffHrs += 24;
+
+  const note = document.getElementById("hoursText");
+  if (note) note.textContent = `${daysVal} • ${open12} - ${close12} (${diffHrs.toFixed(1)} hrs)`;
 }
 
-async function saveShopStatus() {
-  shopStatus.openTime = document.getElementById("openTime").value || "16:00";
-  shopStatus.closeTime = document.getElementById("closeTime").value || "19:00";
-  shopStatus.message = document.getElementById("leaveMsgInput").value.trim();
-  shopStatus.updatedAt = new Date().toLocaleString();
-  if (window.CHASO_SELLER_OPS) {
-    shopStatus.pickupOnly = window.CHASO_SELLER_OPS.setPickupOnlyMode(!!document.getElementById("pickupOnlyToggle")?.checked);
-  }
-  localStorage.setItem("chaso_shop_control", JSON.stringify(shopStatus));
-  localStorage.setItem("chaso_shop_status", JSON.stringify(shopStatus));
-  paintStatusMode();
-  if (window.syncShopStatusToCloud) {
-    try {
-      await window.syncShopStatusToCloud(shopStatus);
-      document.getElementById("statusSavedNote").textContent = `Live synced to Firestore: ${shopStatus.mode} (${shopStatus.updatedAt})`;
-    } catch (e) {
-      document.getElementById("statusSavedNote").textContent = `Saved locally; Firestore sync failed: ${e.message}`;
-    }
-  }
-  alert(`Shop status updated to ${shopStatus.mode}!`);
-}
-
-function saveMenuPrices() {
-  menuOverride = {
-    veg: parseInt(document.getElementById("pVeg").value, 10) || CFG.prices.veg,
-    chk5: parseInt(document.getElementById("pChk5").value, 10) || CFG.prices.chk5,
-    chk10: parseInt(document.getElementById("pChk10").value, 10) || CFG.prices.chk10,
-    prepMinutes: parseInt(document.getElementById("pPrep").value, 10) || CFG.prepMinutes
+function saveShopStatus() {
+  const ctrl = {
+    mode: selectedStatusMode,
+    openTime: document.getElementById("openTime")?.value || "16:00",
+    closeTime: document.getElementById("closeTime")?.value || "19:00",
+    daysLabel: (document.getElementById("shopDaysInput")?.value || "Mon - Sat").trim(),
+    pickupOnly: !!document.getElementById("pickupOnlyToggle")?.checked,
+    leaveMsg: (document.getElementById("leaveMsgInput")?.value || "").trim(),
+    updatedAt: new Date().toISOString()
   };
-  localStorage.setItem("chaso_menu_override", JSON.stringify(menuOverride));
-  if (window.CHASO_SELLER_OPS) {
-    const items = window.CHASO_SELLER_OPS.getMenuItems(menuOverride).map(it => {
-      if (it.id === "veg") return { ...it, price: menuOverride.veg };
-      if (it.id === "chk5") return { ...it, price: menuOverride.chk5 };
-      if (it.id === "chk10") return { ...it, price: menuOverride.chk10 };
-      return it;
-    });
-    window.CHASO_SELLER_OPS.saveMenuItems(items);
-    renderDynamicMenuList();
+  sWrite(SK.shopCtrl, ctrl);
+  localStorage.setItem("chaso_shop_status", JSON.stringify(ctrl));
+  const note = document.getElementById("statusSavedNote");
+  if (note) note.textContent = `Updated at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true })}`;
+  if (window.syncShopStatusToCloud) {
+    window.syncShopStatusToCloud(ctrl).catch(() => {});
   }
-  alert("Menu prices saved!");
-}
-
-function renderDynamicMenuList() {
-  const host = document.getElementById("dynamicMenuList");
-  if (!host || !window.CHASO_SELLER_OPS) return;
-  const items = window.CHASO_SELLER_OPS.getMenuItems(menuOverride);
-  host.innerHTML = items.map((it, idx) => `
-    <div class="detail-box" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px">
-      <div>
-        <strong>${escHtml(it.name)}</strong> (${Number(it.pieces || 10)} pcs) • ₹${Number(it.price || 0)}
-        <div class="note" style="margin:2px 0 0">${escHtml(it.spice || "Mild")} • Allergen: ${escHtml(it.allergen || "Wheat, Soy")}</div>
-      </div>
-      ${it.lockedBase ? `<span class="pill">Base</span>` : `<button type="button" class="btn btn-outline" onclick="removeDynamicMenuItem(${idx})">Remove</button>`}
-    </div>
-  `).join("");
-}
-
-function addDynamicMenuItem() {
-  if (!window.CHASO_SELLER_OPS) return;
-  const name = (document.getElementById("newMenuName")?.value || "").trim();
-  const pieces = parseInt(document.getElementById("newMenuPieces")?.value, 10) || 10;
-  const price = parseInt(document.getElementById("newMenuPrice")?.value, 10) || 80;
-  const spice = (document.getElementById("newMenuSpice")?.value || "Medium").trim();
-  if (!name) return alert("Enter item name.");
-  const items = window.CHASO_SELLER_OPS.getMenuItems(menuOverride);
-  items.push({ id: "custom_" + Date.now(), name, pieces, price, spice, allergen: "Wheat, Soy", lockedBase: false });
-  window.CHASO_SELLER_OPS.saveMenuItems(items);
-  document.getElementById("newMenuName").value = "";
-  renderDynamicMenuList();
-}
-
-function removeDynamicMenuItem(idx) {
-  if (!window.CHASO_SELLER_OPS) return;
-  const items = window.CHASO_SELLER_OPS.getMenuItems(menuOverride).filter((_, i) => i !== idx);
-  window.CHASO_SELLER_OPS.saveMenuItems(items);
-  renderDynamicMenuList();
 }
 
 function saveDailyTarget() {
   if (!window.CHASO_SELLER_OPS) return;
-  const val = document.getElementById("dailyTargetInput")?.value;
-  window.CHASO_SELLER_OPS.setDailyTarget(val);
+  const t = document.getElementById("dailyTargetInput")?.value;
+  const r = document.getElementById("perPieceRateInput")?.value;
+  window.CHASO_SELLER_OPS.setDailyTargetMomos(t);
+  if (typeof r !== "undefined" && r !== "") {
+    window.CHASO_SELLER_OPS.setPerPieceRate(r);
+  }
   renderSummaryAndOrders();
-  alert("Daily target updated!");
+}
+
+function saveDailyExpenses() {
+  if (!window.CHASO_SELLER_OPS) return;
+  const mat = document.getElementById("expenseMaterialsInput")?.value || 0;
+  const fuel = document.getElementById("expenseFuelInput")?.value || 0;
+  window.CHASO_SELLER_OPS.saveDailyExpense(getActiveDateKey(), mat, fuel);
+  renderSummaryAndOrders();
+  alert("Investment & expenses confirmed!");
+}
+
+function addOrUpdateMenuItem() {
+  if (!window.CHASO_SELLER_OPS) return;
+  const editId = localStorage.getItem(SK.editingMenuId) || "";
+  const name = (document.getElementById("newMenuName")?.value || "").trim();
+  const pieces = parseInt(document.getElementById("newMenuPieces")?.value || "10", 10);
+  const price = Number(document.getElementById("newMenuPrice")?.value || 0);
+  const spice = (document.getElementById("newMenuSpice")?.value || "Medium").trim();
+  const photo = (document.getElementById("newMenuPhoto")?.value || "./logo.png").trim() || "./logo.png";
+  if (!name) return alert("Enter item name.");
+
+  window.CHASO_SELLER_OPS.upsertMenuItem({
+    id: editId || undefined,
+    name,
+    pieces,
+    price,
+    spice,
+    photo
+  });
+  localStorage.removeItem(SK.editingMenuId);
+  document.getElementById("newMenuName").value = "";
+  const saveBtn = document.getElementById("menuSaveBtn");
+  if (saveBtn) saveBtn.textContent = "Add / Save Menu Item";
+  renderEditableMenuList();
+}
+
+function startEditMenuItem(id) {
+  if (!window.CHASO_SELLER_OPS) return;
+  const item = window.CHASO_SELLER_OPS.getMenuItems().find((x) => x.id === id);
+  if (!item) return;
+  localStorage.setItem(SK.editingMenuId, id);
+  document.getElementById("newMenuName").value = item.name;
+  document.getElementById("newMenuPieces").value = String(item.pieces);
+  document.getElementById("newMenuPrice").value = String(item.price);
+  document.getElementById("newMenuSpice").value = item.spice || "Medium";
+  const photoEl = document.getElementById("newMenuPhoto");
+  if (photoEl) photoEl.value = item.photo || "./logo.png";
+  const saveBtn = document.getElementById("menuSaveBtn");
+  if (saveBtn) saveBtn.textContent = "Update Item";
+}
+
+function removeMenuItem(id) {
+  if (!window.CHASO_SELLER_OPS) return;
+  window.CHASO_SELLER_OPS.deleteMenuItem(id);
+  renderEditableMenuList();
+}
+
+function renderEditableMenuList() {
+  const box = document.getElementById("dynamicMenuList");
+  if (!box || !window.CHASO_SELLER_OPS) return;
+  const items = window.CHASO_SELLER_OPS.getMenuItems();
+  box.innerHTML = items.map((it) => `
+    <div class="stat" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div>
+        <strong>${it.name}</strong>
+        <div class="note" style="margin:2px 0 0">${it.pieces} pcs • ₹${it.price} • ${it.spice}</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn btn-outline" onclick="startEditMenuItem('${it.id}')">Edit</button>
+        <button type="button" class="btn btn-red" onclick="removeMenuItem('${it.id}')">Delete</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function fetchStallGPS() {
+  if (!navigator.geolocation) return alert("GPS not supported");
+  navigator.geolocation.getCurrentPosition((pos) => {
+    document.getElementById("stallLatInput").value = pos.coords.latitude.toFixed(6);
+    document.getElementById("stallLngInput").value = pos.coords.longitude.toFixed(6);
+  }, () => alert("Allow GPS permission"));
+}
+
+function saveStallSetup() {
+  const stall = {
+    address: (document.getElementById("stallAddrInput")?.value || "").trim(),
+    lat: parseFloat(document.getElementById("stallLatInput")?.value) || 11.0168,
+    lng: parseFloat(document.getElementById("stallLngInput")?.value) || 76.9558
+  };
+  sWrite(SK.stall, stall);
+  alert("Stall saved!");
+}
+
+function getActiveDateKey() {
+  const mode = localStorage.getItem(SK.filterMode) || "TODAY";
+  const picked = localStorage.getItem(SK.filterDate) || "";
+  if (picked) return picked;
+  if (!window.CHASO_SELLER_OPS) return new Date().toISOString().slice(0, 10);
+  if (mode === "YESTERDAY") return window.CHASO_SELLER_OPS.dateKeyFromOffset(-1);
+  if (mode === "TOMORROW") return window.CHASO_SELLER_OPS.dateKeyFromOffset(1);
+  return window.CHASO_SELLER_OPS.dateKeyFromOffset(0);
 }
 
 function setOrderFilterMode(mode) {
-  orderFilterMode = mode;
+  localStorage.setItem(SK.filterMode, mode);
+  localStorage.removeItem(SK.filterDate);
+  hydrateControls();
   renderSummaryAndOrders();
 }
 
 function setOrderFilterDate(val) {
-  orderFilterDate = val || "";
+  if (val) localStorage.setItem(SK.filterDate, val);
+  else localStorage.removeItem(SK.filterDate);
+  hydrateControls();
   renderSummaryAndOrders();
 }
 
-function fetchStallGPS() {
-  if (!navigator.geolocation) return alert("GPS not supported.");
-  navigator.geolocation.getCurrentPosition(p => {
-    document.getElementById("stallLatInput").value = p.coords.latitude.toFixed(5);
-    document.getElementById("stallLngInput").value = p.coords.longitude.toFixed(5);
-  }, () => alert("Allow GPS permission."));
-}
-
-function saveStallSetup() {
-  stallSetup = {
-    addr: document.getElementById("stallAddrInput").value.trim(),
-    lat: parseFloat(document.getElementById("stallLatInput").value) || CFG.stallCoords.lat,
-    lng: parseFloat(document.getElementById("stallLngInput").value) || CFG.stallCoords.lng
-  };
-  localStorage.setItem("chaso_stall_setup", JSON.stringify(stallSetup));
-  alert("Stall setup saved!");
-}
-
-function isCustomerCancelWindowActive(order) {
-  if (!order || !order.createdAt) return false;
-  if (["ConfirmedBySeller", "Preparing", "PickedUp", "Delivered", "Cancelled"].includes(order.status)) return false;
-  const elapsedMin = (Date.now() - Number(order.createdAt)) / 60000;
-  return elapsedMin < CANCEL_LOCK_MINUTES;
-}
-
-function renderActionButtons(o, i) {
-  const cleanPhone = escHtml(String(o.phone || "").replace(/\D/g, ""));
-  const callBtn = cleanPhone ? `<a class="btn btn-outline" href="tel:${cleanPhone}">Call</a>` : "";
-
-  if (o.status === "Delivered" || o.status === "Cancelled") {
-    return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${callBtn}</div>`;
-  }
-
-  const inCancelWindow = isCustomerCancelWindowActive(o);
-  const remMin = Math.max(0, Math.ceil(CANCEL_LOCK_MINUTES - ((Date.now() - Number(o.createdAt || Date.now())) / 60000)));
-
-  if (o.status === "Confirmed" && inCancelWindow) {
-    return `
-      <div class="note" style="color:#92400e">Customer cancel window active (${remMin}m left). Confirm unlocks after 5m.</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
-        ${callBtn}
-        <button class="btn btn-red" onclick="cancelOrderWithReason(${i})">Cancel Order</button>
-      </div>
-    `;
-  }
-
-  if (o.status === "Confirmed" || o.status === "ConfirmedBySeller") {
-    return `
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-        ${callBtn}
-        <button class="btn btn-green" onclick="setStatus(${i},'Preparing')">Confirm Order (Preparing)</button>
-        <button class="btn btn-red" onclick="cancelOrderWithReason(${i})">Cancel Order</button>
-      </div>
-    `;
-  }
-
-  if (o.status === "Preparing") {
-    return `
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-        ${callBtn}
-        <button class="btn btn-green" onclick="setStatus(${i},'PickedUp')">Pick up Order (Rider Starts)</button>
-        <button class="btn btn-red" onclick="cancelOrderWithReason(${i})">Cancel Order</button>
-      </div>
-    `;
-  }
-
-  if (o.status === "PickedUp") {
-    return `
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-        ${callBtn}
-        <button class="btn btn-green" onclick="setStatus(${i},'Delivered')">Mark as Delivered</button>
-      </div>
-    `;
-  }
-
-  return `
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-      ${callBtn}
-      <button class="btn btn-green" onclick="setStatus(${i},'Preparing')">Confirm Order</button>
-      <button class="btn btn-red" onclick="cancelOrderWithReason(${i})">Cancel Order</button>
-    </div>
-  `;
+function setPeriodMode(mode) {
+  localStorage.setItem(SK.periodMode, mode);
+  renderSummaryAndOrders();
 }
 
 function renderSummaryAndOrders() {
-  const ops = window.CHASO_SELLER_OPS;
-  const targetVal = Number(document.getElementById("dailyTargetInput")?.value || (ops ? ops.getDailyTarget() : 200));
-  const summary = ops ? ops.computeSummary(orders, targetVal) : null;
-  const spamFlags = ops ? ops.getSpamFlags(orders) : {};
+  if (!window.CHASO_SELLER_OPS) return;
+  const orders = getOrders();
+  const dateKey = getActiveDateKey();
+  const sum = window.CHASO_SELLER_OPS.buildDailySummary(orders, dateKey);
+  const periodMode = localStorage.getItem(SK.periodMode) || "MONTHLY";
+  const period = window.CHASO_SELLER_OPS.buildPeriodSummary(orders, periodMode, dateKey);
 
-  if (summary) {
-    document.getElementById("sTodayOrders").textContent = summary.todayOrdersCount;
-    document.getElementById("sTodaySales").textContent = "₹" + summary.todaySales;
-    document.getElementById("sTodayCancel").textContent = summary.todayCancelledCount;
-    document.getElementById("sTodayPlates").textContent = summary.todayPlates;
-    document.getElementById("sNewCust").textContent = summary.newCustomers;
-    const confirmedEl = document.getElementById("sConfirmedOrders");
-    if (confirmedEl) confirmedEl.textContent = summary.todayConfirmedCount;
-    const breakdownEl = document.getElementById("sPlatesBreakdown");
-    if (breakdownEl) {
-      breakdownEl.textContent =
-        `Veg(10p): ${summary.vegPlates} • Chk(5p): ${summary.chk5Plates} • Chk(10p): ${summary.chk10Plates} • Total pcs: ${summary.totalPiecesSold} • Remaining to target: ${summary.remainingPieces}`;
-    }
-    const monthEl = document.getElementById("sMonthSales");
-    if (monthEl) monthEl.textContent = `30-day Sales: ₹${summary.monthSales} (${summary.monthOrdersCount} orders)`;
+  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setText("activeDateBadge", dateKey);
+  setText("periodIncomeVal", `₹${period.totalIncome}`);
+  setText("periodDaysList", period.days.map((d) => `${d.label}: ₹${d.income}`).join(" | ") || "No data");
+  setText("yourIncomeVal", `₹${sum.grossIncome}`);
+  setText("totalMomosSoldVal", `${sum.totalMomos} Momos`);
+  setText("bikeDeliveryFeeVal", `₹${sum.deliveryFees}`);
+  setText("totalExpensesVal", `₹${sum.expenses.total}`);
+  setText("remainingNetProfitVal", `₹${sum.remainingNetProfit}`);
+  setText("todayTargetText", `${sum.totalMomos} / ${sum.targetMomos} Momos (${sum.targetPct}%)`);
+  setText("rateCalcText", `₹${sum.pieceRate} / pc → ${sum.totalMomos} × ₹${sum.pieceRate} = ₹${sum.rateCalculatedSales}`);
+  setText("cashCollectedVal", `₹${sum.cashCollected}`);
+  setText("upiCollectedVal", `₹${sum.upiCollected}`);
+
+  const bar = document.getElementById("targetProgressBar");
+  if (bar) bar.style.width = `${sum.targetPct}%`;
+
+  const breakdownBox = document.getElementById("itemBreakdownList");
+  if (breakdownBox) {
+    breakdownBox.innerHTML = sum.itemBreakdown.map((b) => `
+      <div class="summary-line"><span>${b.name} (${b.momos} pcs)</span><strong>₹${b.amount}</strong></div>
+    `).join("") || '<div class="note">No delivered/active items for selected date.</div>';
   }
 
-  const visibleOrders = ops
-    ? ops.filterOrders(orders, { filter: orderFilterMode, dateStr: orderFilterDate })
-    : orders;
+  const logBox = document.getElementById("shiftLogBox");
+  if (logBox) {
+    logBox.innerHTML = sum.shiftLog.map((row) => `
+      <div class="summary-line" style="font-size:12px">
+        <span>${row.time} • #${row.id} • ${row.momos} pcs • ${row.type}</span>
+        <strong>₹${row.amount}</strong>
+      </div>
+    `).join("") || '<div class="note">No orders in shift log.</div>';
+  }
 
-  document.getElementById("ordersList").innerHTML = visibleOrders.map((o) => {
-    const i = orders.findIndex(x => x.id === o.id);
-    const key = String(o.id || i);
-    const isOpen = !!expandedOrders[key];
-    const showPicker = cancelPickerOrderIdx === i;
-    const itemLines = buildOrderLines(o).map(line => `<div>• ${escHtml(line)}</div>`).join("");
-    const hasMap = o.lat != null && o.lng != null && o.lat !== "" && o.lng !== "";
-    const mapUrl = hasMap ? `https://maps.google.com/?q=${encodeURIComponent(o.lat)},${encodeURIComponent(o.lng)}` : "";
-    const cleanPhone = escHtml(String(o.phone || "").replace(/\D/g, ""));
-    const isSpam = !!(cleanPhone && spamFlags[cleanPhone]);
-    const statusLabel = o.status === "Cancelled" ? "✕ Cancelled" : escHtml(o.status);
+  renderOrdersList(orders);
+}
 
-    const reasonButtons = SELLER_CANCEL_REASONS.map(r =>
-      `<button type="button" class="btn btn-outline" style="width:100%;text-align:left;margin-top:5px" onclick="confirmCancelWithPreset(${i}, '${escHtml(r)}')">${escHtml(r)}</button>`
-    ).join("");
+function renderOrdersList(orders) {
+  const wrap = document.getElementById("ordersList");
+  if (!wrap) return;
+  const mode = localStorage.getItem(SK.filterMode) || "ALL";
+  const pickedDate = localStorage.getItem(SK.filterDate) || "";
+  const flow = window.CHASO_ORDER_FLOW;
+  const dict = (window.CHASO_I18N && window.CHASO_I18N.en) || {};
+  const reasons = dict.sellerCancelReasons || ["Out of stock"];
+
+  const filtered = orders.filter((o) => {
+    const st = String(o.status || "").toUpperCase();
+    if (pickedDate && String(o.createdAt || "").slice(0, 10) !== pickedDate) return false;
+    if (mode === "TODAY") return String(o.createdAt || "").slice(0, 10) === window.CHASO_SELLER_OPS.dateKeyFromOffset(0);
+    if (mode === "YESTERDAY") return String(o.createdAt || "").slice(0, 10) === window.CHASO_SELLER_OPS.dateKeyFromOffset(-1);
+    if (mode === "CONFIRMED_DELIVERED") return st === "CONFIRMED" || st === "PREPARING" || st === "PICKED_UP" || st === "DELIVERED";
+    if (mode === "CANCELLED") return st === "CANCELLED";
+    return true;
+  });
+
+  wrap.innerHTML = filtered.map((o) => {
+    const st = String(o.status || "PLACED").toUpperCase();
+    const isDelivered = st === "DELIVERED";
+    const canConfirm = flow ? flow.canSellerConfirmOrder(o, Date.now()) : false;
+    const canPickup = flow ? flow.canSellerPickupOrder(o) : false;
+    const canDeliver = flow ? flow.canSellerDeliverOrder(o) : false;
+    const canCancel = flow ? flow.canSellerCancelOrder(o) : !isDelivered;
+    const remMs = flow ? flow.getCancelRemainingMs(o, Date.now()) : 0;
+    const remText = flow ? flow.formatCountdown(remMs) : "00:00";
+    const code = o.deliveryCode || (flow ? flow.generateDeliveryCode(o.id) : "1234");
+    const isOpen = expandedOrderId === o.id;
 
     return `
       <div class="card">
-        <div class="order-head" onclick="toggleOrderDetails('${escHtml(key)}')">
+        <div class="order-head" onclick="toggleOrderExpand('${o.id}')">
           <div>
-            <strong>#${escHtml(o.id)} — ${escHtml(o.name)}</strong>
-            ${isSpam ? `<span class="pill" style="background:#fee2e2;color:#991b1b;margin-left:4px">⚠ Repeat Cancel</span>` : ""}
-            <div style="font-size:12px;color:var(--muted);margin-top:2px">${Number(o.plates || 0)} plates • ₹${Number(o.total || 0)} (${escHtml(o.payMode || "COD")}) • Tap to ${isOpen ? "hide" : "open"}</div>
+            <strong>#${o.id} • ${o.customerName || "Customer"}</strong>
+            <div class="note" style="margin:2px 0 0">₹${o.total || 0} • ${o.payMode || "COD"} • Code: <strong>${code}</strong></div>
           </div>
-          <span class="pill" style="${o.status === "Cancelled" ? "background:#fee2e2;color:#991b1b" : ""}">${statusLabel}</span>
+          <span class="pill">${st}</span>
         </div>
-
         <div class="order-detail" style="display:${isOpen ? "block" : "none"}">
           <div class="detail-box">
-            <div><strong>Phone:</strong> ${cleanPhone || "-"}</div>
-            <div><strong>Order Type:</strong> ${escHtml(o.orderType || "Delivery")}</div>
-            <div><strong>Address:</strong> ${escHtml(o.addr || "-")}</div>
-            <div><strong>Distance:</strong> ${escHtml(o.distNote || "Not shared")}</div>
-            <div><strong>Ready Time:</strong> ${escHtml(o.readyTime || "-")}</div>
-            <div><strong>Handover Code:</strong> ${escHtml(o.handoverCode || String(o.id || "").slice(-4))}</div>
-            <div style="margin-top:6px"><strong>Items:</strong></div>
-            <div class="item-lines">${itemLines}</div>
-            <div style="margin-top:6px"><strong>Items Total:</strong> ₹${Number(o.itemsTotal || 0)} | <strong>Delivery:</strong> ₹${Number(o.deliveryFee || 0)}</div>
-            <div><strong>Grand Total:</strong> ₹${Number(o.total || 0)} (${escHtml(o.payMode || "COD")})</div>
-            ${o.cancelReason ? `<div style="margin-top:6px;color:#991b1b"><strong>✕ Cancel Reason:</strong> ${escHtml(o.cancelReason)}</div>` : ""}
-            ${hasMap ? `<div style="margin-top:6px"><a class="map-link" href="${mapUrl}" target="_blank" rel="noopener">📍 Open Customer Location in Google Maps</a></div>` : `<div class="note">Location link not shared</div>`}
+            <div>Phone: ${o.customerPhone || "-"}</div>
+            <div>Timer left: ${remText}</div>
+            <div class="item-lines">${(o.items || []).map((x) => `${x.name} x${x.qty} = ₹${x.subtotal}`).join("<br/>")}</div>
+          </div>
+          <label>Delivery Code (Verify or Seller Override)</label>
+          <input id="codeInput-${o.id}" value="${code}" ${isDelivered ? "disabled" : ""} />
+          <div class="filter-row" style="margin-top:8px">
+            ${!isDelivered ? `<a class="btn btn-outline" href="tel:${o.customerPhone || SELLER_AUTH.phone}">Call</a>` : ""}
+            <button type="button" class="btn btn-red" ${canConfirm ? "" : "disabled"} onclick="sellerConfirmOrder('${o.id}')">Confirm Order</button>
+            <button type="button" class="btn btn-outline" ${canPickup ? "" : "disabled"} onclick="sellerPickupOrder('${o.id}')">Pick up Order</button>
+            <button type="button" class="btn btn-green" ${canDeliver ? "" : "disabled"} onclick="sellerDeliverOrder('${o.id}')">Delivered</button>
+            ${!isDelivered ? `
+              <select id="sCancel-${o.id}" style="width:auto">${reasons.map((r) => `<option value="${r}">${r}</option>`).join("")}</select>
+              <button type="button" class="btn btn-outline" ${canCancel ? "" : "disabled"} onclick="sellerCancelOrder('${o.id}')">Cancel Order</button>
+            ` : ""}
           </div>
         </div>
-
-        ${renderActionButtons(o, i)}
-
-        ${showPicker ? `
-          <div class="detail-box" style="margin-top:8px;background:#fef2f2;border-color:#fca5a5">
-            <strong style="color:#991b1b">Seller Cancel Reason (#${escHtml(o.id)}):</strong>
-            ${reasonButtons}
-            <input id="customCancelInput_${i}" placeholder="Type custom reason (if Other reason)" style="margin-top:6px" />
-            <div style="display:flex;gap:6px;margin-top:6px">
-              <button type="button" class="btn btn-red" onclick="confirmCustomCancel(${i})">Cancel & Notify</button>
-              <button type="button" class="btn btn-outline" onclick="cancelPickerOrderIdx=null;renderSummaryAndOrders()">Close</button>
-            </div>
-          </div>
-        ` : ""}
       </div>
     `;
-  }).join("") || `<div class="card">No orders match this filter.</div>`;
+  }).join("") || '<div class="card"><small class="note">No orders match filter.</small></div>';
 }
 
-function cancelOrderWithReason(i) {
-  cancelPickerOrderIdx = cancelPickerOrderIdx === i ? null : i;
+function toggleOrderExpand(id) {
+  expandedOrderId = expandedOrderId === id ? null : id;
   renderSummaryAndOrders();
 }
 
-async function confirmCancelWithPreset(i, reason) {
-  const target = orders[i];
-  if (!target) return;
-  cancelPickerOrderIdx = null;
-  target.cancelReason = reason;
-  await setStatus(i, "Cancelled", true);
-}
-
-async function confirmCustomCancel(i) {
-  const target = orders[i];
-  if (!target) return;
-  const input = document.getElementById(`customCancelInput_${i}`);
-  const custom = (input?.value || "").trim();
-  cancelPickerOrderIdx = null;
-  target.cancelReason = custom || "Other reason";
-  await setStatus(i, "Cancelled", true);
-}
-
-function buildCustomerCancelWhatsAppUrl(order) {
-  const digits = String(order.phone || "").replace(/\D/g, "");
-  const targetPhone = digits.length === 10 ? `91${digits}` : (digits || CFG.ownerWhatsApp);
-  const itemsText = buildOrderLines(order).join("\n");
-  const msg =
-`✕ ORDER CANCELLED - ${CFG.brandName} (#${order.id})
-Customer: ${order.name}
-Reason: ${order.cancelReason || "Cancelled by seller"}
-Items:
-${itemsText}
-Total: ₹${order.total} (${order.payMode || "COD"})
-Support: ${CFG.ownerPhone}`;
-  return `https://wa.me/${targetPhone}?text=${encodeURIComponent(msg)}`;
-}
-
-async function setStatus(i, status, notifyCustomerWa = false) {
-  const target = orders[i];
-  if (!target) return;
-  target.status = status;
-  if (status === "PickedUp") target.pickedUpAt = Date.now();
-  if (status === "Delivered") target.deliveredAt = Date.now();
-  localStorage.setItem("chaso_history", JSON.stringify(orders));
+function updateSellerOrder(id, patch) {
+  const orders = getOrders();
+  const idx = orders.findIndex((o) => String(o.id) === String(id));
+  if (idx < 0) return;
+  orders[idx] = Object.assign({}, orders[idx], patch);
+  saveOrders(orders);
   if (window.syncOrderStatusToCloud) {
-    try { await window.syncOrderStatusToCloud(target); } catch (e) { console.warn("Order status sync:", e.message); }
-  }
-  if (status === "Cancelled") {
-    if (notifyCustomerWa) {
-      window.open(buildCustomerCancelWhatsAppUrl(target), "_blank");
-    } else {
-      const msg = `✕ SELLER CANCELLED - ${CFG.brandName} (${target.id})\nCustomer: ${target.name}\nTotal: ₹${target.total}`;
-      window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank");
-    }
+    window.syncOrderStatusToCloud(orders[idx]).catch(() => {});
   }
   renderSummaryAndOrders();
 }
 
-function exportOrders() { document.getElementById("jsonBox").value = JSON.stringify(orders); }
+function sellerConfirmOrder(id) {
+  updateSellerOrder(id, { status: "PREPARING", confirmedAt: new Date().toISOString() });
+}
+
+function sellerPickupOrder(id) {
+  updateSellerOrder(id, { status: "PICKED_UP", pickedUpAt: new Date().toISOString() });
+}
+
+function sellerDeliverOrder(id) {
+  const orders = getOrders();
+  const o = orders.find((x) => String(x.id) === String(id));
+  const entered = document.getElementById(`codeInput-${id}`)?.value || "";
+  if (window.CHASO_ORDER_FLOW) {
+    window.CHASO_ORDER_FLOW.verifyOrOverrideDeliveryCode(o, entered);
+  }
+  updateSellerOrder(id, { status: "DELIVERED", deliveredAt: new Date().toISOString() });
+}
+
+function sellerCancelOrder(id) {
+  const reason = document.getElementById(`sCancel-${id}`)?.value || "Cancelled by seller";
+  updateSellerOrder(id, { status: "CANCELLED", cancelReason: reason });
+}
+
+function exportOrders() {
+  const box = document.getElementById("jsonBox");
+  if (box) box.value = JSON.stringify(getOrders(), null, 2);
+}
+
 function exportCsvOrders() {
   if (!window.CHASO_SELLER_OPS) return;
-  document.getElementById("jsonBox").value = window.CHASO_SELLER_OPS.buildCsvExport(orders);
-}
-function importOrders() {
-  try {
-    const incoming = JSON.parse(document.getElementById("jsonBox").value);
-    if (!Array.isArray(incoming)) return alert("Invalid JSON");
-    mergeOrdersList(incoming);
-  } catch { alert("JSON parse error"); }
+  const sum = window.CHASO_SELLER_OPS.buildDailySummary(getOrders(), getActiveDateKey());
+  window.CHASO_SELLER_OPS.exportSummaryCsv(sum);
 }
 
-if (sessionStorage.getItem("chaso_seller_auth") === "1") showDash();
+function downloadSellerPdfReport() {
+  if (!window.CHASO_SELLER_OPS) return;
+  const sum = window.CHASO_SELLER_OPS.buildDailySummary(getOrders(), getActiveDateKey());
+  window.CHASO_SELLER_OPS.downloadDailyPdfReport(sum);
+}
+
+function sendSummaryToChandranWhatsApp() {
+  if (!window.CHASO_SELLER_OPS) return;
+  const sum = window.CHASO_SELLER_OPS.buildDailySummary(getOrders(), getActiveDateKey());
+  const text = window.CHASO_SELLER_OPS.buildWhatsAppSummaryText(sum);
+  window.open(`https://wa.me/91${SELLER_AUTH.phone}?text=${encodeURIComponent(text)}`, "_blank");
+}
+
+function importOrders() {
+  const raw = document.getElementById("jsonBox")?.value || "";
+  try {
+    const incoming = JSON.parse(raw);
+    if (!Array.isArray(incoming)) return alert("JSON must be an array.");
+    const map = new Map();
+    getOrders().forEach((o) => map.set(String(o.id), o));
+    incoming.forEach((o) => map.set(String(o.id), Object.assign({}, map.get(String(o.id)) || {}, o)));
+    saveOrders(Array.from(map.values()));
+    renderSummaryAndOrders();
+    alert("Merged!");
+  } catch {
+    alert("Invalid JSON.")
+    }
+}
+
+window.onCloudShopStatusUpdate = function (d) {
+  if (!d) return;
+  sWrite(SK.shopCtrl, Object.assign(getShopCtrl(), d));
+  hydrateControls();
+};
+
+window.onCloudOrdersUpdate = function (cloudList) {
+  if (!Array.isArray(cloudList)) return;
+  const map = new Map();
+  getOrders().forEach((o) => map.set(String(o.id), o));
+  cloudList.forEach((o) => {
+    if (o && o.id) map.set(String(o.id), Object.assign({}, map.get(String(o.id)) || {}, o));
+  });
+  saveOrders(Array.from(map.values()));
+  renderSummaryAndOrders();
+};
+
+function renderAllSeller() {
+  renderEditableMenuList();
+  renderSummaryAndOrders();
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  if (localStorage.getItem(SK.unlocked) === "1") {
+    showDashboard();
+  }
+  if (sellerTickTimer) clearInterval(sellerTickTimer);
+  sellerTickTimer = setInterval(() => {
+    if (document.getElementById("dash")?.style.display === "block") {
+      renderSummaryAndOrders();
+    }
+  }, 1000);
+});
