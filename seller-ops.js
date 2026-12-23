@@ -17,7 +17,7 @@
         price: 70,
         spice: "Mild",
         promo: "Handmade fresh veggies, soft steamed wrapper, mild spice.",
-        photo: "./logo.png"
+        photo: "./momos-1.png"
       },
       {
         id: "chk-5",
@@ -26,7 +26,7 @@
         price: 70,
         spice: "Medium",
         promo: "Juicy handmade chicken filling, served hot with spicy chutney.",
-        photo: "./logo.png"
+        photo: "./momos-2.png"
       },
       {
         id: "chk-10",
@@ -35,7 +35,16 @@
         price: 140,
         spice: "Spicy",
         promo: "Full 10 pcs chicken platter - ideal for sharing.",
-        photo: "./logo.png"
+        photo: "./momos-3.png"
+      },
+      {
+        id: "steam-platter",
+        name: "Steamed Momos Basket",
+        pieces: 10,
+        price: 120,
+        spice: "Medium",
+        promo: "Freshly steamed momos in bamboo basket with spicy chutney.",
+        photo: "./momos-4.png"
       }
     ];
   }
@@ -70,7 +79,7 @@
       price: Math.max(0, Number(item.price) || 0),
       spice: String(item.spice || "Medium").trim(),
       promo: String(item.promo || "Freshly steamed handmade momos.").trim(),
-      photo: String(item.photo || "./logo.png").trim()
+      photo: String(item.photo || "./momos-1.png").trim()
     };
     if (idx >= 0) items[idx] = normalized;
     else items.push(normalized);
@@ -242,7 +251,7 @@
 
     if (mode === "WEEKLY") {
       const start = new Date(ref);
-      start.setDate(ref.getDate() - ref.getDay()); // Sunday
+      start.setDate(ref.getDate() - ref.getDay());
       for (let i = 0; i < 7; i++) {
         const d = new Date(start);
         d.setDate(start.getDate() + i);
