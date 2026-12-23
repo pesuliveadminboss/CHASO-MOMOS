@@ -56,7 +56,7 @@
     </div>
     <div class="header-right">
       <select id="langSelect" onchange="changeLang(this.value)">
-        <option value="en">English</option>
+        <option value="en" selected>English</option>
         <option value="ta">தமிழ்</option>
         <option value="hi">हिन्दी</option>
         <option value="ml">മലയാളം</option>
@@ -84,7 +84,6 @@
   </div>
 
   <main>
-    <!-- 1. LOGIN SCREEN -->
     <section id="login" class="screen active">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center">
@@ -101,7 +100,6 @@
       </div>
     </section>
 
-    <!-- 2. REGISTER SCREEN -->
     <section id="register" class="screen">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center">
@@ -137,7 +135,6 @@
       </div>
     </section>
 
-    <!-- 3. MENU -->
     <section id="menu" class="screen">
       <div class="banner" data-i18n="menuBanner">Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.</div>
       <div id="menuItemsWrap">
@@ -169,7 +166,6 @@
       <button type="button" class="btn btn-primary" id="btnNextCheckout" data-i18n="btnNextCheckout" onclick="goCheckout()">Next: Checkout →</button>
     </section>
 
-    <!-- 4. ADDRESSES -->
     <section id="addresses" class="screen">
       <div class="card">
         <strong data-i18n="savedAddrTitle">Saved Delivery Addresses</strong>
@@ -193,7 +189,6 @@
       </div>
     </section>
 
-    <!-- 5. CHECKOUT -->
     <section id="checkout" class="screen">
       <div class="card">
         <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back / Edit Menu</button>
@@ -226,7 +221,6 @@
       </div>
     </section>
 
-    <!-- 6. TRACK -->
     <section id="track" class="screen">
       <div class="card">
         <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back to Menu</button>
@@ -243,7 +237,6 @@
       </div>
     </section>
 
-    <!-- 7. HISTORY -->
     <section id="history" class="screen">
       <div id="historyList"></div>
       <div class="card" id="historyDetail"><small style="color:var(--muted)">Tap any order above to view details.</small></div>
