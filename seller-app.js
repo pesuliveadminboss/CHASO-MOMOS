@@ -9,6 +9,14 @@ const CFG = window.CHASO_CONFIG || {
   prepMinutes: 60
 };
 
+const CANCEL_REASONS = [
+  "Shop closed (கடை மூடப்பட்டது)",
+  "Out of stock (ஸ்டாக் தீர்ந்துவிட்டது)",
+  "Weather problem (வானிலை பிரச்சனை)",
+  "Maintenance reason (பராமரிப்பு காரணம்)",
+  "Other reason (மற்ற காரணம்)"
+];
+
 let orders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
 let users = JSON.parse(localStorage.getItem("chaso_users") || "{}");
 let shopStatus = JSON.parse(localStorage.getItem("chaso_shop_control") || localStorage.getItem("chaso_shop_status") || "null") || {
@@ -30,6 +38,7 @@ let stallSetup = JSON.parse(localStorage.getItem("chaso_stall_setup") || "null")
   lng: CFG.stallCoords.lng
 };
 let expandedOrders = {};
+let cancelPickerOrderIdx = null;
 
 function escHtml(val) {
   return String(val ?? "")
@@ -235,11 +244,16 @@ function renderSummaryAndOrders() {
   document.getElementById("ordersList").innerHTML = orders.map((o, i) => {
     const key = String(o.id || i);
     const isOpen = !!expandedOrders[key];
+    const showPicker = cancelPickerOrderIdx === i;
     const itemLines = buildOrderLines(o).map(line => `<div>• ${escHtml(line)}</div>`).join("");
     const hasMap = o.lat != null && o.lng != null && o.lat !== "" && o.lng !== "";
     const mapUrl = hasMap ? `https://maps.google.com/?q=${encodeURIComponent(o.lat)},${encodeURIComponent(o.lng)}` : "";
     const cleanPhone = escHtml(String(o.phone || "").replace(/\D/g, ""));
     const statusLabel = o.status === "Cancelled" ? "✕ Cancelled" : escHtml(o.status);
+
+    const reasonButtons = CANCEL_REASONS.map(r =>
+      `<button type="button" class="btn btn-outline" style="width:100%;text-align:left;margin-top:5px" onclick="confirmCancelWithPreset(${i}, '${escHtml(r)}')">${escHtml(r)}</button>`
+    ).join("");
 
     return `
       <div class="card">
@@ -272,9 +286,44 @@ function renderSummaryAndOrders() {
           <button class="btn btn-green" onclick="setStatus(${i},'Delivered')">Delivered</button>
           <button class="btn btn-red" onclick="cancelOrderWithReason(${i})">Cancel Order</button>
         </div>
+
+        ${showPicker ? `
+          <div class="detail-box" style="margin-top:8px;background:#fef2f2;border-color:#fca5a5">
+            <strong style="color:#991b1b">Select Cancel Reason (#${escHtml(o.id)}):</strong>
+            ${reasonButtons}
+            <input id="customCancelInput_${i}" placeholder="Custom reason (if Other reason)" style="margin-top:6px" />
+            <div style="display:flex;gap:6px;margin-top:6px">
+              <button type="button" class="btn btn-red" onclick="confirmCustomCancel(${i})">Cancel & Notify</button>
+              <button type="button" class="btn btn-outline" onclick="cancelPickerOrderIdx=null;renderSummaryAndOrders()">Close</button>
+            </div>
+          </div>
+        ` : ""}
       </div>
     `;
   }).join("") || `<div class="card">No orders yet.</div>`;
+}
+
+function cancelOrderWithReason(i) {
+  cancelPickerOrderIdx = cancelPickerOrderIdx === i ? null : i;
+  renderSummaryAndOrders();
+}
+
+async function confirmCancelWithPreset(i, reason) {
+  const target = orders[i];
+  if (!target) return;
+  cancelPickerOrderIdx = null;
+  target.cancelReason = reason;
+  await setStatus(i, "Cancelled", true);
+}
+
+async function confirmCustomCancel(i) {
+  const target = orders[i];
+  if (!target) return;
+  const input = document.getElementById(`customCancelInput_${i}`);
+  const custom = (input?.value || "").trim();
+  cancelPickerOrderIdx = null;
+  target.cancelReason = custom || "Other reason (மற்ற காரணம்)";
+  await setStatus(i, "Cancelled", true);
 }
 
 function buildCustomerCancelWhatsAppUrl(order) {
@@ -290,18 +339,6 @@ ${itemsText}
 Total: ₹${order.total} (${order.payMode || "COD"})
 Support: ${CFG.ownerPhone}`;
   return `https://wa.me/${targetPhone}?text=${encodeURIComponent(msg)}`;
-}
-
-async function cancelOrderWithReason(i) {
-  const target = orders[i];
-  if (!target) return;
-  const reason = prompt(
-    `Reason for cancelling #${target.id}?`,
-    target.cancelReason || "Out of stock / Shop closed"
-  );
-  if (reason === null) return;
-  target.cancelReason = reason.trim() || "Cancelled by seller";
-  await setStatus(i, "Cancelled", true);
 }
 
 async function setStatus(i, status, notifyCustomerWa = false) {
