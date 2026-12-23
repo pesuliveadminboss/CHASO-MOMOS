@@ -25,7 +25,7 @@
     .btn-green { background:var(--green); color:#fff; }
     .btn-outline { background:#fff; color:var(--red); border:1px solid var(--red); }
     label { display:block; font-size:12px; font-weight:700; margin:8px 0 4px; }
-    input, textarea { width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); font-size:13px; background:#fff; }
+    input, textarea, select { width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); font-size:13px; background:#fff; }
     .pill { padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:#5e0c0c; }
     .note { font-size:11px; color:var(--muted); margin-top:6px; }
     .order-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; cursor:pointer; }
@@ -33,6 +33,9 @@
     .detail-box { background:#faf7f2; border:1px solid var(--border); border-radius:10px; padding:10px; font-size:12px; line-height:1.5; }
     .item-lines { margin-top:2px; padding-left:4px; }
     .map-link { color:var(--red); font-weight:800; text-decoration:underline; }
+    .filter-row { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+    .check-row { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; font-weight:700; }
+    .check-row input { width:auto; }
   </style>
 </head>
 <body>
@@ -55,9 +58,10 @@
   </div>
 
   <div id="dash" style="display:none">
+    <!-- 1. SHOP STATUS, 12-HR TIMING & LEAVE CONTROL -->
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <strong>Shop Status & Timing</strong>
+        <strong>Shop Status & Timing (12-hr AM/PM)</strong>
         <span class="pill" id="liveStatusPill">OPEN</span>
       </div>
       <div class="note">Padiyur, Kangayam Rd</div>
@@ -78,26 +82,39 @@
       </div>
       <div class="note" id="hoursText">Today duration: 3.0 hrs</div>
 
+      <label class="check-row">
+        <input id="pickupOnlyToggle" type="checkbox" />
+        <span>Pickup only (pause delivery during rain/peak)</span>
+      </label>
+
       <label>Leave / Status Message for Customers</label>
       <textarea id="leaveMsgInput" rows="2" placeholder="e.g. On leave till Friday. Reopening 4:00 PM."></textarea>
       <button class="btn btn-green btn-full" style="margin-top:8px" onclick="saveShopStatus()">Update Shop Status</button>
       <div class="note" id="statusSavedNote"></div>
     </div>
 
+    <!-- 2. TODAY'S SUMMARY, DAILY TARGET & 30-DAY SALES -->
     <div class="card">
-      <strong>Today's Summary</strong>
+      <strong>Today's Summary & Target</strong>
       <div class="grid" style="margin-top:8px">
         <div class="stat"><small>Today's Orders</small><strong id="sTodayOrders">0</strong></div>
         <div class="stat"><small>Today's Sales</small><strong id="sTodaySales">₹0</strong></div>
         <div class="stat"><small>Cancelled Today</small><strong id="sTodayCancel">0</strong></div>
+        <div class="stat"><small>Confirmed Orders</small><strong id="sConfirmedOrders">0</strong></div>
         <div class="stat"><small>Plates Sold Today</small><strong id="sTodayPlates">0</strong></div>
         <div class="stat"><small>New Customers Today</small><strong id="sNewCust">0</strong></div>
-        <div class="stat"><small>Returning Customers</small><strong id="sOldCust">0</strong></div>
+      </div>
+      <div class="note" id="sPlatesBreakdown" style="margin-top:8px">Veg(10p): 0 • Chk(5p): 0 • Chk(10p): 0 • Total pcs: 0 • Remaining to target: 200</div>
+      <div class="note" id="sMonthSales" style="font-weight:700;color:var(--red)">30-day Sales: ₹0 (0 orders)</div>
+      <div class="grid" style="margin-top:8px;align-items:end">
+        <div><label>Daily Target (pcs)</label><input id="dailyTargetInput" type="number" value="200" min="1" /></div>
+        <div><button class="btn btn-outline btn-full" onclick="saveDailyTarget()">Save Target</button></div>
       </div>
     </div>
 
+    <!-- 3. MENU, PIECE & PREP TIME EDITOR -->
     <div class="card">
-      <strong>Menu & Price Editor</strong>
+      <strong>Menu, Price & Prep Editor</strong>
       <div class="grid" style="margin-top:6px">
         <div><label>Veg 10 pcs (₹)</label><input id="pVeg" type="number" /></div>
         <div><label>Chicken 5 pcs (₹)</label><input id="pChk5" type="number" /></div>
@@ -105,8 +122,28 @@
         <div><label>Prep Min</label><input id="pPrep" type="number" /></div>
       </div>
       <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="saveMenuPrices()">Save Menu Prices</button>
+
+      <div style="margin-top:10px;border-top:1px dashed var(--border);padding-top:8px">
+        <strong style="font-size:12px">Add Extra Menu Item</strong>
+        <div class="grid" style="margin-top:6px">
+          <div><label>Item Name</label><input id="newMenuName" placeholder="e.g. Kurkure Momos" /></div>
+          <div>
+            <label>Pieces</label>
+            <select id="newMenuPieces">
+              <option value="5">5 pcs</option>
+              <option value="10" selected>10 pcs</option>
+              <option value="15">15 pcs</option>
+            </select>
+          </div>
+          <div><label>Price (₹)</label><input id="newMenuPrice" type="number" value="90" /></div>
+          <div><label>Spice Level</label><input id="newMenuSpice" value="Medium" /></div>
+        </div>
+        <button class="btn btn-green btn-full" style="margin-top:8px" onclick="addDynamicMenuItem()">Add Item</button>
+        <div id="dynamicMenuList"></div>
+      </div>
     </div>
 
+    <!-- 4. STALL ADDRESS & GPS (ONE-TIME) -->
     <div class="card">
       <strong>Stall Address & GPS</strong>
       <label>Shop Address</label>
@@ -121,13 +158,31 @@
       </div>
     </div>
 
+    <!-- 5. ORDER FILTERS & ORDERS LIST -->
+    <div class="card">
+      <strong>Orders Filter (Default: All)</strong>
+      <div class="filter-row">
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('ALL')">All</button>
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('TODAY')">Today</button>
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('YESTERDAY')">Yesterday</button>
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('CONFIRMED_DELIVERED')">Confirmed/Delivered</button>
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('CANCELLED')">Cancelled</button>
+      </div>
+      <div class="grid" style="margin-top:8px;align-items:end">
+        <div><label>Pick Date</label><input type="date" onchange="setOrderFilterDate(this.value)" /></div>
+        <div><button type="button" class="btn btn-outline btn-full" onclick="setOrderFilterDate('');renderSummaryAndOrders()">Clear Date</button></div>
+      </div>
+    </div>
+
     <div id="ordersList"></div>
 
+    <!-- 6. BACKUP / SYNC JSON & CSV -->
     <div class="card">
-      <strong>Orders Sync (JSON)</strong>
+      <strong>Orders Sync (JSON / CSV)</strong>
       <textarea id="jsonBox" rows="3" placeholder="Paste orders JSON from customer device to merge"></textarea>
-      <div style="display:flex;gap:8px;margin-top:8px">
-        <button class="btn btn-outline" onclick="exportOrders()">Export</button>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button class="btn btn-outline" onclick="exportOrders()">Export JSON</button>
+        <button class="btn btn-outline" onclick="exportCsvOrders()">Export CSV</button>
         <button class="btn btn-green" onclick="importOrders()">Import & Merge</button>
       </div>
     </div>
@@ -135,6 +190,8 @@
 </div>
 
 <script src="./config.js"></script>
+<script src="./i18n-data.js"></script>
+<script src="./seller-ops.js"></script>
 <script src="./seller-app.js"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
