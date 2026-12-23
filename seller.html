@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ta">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -55,7 +55,6 @@
   </div>
 
   <div id="dash" style="display:none">
-    <!-- 1. SHOP STATUS, TIMING & LEAVE CONTROL (FIRST SCREEN) -->
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <strong>Shop Status & Timing</strong>
@@ -64,13 +63,13 @@
       <div class="note">Padiyur, Kangayam Rd</div>
 
       <div id="opt-OPEN" class="status-opt" onclick="selectStatusMode('OPEN')">
-        <span>● OPEN NOW (கடை திறந்துள்ளது)</span><span>✓</span>
+        <span>● OPEN NOW</span><span>✓</span>
       </div>
       <div id="opt-CLOSED" class="status-opt" onclick="selectStatusMode('CLOSED')">
-        <span>● CLOSED FOR TODAY (இன்று விடுமுறை)</span><span>✓</span>
+        <span>● CLOSED FOR TODAY</span><span>✓</span>
       </div>
       <div id="opt-LEAVE" class="status-opt" onclick="selectStatusMode('LEAVE')">
-        <span>● ON LEAVE / HOLIDAY (ஊருக்குப் பயணம்)</span><span>✓</span>
+        <span>● ON LEAVE / HOLIDAY</span><span>✓</span>
       </div>
 
       <div class="grid" style="margin-top:8px">
@@ -85,7 +84,6 @@
       <div class="note" id="statusSavedNote"></div>
     </div>
 
-    <!-- 2. TODAY'S ORDERS, SALES, CANCEL & CUSTOMERS SUMMARY -->
     <div class="card">
       <strong>Today's Summary</strong>
       <div class="grid" style="margin-top:8px">
@@ -98,7 +96,6 @@
       </div>
     </div>
 
-    <!-- 3. MENU & PRICE EDITOR -->
     <div class="card">
       <strong>Menu & Price Editor</strong>
       <div class="grid" style="margin-top:6px">
@@ -110,7 +107,6 @@
       <button class="btn btn-outline btn-full" style="margin-top:8px" onclick="saveMenuPrices()">Save Menu Prices</button>
     </div>
 
-    <!-- 4. STALL ADDRESS & GPS (ONE-TIME) -->
     <div class="card">
       <strong>Stall Address & GPS</strong>
       <label>Shop Address</label>
@@ -125,10 +121,8 @@
       </div>
     </div>
 
-    <!-- 5. ORDERS LIST -->
     <div id="ordersList"></div>
 
-    <!-- 6. BACKUP / SYNC JSON -->
     <div class="card">
       <strong>Orders Sync (JSON)</strong>
       <textarea id="jsonBox" rows="3" placeholder="Paste orders JSON from customer device to merge"></textarea>
@@ -160,6 +154,8 @@
         if (!order || !order.id) return;
         const payload = { status: order.status };
         if (order.cancelReason) payload.cancelReason = order.cancelReason;
+        if (order.pickedUpAt) payload.pickedUpAt = order.pickedUpAt;
+        if (order.deliveredAt) payload.deliveredAt = order.deliveredAt;
         await setDoc(doc(db, "orders", String(order.id)), payload, { merge: true });
       };
 
