@@ -128,6 +128,26 @@ function getPrices() {
   return Object.assign({}, DEFAULT_PRICES, readJ(K.prices, {}));
 }
 
+function updateStickyCartBar() {
+  const bar = document.getElementById("stickyCartBar");
+  const label = document.getElementById("stickyCartCountAmt");
+  if (!bar || !label) return;
+
+  const menuActive = !!document.getElementById("menu")?.classList.contains("active");
+  const isOpen = getShopControl().mode === "OPEN";
+  const items = getSelectedCartItems();
+  const count = items.reduce((s, x) => s + x.qty, 0);
+  const total = items.reduce((s, x) => s + x.subtotal, 0);
+
+  if (menuActive && isOpen && count > 0) {
+    const itemWord = count === 1 ? "ITEM ADDED" : "ITEMS ADDED";
+    label.textContent = `${count} ${itemWord} • ₹${total}`;
+    bar.style.display = "flex";
+  } else {
+    bar.style.display = "none";
+  }
+}
+
 function renderMenuCards() {
   const wrap = document.getElementById("menuItemsWrap");
   if (!wrap) return;
@@ -159,6 +179,7 @@ function renderMenuCards() {
       </div>
     `;
   }).join("");
+  updateStickyCartBar();
 }
 
 function changeQty(id, delta) {
@@ -167,6 +188,7 @@ function changeQty(id, delta) {
   cart[id] = next;
   const el = document.getElementById(`qty-${id}`);
   if (el) el.textContent = String(next);
+  updateStickyCartBar();
 }
 
 function showScreen(id, tabBtn) {
@@ -183,6 +205,7 @@ function showScreen(id, tabBtn) {
   document.querySelectorAll("#appTabs button").forEach((b) => b.classList.remove("active"));
   if (tabBtn) tabBtn.classList.add("active");
 
+  updateStickyCartBar();
   if (id === "checkout") renderCheckout();
   if (id === "track") renderTrack();
   if (id === "history") renderHistory();
