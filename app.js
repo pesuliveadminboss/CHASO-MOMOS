@@ -4,6 +4,7 @@ const DEFAULT_PRICES = { veg: 70, chk5: 70, chk10: 140, prepMin: 60 };
 let currentLang = "en";
 let currentUser = null;
 let cart = { veg: 0, chk5: 0, chk10: 0 };
+let activeMenuFilter = "ALL";
 let selectedAddrIdx = 0;
 let activeOrderId = null;
 let ratingVal = 0;
@@ -55,7 +56,6 @@ function applyLiveShopControl(ctrl) {
   const txt = document.getElementById("shopStatusText");
   const banner = document.getElementById("shopLockBanner");
   const menuWrap = document.getElementById("menuItemsWrap");
-  const btnNext = document.getElementById("btnNextCheckout");
   const btnConfirm = document.getElementById("btnConfirmOrder");
 
   const mode = String(c.mode || "OPEN").toUpperCase();
@@ -100,8 +100,8 @@ function applyLiveShopControl(ctrl) {
   }
 
   if (menuWrap) menuWrap.classList.toggle("menu-locked", isBlocked);
-  if (btnNext) btnNext.disabled = isBlocked;
   if (btnConfirm) btnConfirm.disabled = isBlocked;
+  updateStickyCartBar();
 }
 
 function applyI18n() {
@@ -128,6 +128,25 @@ function getPrices() {
   return Object.assign({}, DEFAULT_PRICES, readJ(K.prices, {}));
 }
 
+function getSelectedCartItems() {
+  const items = window.CHASO_SELLER_OPS ? window.CHASO_SELLER_OPS.getMenuItems() : [];
+  const out = [];
+  items.forEach((it) => {
+    const qty = Number(cart[it.id] || 0);
+    if (qty > 0) {
+      out.push({
+        id: it.id,
+        name: it.name,
+        pieces: Number(it.pieces) || 10,
+        price: Number(it.price) || 0,
+        qty,
+        subtotal: qty * (Number(it.price) || 0)
+      });
+    }
+  });
+  return out;
+}
+
 function updateStickyCartBar() {
   const bar = document.getElementById("stickyCartBar");
   const label = document.getElementById("stickyCartCountAmt");
@@ -148,12 +167,32 @@ function updateStickyCartBar() {
   }
 }
 
+function setMenuFilter(filterKey, btnEl) {
+  activeMenuFilter = String(filterKey || "ALL").toUpperCase();
+  document.querySelectorAll("#menuFilterBar .menu-chip").forEach((b) => {
+    b.classList.toggle("active", b.getAttribute("data-filter") === activeMenuFilter);
+  });
+  if (btnEl) {
+    document.querySelectorAll("#menuFilterBar .menu-chip").forEach((b) => b.classList.remove("active"));
+    btnEl.classList.add("active");
+  }
+  renderMenuCards();
+}
+
 function renderMenuCards() {
   const wrap = document.getElementById("menuItemsWrap");
   if (!wrap) return;
   const dict = (window.CHASO_I18N && (window.CHASO_I18N[currentLang] || window.CHASO_I18N.en)) || {};
-  const items = window.CHASO_SELLER_OPS ? window.CHASO_SELLER_OPS.getMenuItems() : [];
-  if (!items.length) return;
+  const allItems = window.CHASO_SELLER_OPS ? window.CHASO_SELLER_OPS.getMenuItems() : [];
+  if (!allItems.length) return;
+
+  const items = allItems.filter((it) => {
+    const isNonVeg = it.type === "NON_VEG";
+    if (activeMenuFilter === "VEG") return !isNonVeg;
+    if (activeMenuFilter === "NON_VEG") return isNonVeg;
+    if (activeMenuFilter === "BESTSELLER") return !!it.bestseller;
+    return true;
+  });
 
   const fallbackPhotos = ["./momos-1.png", "./momos-2.png", "./momos-3.png", "./momos-4.png"];
 
@@ -161,24 +200,35 @@ function renderMenuCards() {
     const qty = Number(cart[it.id] || 0);
     const promo = i === 0 ? (dict.promoVeg || it.promo) : i === 1 ? (dict.promoChk5 || it.promo) : i === 2 ? (dict.promoChk10 || it.promo) : it.promo;
     const imgSrc = it.photo && it.photo !== "./logo.png" ? it.photo : fallbackPhotos[i % fallbackPhotos.length];
+    const isNonVeg = it.type === "NON_VEG";
+    const symbolHtml = isNonVeg
+      ? `<span class="diet-mark non-veg"><span class="diet-dot"></span>Non-Veg</span>`
+      : `<span class="diet-mark veg"><span class="diet-dot"></span>Veg</span>`;
+    const bestHtml = it.bestseller ? `<span class="menu-badge">BEST SELLER</span>` : "";
+
     return `
       <div class="card menu-row">
-        <div class="menu-thumb">
-          <img src="${imgSrc}" alt="${it.name}" onerror="this.onerror=null;this.src='${fallbackPhotos[i % fallbackPhotos.length]}';" />
-        </div>
-        <div style="flex:1">
-          <strong>${it.name}</strong>
+        <div class="menu-left">
+          <div class="menu-tags-row">${symbolHtml}${bestHtml}</div>
+          <strong class="menu-title">${it.name}</strong>
+          <div class="menu-price-big">₹${it.price}</div>
           <div class="menu-promo">${promo || ""}</div>
-          <div style="color:var(--muted);font-size:12px">₹${it.price} / plate • ${it.pieces} pcs</div>
+          <div class="menu-meta-sub">${it.pieces} pcs / plate • ${it.spice || "Medium"}</div>
+        </div>
+        <div class="menu-right">
+          <div class="menu-thumb">
+            <img src="${imgSrc}" alt="${it.name}" onerror="this.onerror=null;this.src='${fallbackPhotos[i % fallbackPhotos.length]}';" />
+          </div>
           <div class="qty-box">
             <button type="button" onclick="changeQty('${it.id}',-1)">-</button>
-            <span id="qty-${it.id}">${qty}</span>
+            <span id="qty-${it.id}">${qty === 0 ? "+ ADD" : qty}</span>
             <button type="button" onclick="changeQty('${it.id}',1)">+</button>
           </div>
         </div>
       </div>
     `;
-  }).join("");
+  }).join("") || '<div class="card"><small style="color:var(--muted)">No items in this filter.</small></div>';
+
   updateStickyCartBar();
 }
 
@@ -187,7 +237,7 @@ function changeQty(id, delta) {
   const next = Math.max(0, (Number(cart[id]) || 0) + delta);
   cart[id] = next;
   const el = document.getElementById(`qty-${id}`);
-  if (el) el.textContent = String(next);
+  if (el) el.textContent = next === 0 ? "+ ADD" : String(next);
   updateStickyCartBar();
 }
 
@@ -403,25 +453,6 @@ function calcDeliveryFee(km, plates, orderType) {
   if (km <= 10) return plates === 1 ? 25 : 0;
   if (km <= 20) return (plates === 1 ? 25 : 0) * 2;
   return 60;
-}
-
-function getSelectedCartItems() {
-  const items = window.CHASO_SELLER_OPS ? window.CHASO_SELLER_OPS.getMenuItems() : [];
-  const out = [];
-  items.forEach((it) => {
-    const qty = Number(cart[it.id] || 0);
-    if (qty > 0) {
-      out.push({
-        id: it.id,
-        name: it.name,
-        pieces: Number(it.pieces) || 10,
-        price: Number(it.price) || 0,
-        qty,
-        subtotal: qty * (Number(it.price) || 0)
-      });
-    }
-  });
-  return out;
 }
 
 function goCheckout() {
@@ -715,9 +746,19 @@ window.onCloudOrderStatusUpdate = function (cloudOrder) {
   renderHistory();
 };
 
+window.addEventListener("storage", (e) => {
+  if (e.key === "chaso_menu_items_v1") renderMenuCards();
+  if (e.key === "chaso_shop_control" || e.key === "chaso_shop_status") {
+    applyLiveShopControl(getShopControl());
+  }
+});
+
+window.addEventListener("chaso:menu-updated", () => renderMenuCards());
+
 document.addEventListener("DOMContentLoaded", () => {
   currentLang = "en";
   localStorage.setItem("chaso_lang", "en");
+  activeMenuFilter = "ALL";
   applyI18n();
   renderMenuCards();
 
