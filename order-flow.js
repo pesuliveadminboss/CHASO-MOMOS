@@ -1,110 +1,189 @@
-window.CHASO_ORDER_FLOW = (function () {
-  const DEFAULT_CANCEL_MINUTES = 5;
-  let activeCountdownInterval = null;
+(function () {
+  const CANCEL_WINDOW_MS = 3 * 60 * 1000;
 
-  function getCancelWindowMinutes() {
-    const cfg = window.CHASO_CONFIG || {};
-    return Number(cfg.cancelWindowMinutes || DEFAULT_CANCEL_MINUTES);
+  function pad2(n) {
+    return String(n).padStart(2, "0");
   }
 
-  function getRemainingSeconds(order) {
+  function format12Hour(time24) {
+    if (!time24 || typeof time24 !== "string" || !time24.includes(":")) {
+      return time24 || "";
+    }
+    const parts = time24.split(":");
+    let h = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10) || 0;
+    if (isNaN(h)) return time24;
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12;
+    if (h === 0) h = 12;
+    return `${pad2(h)}:${pad2(m)} ${ampm}`;
+  }
+
+  function generateDeliveryCode(orderId) {
+    const seed = String(orderId || Date.now());
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) {
+      hash = (hash * 31 + seed.charCodeAt(i)) % 9000;
+    }
+    return String(1000 + hash);
+  }
+
+  function getCancelRemainingMs(order, nowMs) {
     if (!order || !order.createdAt) return 0;
-    const windowMs = getCancelWindowMinutes() * 60000;
-    const elapsedMs = Date.now() - Number(order.createdAt);
-    return Math.max(0, Math.ceil((windowMs - elapsedMs) / 1000));
+    const created = new Date(order.createdAt).getTime();
+    if (isNaN(created)) return 0;
+    const now = typeof nowMs === "number" ? nowMs : Date.now();
+    return Math.max(0, CANCEL_WINDOW_MS - (now - created));
   }
 
-  function formatMMSS(totalSeconds) {
-    const s = Math.max(0, Math.floor(totalSeconds));
-    const mins = Math.floor(s / 60);
-    const secs = s % 60;
-    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  function formatCountdown(ms) {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const min = Math.floor(totalSec / 60);
+    const sec = totalSec % 60;
+    return `${pad2(min)}:${pad2(sec)}`;
   }
 
-  function isCancelLocked(order) {
-    if (!order) return true;
-    const lockedStatuses = ["ConfirmedBySeller", "Preparing", "PickedUp", "Delivered", "Cancelled"];
-    if (lockedStatuses.includes(order.status)) return true;
-    return getRemainingSeconds(order) <= 0;
+  function isCustomerCancelAllowed(order, nowMs) {
+    if (!order) return false;
+    const st = String(order.status || "").toUpperCase();
+    if (st === "CANCELLED" || st === "DELIVERED" || st === "PREPARING" || st === "PICKED_UP") {
+      return false;
+    }
+    return getCancelRemainingMs(order, nowMs) > 0;
   }
 
-  function getHandoverCode(order) {
-    if (!order || !order.id) return "0000";
-    if (order.handoverCode) return String(order.handoverCode);
-    const digits = String(order.id).replace(/\D/g, "");
-    return digits.slice(-4).padStart(4, "0");
+  function canSellerConfirmOrder(order, nowMs) {
+    if (!order) return false;
+    const st = String(order.status || "").toUpperCase();
+    if (st === "CANCELLED" || st === "DELIVERED" || st === "CONFIRMED" || st === "PREPARING" || st === "PICKED_UP") {
+      return false;
+    }
+    return getCancelRemainingMs(order, nowMs) <= 0;
   }
 
-  function haversineKm(a, b) {
-    if (!a || !b || a.lat == null || a.lng == null || b.lat == null || b.lng == null) return null;
-    const R = 6371;
-    const dLat = (Number(b.lat) - Number(a.lat)) * Math.PI / 180;
-    const dLng = (Number(b.lng) - Number(a.lng)) * Math.PI / 180;
-    const x =
-      Math.sin(dLat / 2) ** 2 +
-      Math.cos(Number(a.lat) * Math.PI / 180) *
-      Math.cos(Number(b.lat) * Math.PI / 180) *
-      Math.sin(dLng / 2) ** 2;
-    return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  function canSellerPickupOrder(order) {
+    if (!order) return false;
+    const st = String(order.status || "").toUpperCase();
+    return st === "CONFIRMED" || st === "PREPARING";
   }
 
-  function estimateEtaMinutes(fromCoords, toCoords, avgSpeedKmph = 22) {
-    const km = haversineKm(fromCoords, toCoords);
-    if (km === null) return null;
-    if (km <= 0.15) return 1;
-    return Math.max(1, Math.round((km / avgSpeedKmph) * 60));
+  function canSellerDeliverOrder(order) {
+    if (!order) return false;
+    const st = String(order.status || "").toUpperCase();
+    return st === "PICKED_UP";
   }
 
-  function startReverseCountdown(order, onTick, onExpire) {
-    stopReverseCountdown();
-    const tick = () => {
-      const rem = getRemainingSeconds(order);
-      if (typeof onTick === "function") onTick(rem, formatMMSS(rem));
-      if (rem <= 0) {
-        stopReverseCountdown();
-        if (typeof onExpire === "function") onExpire();
-      }
+  function canSellerCancelOrder(order) {
+    if (!order) return false;
+    const st = String(order.status || "").toUpperCase();
+    return st !== "DELIVERED" && st !== "CANCELLED";
+  }
+
+  function verifyOrOverrideDeliveryCode(order, enteredCode) {
+    const expected = String(order?.deliveryCode || generateDeliveryCode(order?.id));
+    const cleaned = String(enteredCode || "").trim();
+    if (!cleaned) {
+      return { ok: true, mode: "OVERRIDE_EMPTY", code: expected };
+    }
+    if (cleaned === expected) {
+      return { ok: true, mode: "MATCHED", code: expected };
+    }
+    return { ok: true, mode: "SELLER_OVERRIDE", code: expected };
+  }
+
+  function getDeliveredLabel(order, lang) {
+    const dict = (window.CHASO_I18N && (window.CHASO_I18N[lang] || window.CHASO_I18N.en)) || {};
+    const mode = String(order?.payMode || "COD").toUpperCase();
+    if (mode === "UPI") {
+      return dict.deliveredUpiPaid || "Delivered (UPI Paid)";
+    }
+    return dict.deliveredCashPaid || "Delivered (Cash Paid)";
+  }
+
+  function getCustomerStageDisplay(order, lang, nowMs) {
+    const dict = (window.CHASO_I18N && (window.CHASO_I18N[lang] || window.CHASO_I18N.en)) || {};
+    const st = String(order?.status || "PLACED").toUpperCase();
+    const rem = getCancelRemainingMs(order, nowMs);
+    const code = order?.deliveryCode || generateDeliveryCode(order?.id);
+
+    if (st === "CANCELLED") {
+      return {
+        statusText: "CANCELLED",
+        canCancel: false,
+        showPreparingLoading: false,
+        showLiveMap: false,
+        deliveryCode: code,
+        timerText: order?.cancelReason ? `Cancelled: ${order.cancelReason}` : "Order Cancelled"
+      };
+    }
+
+    if (st === "DELIVERED") {
+      return {
+        statusText: getDeliveredLabel(order, lang),
+        canCancel: false,
+        showPreparingLoading: false,
+        showLiveMap: false,
+        deliveryCode: code,
+        timerText: "Order completed"
+      };
+    }
+
+    if (st === "PICKED_UP") {
+      return {
+        statusText: "OUT FOR DELIVERY",
+        canCancel: false,
+        showPreparingLoading: false,
+        showLiveMap: true,
+        deliveryCode: code,
+        timerText: `${dict.deliveryCodeLabel || "4-Digit Delivery Code"}: ${code}`
+      };
+    }
+
+    if (st === "CONFIRMED" || st === "PREPARING") {
+      return {
+        statusText: dict.preparingLoading || "Preparing Order...",
+        canCancel: false,
+        showPreparingLoading: true,
+        showLiveMap: false,
+        deliveryCode: code,
+        timerText: `${dict.cancelExpiredText || "Cancel window expired - Order locked"} • ${dict.deliveryCodeLabel || "4-Digit Delivery Code"}: ${code}`
+      };
+    }
+
+    if (rem > 0) {
+      return {
+        statusText: "PLACED",
+        canCancel: true,
+        showPreparingLoading: false,
+        showLiveMap: false,
+        deliveryCode: code,
+        timerText: `${dict.cancelWindowText || "Cancel available for 3 minutes"}: ${formatCountdown(rem)}`
+      };
+    }
+
+    return {
+      statusText: "WAITING FOR CONFIRMATION",
+      canCancel: false,
+      showPreparingLoading: false,
+      showLiveMap: false,
+      deliveryCode: code,
+      timerText: `${dict.cancelExpiredText || "Cancel window expired - Order locked"} • ${dict.deliveryCodeLabel || "4-Digit Delivery Code"}: ${code}`
     };
-    tick();
-    activeCountdownInterval = setInterval(tick, 1000);
   }
 
-  function stopReverseCountdown() {
-    if (activeCountdownInterval) {
-      clearInterval(activeCountdownInterval);
-      activeCountdownInterval = null;
-    }
-  }
-
-  function getStatusMeta(status) {
-    switch (status) {
-      case "Confirmed":
-        return { step: 1, label: "Order Placed", color: "#92400e", bg: "#fef3c7" };
-      case "ConfirmedBySeller":
-      case "Preparing":
-        return { step: 2, label: "Preparing Order", color: "#9a3412", bg: "#ffedd5" };
-      case "PickedUp":
-        return { step: 3, label: "Rider Coming Soon", color: "#1e40af", bg: "#dbeafe" };
-      case "Delivered":
-        return { step: 4, label: "Delivered", color: "#166534", bg: "#dcfce7" };
-      case "Cancelled":
-        return { step: 0, label: "✕ Cancelled", color: "#991b1b", bg: "#fee2e2" };
-      default:
-        return { step: 1, label: status || "Confirmed", color: "#5e0c0c", bg: "#fef3c7" };
-    }
-  }
-
-  return {
-    getCancelWindowMinutes,
-    getRemainingSeconds,
-    formatMMSS,
-    isCancelLocked,
-    getHandoverCode,
-    haversineKm,
-    estimateEtaMinutes,
-    startReverseCountdown,
-    stopReverseCountdown,
-    getStatusMeta
+  window.CHASO_ORDER_FLOW = {
+    CANCEL_WINDOW_MS,
+    format12Hour,
+    generateDeliveryCode,
+    getCancelRemainingMs,
+    formatCountdown,
+    isCustomerCancelAllowed,
+    canSellerConfirmOrder,
+    canSellerPickupOrder,
+    canSellerDeliverOrder,
+    canSellerCancelOrder,
+    verifyOrOverrideDeliveryCode,
+    getDeliveredLabel,
+    getCustomerStageDisplay
   };
 })();
-
