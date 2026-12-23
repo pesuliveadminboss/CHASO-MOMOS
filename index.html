@@ -4,31 +4,30 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chaso Momos — Order Web App</title>
-  <link rel="icon" type="image/png" href="./logo.png?v=7" />
-  <link rel="apple-touch-icon" href="./logo.png?v=7" />
+  <link rel="icon" type="image/png" href="./logo.png?v=8" />
+  <link rel="apple-touch-icon" href="./logo.png?v=8" />
   <meta property="og:title" content="Chaso Momos — Order Web App" />
   <meta property="og:description" content="Freshly steamed handmade Veg & Chicken Momos — Padiyur, Kangayam Road, Tiruppur." />
-  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=7" />
+  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=8" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root { --red:#8e1616; --red-dark:#5e0c0c; --gold:#f5b82e; --bg:#f6f3ee; --card:#fff; --text:#1c1917; --muted:#6b6560; --green:#16a34a; --border:#e5dfd7; }
     * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
     body { margin:0; background:#1c1917; display:flex; justify-content:center; min-height:100vh; }
     .app-shell { width:100%; max-width:430px; background:var(--bg); min-height:100vh; display:flex; flex-direction:column; position:relative; }
-    header { background:var(--red); color:#fff; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; position:sticky; top:0; z-index:20; }
-    .brand { display:flex; align-items:center; gap:9px; min-width:0; }
-    .drawer-btn { width:34px; height:34px; border-radius:8px; border:1px solid rgba(255,255,255,.35); background:rgba(0,0,0,.15); color:#fff; font-size:18px; font-weight:800; cursor:pointer; display:none; place-items:center; flex-shrink:0; }
-    .brand-badge { width:38px; height:38px; border-radius:50%; background:var(--gold); color:var(--red-dark); font-weight:900; display:grid; place-items:center; flex-shrink:0; overflow:hidden; padding:0; border:1.5px solid var(--gold); }
+    header { background:var(--red); color:#fff; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; position:sticky; top:0; z-index:20; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+    .brand { display:flex; align-items:center; gap:10px; min-width:0; flex:1; }
+    .drawer-btn { width:38px; height:38px; border-radius:9px; border:1px solid rgba(255,255,255,.4); background:rgba(0,0,0,.18); color:#fff; font-size:20px; font-weight:800; cursor:pointer; display:grid; place-items:center; flex-shrink:0; }
+    .brand-badge { width:48px; height:48px; border-radius:50%; background:var(--gold); color:var(--red-dark); font-weight:900; display:grid; place-items:center; flex-shrink:0; overflow:hidden; padding:0; border:2px solid var(--gold); }
     .brand-badge img { width:100%; height:100%; object-fit:cover; display:block; }
-    .brand h1 { margin:0; font-size:15px; white-space:nowrap; line-height:1.1; }
-    .shop-status-sub { display:flex; align-items:center; gap:5px; font-size:11px; font-weight:700; margin-top:2px; }
-    .status-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px currentColor; display:inline-block; }
-    .header-right { display:flex; align-items:center; gap:6px; }
+    .brand-text { min-width:0; }
+    .brand h1 { margin:0; font-size:18px; letter-spacing:.3px; white-space:nowrap; line-height:1.1; color:#fff; }
+    .shop-status-sub { display:flex; align-items:center; gap:5px; font-size:10.5px; font-weight:700; margin-top:3px; color:#fef3c7; flex-wrap:wrap; line-height:1.2; }
+    .status-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px currentColor; display:inline-block; flex-shrink:0; }
+    .header-right { display:flex; align-items:center; gap:6px; flex-shrink:0; }
     #langSelect { width:auto; padding:5px 6px; font-size:11px; border-radius:8px; border:0; background:#fff; color:#1c1917; font-weight:700; }
     .pill { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:var(--red-dark); white-space:nowrap; }
-    .tabs { display:none; background:var(--red-dark); flex-wrap:wrap; }
-    .tabs button { flex:1; min-width:60px; border:0; background:transparent; color:#f5d0d0; padding:10px 4px; font-size:11px; font-weight:700; cursor:pointer; }
-    .tabs button.active { color:var(--gold); border-bottom:3px solid var(--gold); }
+    .tabs { display:none !important; }
     main { padding:14px; padding-bottom:28px; flex:1; }
     .screen { display:none; } .screen.active { display:block; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; margin-bottom:12px; }
@@ -36,7 +35,8 @@
     .shop-lock-banner { display:none; background:#7f1d1d; color:#fff; padding:12px 14px; font-size:12px; font-weight:700; border-bottom:2px solid var(--gold); }
     .menu-locked { opacity:.45; filter:grayscale(0.55); pointer-events:none; position:relative; }
     .menu-row { display:flex; gap:12px; align-items:center; }
-    .menu-thumb { width:68px; height:68px; border-radius:12px; background:linear-gradient(135deg,#fde68a,#fca5a5); display:grid; place-items:center; font-size:28px; flex-shrink:0; border:1px solid var(--border); }
+    .menu-thumb { width:78px; height:78px; border-radius:12px; background:linear-gradient(135deg,#fde68a,#fca5a5); display:grid; place-items:center; flex-shrink:0; border:1.5px solid var(--border); overflow:hidden; padding:0; }
+    .menu-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
     .menu-promo { font-size:11px; color:var(--muted); margin-top:2px; }
     .qty-box { display:flex; align-items:center; gap:8px; margin-top:8px; }
     .qty-box button { width:30px; height:30px; border-radius:8px; border:1px solid var(--border); background:var(--gold); font-weight:800; cursor:pointer; }
@@ -56,7 +56,7 @@
     .addr-card.selected { border-color:var(--red); background:#fff7ed; }
     .locked-box { background:#faf7f2; border:1px solid var(--border); border-radius:12px; padding:10px; font-size:13px; }
     .drawer-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:40; }
-    .side-drawer { display:none; position:fixed; top:0; left:0; width:270px; max-width:82vw; height:100vh; background:#fff; z-index:50; padding:16px; box-shadow:4px 0 20px rgba(0,0,0,.25); }
+    .side-drawer { display:none; position:fixed; top:0; left:0; width:275px; max-width:82vw; height:100vh; background:#fff; z-index:50; padding:16px; box-shadow:4px 0 20px rgba(0,0,0,.25); overflow-y:auto; }
     .side-drawer button { width:100%; text-align:left; margin-top:8px; }
   </style>
 </head>
@@ -64,13 +64,15 @@
 <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
 <aside class="side-drawer" id="sideDrawer">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-    <strong style="color:var(--red)">CHASO MOMOS</strong>
+    <strong style="color:var(--red);font-size:16px">CHASO MOMOS</strong>
     <button type="button" class="btn btn-outline btn-sm" onclick="toggleDrawer(false)">✕</button>
   </div>
   <div class="locked-box" id="drawerUserInfo" style="margin-bottom:10px">Customer</div>
-  <button type="button" class="btn btn-outline" data-i18n="tabMenu" onclick="toggleDrawer(false);showScreen('menu',document.querySelectorAll('#appTabs button')[0])">Menu</button>
-  <button type="button" class="btn btn-outline" data-i18n="drawerHistory" onclick="toggleDrawer(false);showScreen('history',document.querySelectorAll('#appTabs button')[3])">Order History</button>
-  <button type="button" class="btn btn-outline" data-i18n="drawerAddresses" onclick="toggleDrawer(false);showScreen('addresses',document.querySelectorAll('#appTabs button')[4])">Saved Addresses</button>
+  <button type="button" class="btn btn-outline" data-i18n="tabMenu" onclick="toggleDrawer(false);showScreen('menu')">Menu</button>
+  <button type="button" class="btn btn-outline" data-i18n="tabCheckout" onclick="toggleDrawer(false);showScreen('checkout')">Checkout</button>
+  <button type="button" class="btn btn-outline" data-i18n="tabTrack" onclick="toggleDrawer(false);showScreen('track')">Track Order</button>
+  <button type="button" class="btn btn-outline" data-i18n="drawerHistory" onclick="toggleDrawer(false);showScreen('history')">Order History</button>
+  <button type="button" class="btn btn-outline" data-i18n="drawerAddresses" onclick="toggleDrawer(false);showScreen('addresses')">Saved Addresses</button>
   <button type="button" class="btn btn-outline" data-i18n="drawerProfile" onclick="editProfilePrompt()">Profile & Edit</button>
   <button type="button" class="btn btn-primary" data-i18n="drawerLogout" onclick="toggleDrawer(false);logoutUser()">Logout</button>
 </aside>
@@ -80,13 +82,13 @@
     <div class="brand">
       <button type="button" class="drawer-btn" id="drawerBtn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
       <div class="brand-badge" id="brandLogoBadge">
-        <img src="./logo.png?v=7" alt="Chaso Momos" />
+        <img src="./logo.png?v=8" alt="Chaso Momos" />
       </div>
-      <div>
+      <div class="brand-text">
         <h1>CHASO MOMOS</h1>
         <div class="shop-status-sub">
           <span class="status-dot" id="shopStatusDot"></span>
-          <span id="shopStatusText">OPEN</span>
+          <span id="shopStatusText">OPEN • Mon - Sat • 04:00 PM - 07:00 PM</span>
         </div>
       </div>
     </div>
@@ -110,6 +112,7 @@
 
   <div class="shop-lock-banner" id="shopLockBanner"></div>
 
+  <!-- Hidden legacy tab container kept only for compatibility; navigation is inside ☰ drawer -->
   <div class="tabs" id="appTabs">
     <button class="active" data-i18n="tabMenu" onclick="showScreen('menu',this)">Menu</button>
     <button data-i18n="tabCheckout" onclick="showScreen('checkout',this)">Checkout</button>
@@ -175,33 +178,33 @@
 
     <!-- 3. MENU -->
     <section id="menu" class="screen">
-      <div class="banner" data-i18n="menuBanner">Freshly steamed handmade momos. 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.</div>
+      <div class="banner" data-i18n="menuBanner">Freshly steamed handmade momos. 0-5 km Free; 5-10 km: 1 plate Rs 25, 2+ Free; 10-20 km: Double fee.</div>
       <div id="menuItemsWrap">
         <div class="card menu-row">
-          <div class="menu-thumb">🥟</div>
+          <div class="menu-thumb"><img src="./logo.png?v=8" alt="Veg Momos" /></div>
           <div style="flex:1">
             <strong>Veg Momos (10 pcs)</strong>
             <div class="menu-promo" data-i18n="promoVeg">Handmade fresh veggies, soft steamed wrapper, mild spice.</div>
             <div style="color:var(--muted);font-size:12px" id="priceVegLbl">₹70 / plate</div>
-            <div class="qty-box"><button type="button" onclick="changeQty('veg',-1)">-</button><span id="qty-veg">0</span><button type="button" onclick="changeQty('veg',1)">+</button></div>
+            <div class="qty-box"><button type="button" onclick="changeQty('veg-10',-1)">-</button><span id="qty-veg-10">0</span><button type="button" onclick="changeQty('veg-10',1)">+</button></div>
           </div>
         </div>
         <div class="card menu-row">
-          <div class="menu-thumb">🍗</div>
+          <div class="menu-thumb"><img src="./logo.png?v=8" alt="Chicken Momos 5 pcs" /></div>
           <div style="flex:1">
             <strong>Chicken Momos (5 pcs)</strong>
             <div class="menu-promo" data-i18n="promoChk5">Juicy handmade chicken filling, served hot with spicy chutney.</div>
             <div style="color:var(--muted);font-size:12px" id="priceChk5Lbl">₹70 / plate</div>
-            <div class="qty-box"><button type="button" onclick="changeQty('chk5',-1)">-</button><span id="qty-chk5">0</span><button type="button" onclick="changeQty('chk5',1)">+</button></div>
+            <div class="qty-box"><button type="button" onclick="changeQty('chk-5',-1)">-</button><span id="qty-chk-5">0</span><button type="button" onclick="changeQty('chk-5',1)">+</button></div>
           </div>
         </div>
         <div class="card menu-row">
-          <div class="menu-thumb">🍖</div>
+          <div class="menu-thumb"><img src="./logo.png?v=8" alt="Chicken Momos 10 pcs" /></div>
           <div style="flex:1">
             <strong>Chicken Momos (10 pcs)</strong>
-            <div class="menu-promo" data-i18n="promoChk10">Full 10 pcs chicken platter — ideal for sharing.</div>
+            <div class="menu-promo" data-i18n="promoChk10">Full 10 pcs chicken platter - ideal for sharing.</div>
             <div style="color:var(--muted);font-size:12px" id="priceChk10Lbl">₹140 / plate</div>
-            <div class="qty-box"><button type="button" onclick="changeQty('chk10',-1)">-</button><span id="qty-chk10">0</span><button type="button" onclick="changeQty('chk10',1)">+</button></div>
+            <div class="qty-box"><button type="button" onclick="changeQty('chk-10',-1)">-</button><span id="qty-chk-10">0</span><button type="button" onclick="changeQty('chk-10',1)">+</button></div>
           </div>
         </div>
       </div>
@@ -235,7 +238,7 @@
     <!-- 5. CHECKOUT -->
     <section id="checkout" class="screen">
       <div class="card">
-        <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back / Edit Menu</button>
+        <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu')">← Back / Edit Menu</button>
         <div class="locked-box" style="margin-top:10px">
           <strong id="chkNamePhone">-</strong>
           <div id="chkAddrText" style="color:var(--muted);font-size:12px;margin-top:4px">-</div>
@@ -243,7 +246,7 @@
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
           <label style="margin:0" data-i18n="lblSelectAddr">Delivery Address</label>
-          <button type="button" class="btn btn-outline btn-sm" data-i18n="btnManageAddr" onclick="showScreen('addresses',document.querySelectorAll('#appTabs button')[4])">Change</button>
+          <button type="button" class="btn btn-outline btn-sm" data-i18n="btnManageAddr" onclick="showScreen('addresses')">Change</button>
         </div>
         <select id="addrSelect" onchange="onSelectAddress()" style="margin-top:6px"></select>
         <label data-i18n="lblOrderType">Order Type</label>
@@ -268,8 +271,8 @@
     <!-- 6. TRACK -->
     <section id="track" class="screen">
       <div class="card">
-        <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back to Menu</button>
-        <div style="display:flex;justify-content:space-between;margin-top:8px"><strong id="trackOrderId">No Active Order</strong><span class="pill" id="trackStatus">Idle</span></div>
+        <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu')">← Back to Menu</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><strong id="trackOrderId">No Active Order</strong><span class="pill" id="trackStatus">Idle</span></div>
         <div id="trackTimer" style="font-size:12px;color:var(--muted);margin:6px 0"></div>
         <div id="map"></div><div id="cancelArea"></div>
       </div>
@@ -293,6 +296,7 @@
 <script src="./config.js"></script>
 <script src="./i18n-data.js"></script>
 <script src="./order-flow.js"></script>
+<script src="./seller-ops.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="./app.js"></script>
 <script>
@@ -318,14 +322,6 @@
     if (window.updateChasoProfile && window.updateChasoProfile(name, phone)) {
       alert("Profile updated!");
     }
-  }
-  const tabObserver = new MutationObserver(() => {
-    const tabs = document.getElementById("appTabs");
-    const btn = document.getElementById("drawerBtn");
-    if (tabs && btn) btn.style.display = tabs.style.display === "flex" ? "grid" : "none";
-  });
-  if (document.getElementById("appTabs")) {
-    tabObserver.observe(document.getElementById("appTabs"), { attributes: true, attributeFilter: ["style"] });
   }
 </script>
 <script type="module">
