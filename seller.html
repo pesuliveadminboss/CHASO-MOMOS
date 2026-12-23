@@ -187,7 +187,9 @@
         <div><label>Spice Level</label><input id="newMenuSpice" value="Medium" /></div>
       </div>
       <label>Photo URL / Path</label>
-      <input id="newMenuPhoto" value="./logo.png" placeholder="./logo.png" />
+      <input id="newMenuPhoto" value="./momos-1.png" placeholder="./momos-1.png" />
+      <label>Upload Photo from Phone (Edit / New Item)</label>
+      <input id="newMenuPhotoFile" type="file" accept="image/*" onchange="handleMenuPhotoUpload(this)" />
       <button type="button" class="btn btn-green btn-full" id="menuSaveBtn" style="margin-top:8px" onclick="addOrUpdateMenuItem()">Add / Save Menu Item</button>
       <div id="dynamicMenuList"></div>
     </div>
