@@ -29,6 +29,7 @@ let stallSetup = JSON.parse(localStorage.getItem("chaso_stall_setup") || "null")
   lat: CFG.stallCoords.lat,
   lng: CFG.stallCoords.lng
 };
+let expandedOrders = {};
 
 function escHtml(val) {
   return String(val ?? "")
@@ -37,6 +38,27 @@ function escHtml(val) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function toggleOrderDetails(orderId) {
+  const key = String(orderId || "");
+  expandedOrders[key] = !expandedOrders[key];
+  renderSummaryAndOrders();
+}
+
+function buildOrderLines(o) {
+  const q = o.qty || {};
+  const vegQty = Number(q.veg || 0);
+  const chk5Qty = Number(q.chk5 || 0);
+  const chk10Qty = Number(q.chk10 || 0);
+  const pVeg = Number(menuOverride.veg || CFG.prices.veg);
+  const pChk5 = Number(menuOverride.chk5 || CFG.prices.chk5);
+  const pChk10 = Number(menuOverride.chk10 || CFG.prices.chk10);
+  const lines = [];
+  if (vegQty > 0) lines.push(`Veg Momos (10 pcs): ${vegQty} plate × ₹${pVeg} = ₹${vegQty * pVeg}`);
+  if (chk5Qty > 0) lines.push(`Chicken Momos (5 pcs): ${chk5Qty} plate × ₹${pChk5} = ₹${chk5Qty * pChk5}`);
+  if (chk10Qty > 0) lines.push(`Chicken Momos (10 pcs): ${chk10Qty} plate × ₹${pChk10} = ₹${chk10Qty * pChk10}`);
+  return lines.length ? lines : ["Item details not recorded"];
 }
 
 function mergeOrdersList(incomingList) {
@@ -210,17 +232,47 @@ function renderSummaryAndOrders() {
   document.getElementById("sNewCust").textContent = newCust;
   document.getElementById("sOldCust").textContent = oldCust;
 
-  document.getElementById("ordersList").innerHTML = orders.map((o, i) => `
-    <div class="card">
-      <div style="display:flex;justify-content:space-between"><strong>#${escHtml(o.id)} — ${escHtml(o.name)}</strong><span class="pill">${escHtml(o.status)}</span></div>
-      <div style="font-size:12px;color:var(--muted);margin:4px 0">${escHtml(o.addr || "-")} • ${Number(o.plates || 0)} plates • ₹${Number(o.total || 0)} (${escHtml(o.payMode)})</div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-        ${o.phone ? `<a class="btn btn-outline" href="tel:${escHtml(String(o.phone).replace(/\D/g, ""))}">Call</a>` : ""}
-        <button class="btn btn-green" onclick="setStatus(${i},'Delivered')">Delivered</button>
-        <button class="btn btn-red" onclick="setStatus(${i},'Cancelled')">Cancel Order</button>
+  document.getElementById("ordersList").innerHTML = orders.map((o, i) => {
+    const key = String(o.id || i);
+    const isOpen = !!expandedOrders[key];
+    const itemLines = buildOrderLines(o).map(line => `<div>• ${escHtml(line)}</div>`).join("");
+    const hasMap = o.lat != null && o.lng != null && o.lat !== "" && o.lng !== "";
+    const mapUrl = hasMap ? `https://maps.google.com/?q=${encodeURIComponent(o.lat)},${encodeURIComponent(o.lng)}` : "";
+    const cleanPhone = escHtml(String(o.phone || "").replace(/\D/g, ""));
+
+    return `
+      <div class="card">
+        <div class="order-head" onclick="toggleOrderDetails('${escHtml(key)}')">
+          <div>
+            <strong>#${escHtml(o.id)} — ${escHtml(o.name)}</strong>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">${Number(o.plates || 0)} plates • ₹${Number(o.total || 0)} (${escHtml(o.payMode || "COD")}) • Tap to ${isOpen ? "hide" : "open"}</div>
+          </div>
+          <span class="pill">${escHtml(o.status)}</span>
+        </div>
+
+        <div class="order-detail" style="display:${isOpen ? "block" : "none"}">
+          <div class="detail-box">
+            <div><strong>Phone:</strong> ${cleanPhone || "-"}</div>
+            <div><strong>Order Type:</strong> ${escHtml(o.orderType || "Delivery")}</div>
+            <div><strong>Address:</strong> ${escHtml(o.addr || "-")}</div>
+            <div><strong>Distance:</strong> ${escHtml(o.distNote || "Not shared")}</div>
+            <div><strong>Ready Time:</strong> ${escHtml(o.readyTime || "-")}</div>
+            <div style="margin-top:6px"><strong>Items:</strong></div>
+            <div class="item-lines">${itemLines}</div>
+            <div style="margin-top:6px"><strong>Items Total:</strong> ₹${Number(o.itemsTotal || 0)} | <strong>Delivery:</strong> ₹${Number(o.deliveryFee || 0)}</div>
+            <div><strong>Grand Total:</strong> ₹${Number(o.total || 0)} (${escHtml(o.payMode || "COD")})</div>
+            ${hasMap ? `<div style="margin-top:6px"><a class="map-link" href="${mapUrl}" target="_blank" rel="noopener">📍 Open Customer Location in Google Maps</a></div>` : `<div class="note">Location link not shared</div>`}
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+          ${cleanPhone ? `<a class="btn btn-outline" href="tel:${cleanPhone}">Call</a>` : ""}
+          <button class="btn btn-green" onclick="setStatus(${i},'Delivered')">Delivered</button>
+          <button class="btn btn-red" onclick="setStatus(${i},'Cancelled')">Cancel Order</button>
+        </div>
       </div>
-    </div>
-  `).join("") || `<div class="card">No orders yet.</div>`;
+    `;
+  }).join("") || `<div class="card">No orders yet.</div>`;
 }
 
 async function setStatus(i, status) {
