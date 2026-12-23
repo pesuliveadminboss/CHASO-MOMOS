@@ -158,7 +158,9 @@
 
       window.syncOrderStatusToCloud = async (order) => {
         if (!order || !order.id) return;
-        await setDoc(doc(db, "orders", String(order.id)), { status: order.status }, { merge: true });
+        const payload = { status: order.status };
+        if (order.cancelReason) payload.cancelReason = order.cancelReason;
+        await setDoc(doc(db, "orders", String(order.id)), payload, { merge: true });
       };
 
       onSnapshot(
