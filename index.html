@@ -35,21 +35,30 @@
     .shop-lock-banner { display:none; background:#7f1d1d; color:#fff; padding:12px 14px; font-size:12px; font-weight:700; border-bottom:2px solid var(--gold); }
     .menu-locked { opacity:.45; filter:grayscale(0.55); pointer-events:none; position:relative; }
 
-    /* Option 5 Swiggy/Zomato Hybrid Menu Styling */
+    /* Swiggy / Zomato Menu Layout */
     .store-meta-strip { background:#fff; border:1px solid var(--border); border-radius:14px; padding:10px 12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; }
     .store-rating { background:#16a34a; color:#fff; font-weight:900; padding:3px 8px; border-radius:8px; }
     .menu-filter-bar { display:flex; gap:7px; overflow-x:auto; padding-bottom:4px; margin-bottom:12px; }
     .menu-chip { border:1px solid var(--border); background:#fff; color:var(--text); border-radius:999px; padding:6px 12px; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap; }
     .menu-chip.active { background:#1c1917; color:#fff; border-color:#1c1917; }
-    .menu-row { display:flex; gap:12px; align-items:center; justify-content:space-between; }
-    .menu-thumb { width:92px; height:92px; border-radius:14px; background:linear-gradient(135deg,#fde68a,#fca5a5); display:grid; place-items:center; flex-shrink:0; border:1.5px solid var(--border); overflow:hidden; padding:0; position:relative; }
-    .menu-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
-    .menu-price-big { font-size:19px; font-weight:900; color:#1c1917; margin-top:4px; line-height:1.15; }
-    .menu-badge { display:inline-block; font-size:10px; font-weight:900; padding:2px 7px; border-radius:6px; background:#dcfce7; color:#166534; margin-left:6px; vertical-align:middle; }
+    .menu-row { display:flex; gap:12px; align-items:flex-start; justify-content:space-between; }
+    .menu-left { flex:1; min-width:0; }
+    .menu-right { width:108px; display:flex; flex-direction:column; align-items:center; flex-shrink:0; }
+    .menu-tags-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px; }
+    .diet-mark { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:800; padding:2px 6px; border-radius:6px; border:1.5px solid #16a34a; color:#166534; background:#f0fdf4; }
+    .diet-mark.non-veg { border-color:#dc2626; color:#991b1b; background:#fef2f2; }
+    .diet-dot { width:7px; height:7px; border-radius:50%; background:#16a34a; display:inline-block; }
+    .diet-mark.non-veg .diet-dot { background:#dc2626; }
+    .menu-title { font-size:15px; color:#1c1917; display:block; }
+    .menu-badge { display:inline-block; font-size:10px; font-weight:900; padding:2px 7px; border-radius:6px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; }
+    .menu-price-big { font-size:21px; font-weight:900; color:#1c1917; margin-top:4px; line-height:1.15; }
     .menu-promo { font-size:11.5px; color:var(--muted); margin-top:4px; line-height:1.35; }
-    .qty-box { display:inline-flex; align-items:center; gap:8px; margin-top:8px; background:#fff; border:1.5px solid #16a34a; border-radius:10px; padding:2px 6px; }
+    .menu-meta-sub { font-size:11px; color:#57534e; font-weight:700; margin-top:4px; }
+    .menu-thumb { width:104px; height:96px; border-radius:14px; background:linear-gradient(135deg,#fde68a,#fca5a5); display:grid; place-items:center; border:1.5px solid var(--border); overflow:hidden; padding:0; }
+    .menu-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+    .qty-box { display:inline-flex; align-items:center; gap:6px; margin-top:7px; background:#fff; border:1.5px solid #16a34a; border-radius:10px; padding:2px 6px; }
     .qty-box button { width:26px; height:26px; border-radius:7px; border:0; background:transparent; color:#16a34a; font-weight:900; font-size:16px; cursor:pointer; display:grid; place-items:center; }
-    .qty-box span { min-width:34px; text-align:center; font-weight:900; font-size:12px; color:#16a34a; }
+    .qty-box span { min-width:44px; text-align:center; font-weight:900; font-size:12px; color:#16a34a; }
 
     .btn { width:100%; border:0; border-radius:12px; padding:12px; font-weight:800; font-size:14px; cursor:pointer; margin-top:8px; text-decoration:none; display:block; text-align:center; }
     .btn-primary { background:var(--red); color:#fff; } .btn-green { background:var(--green); color:#fff; }
@@ -70,7 +79,6 @@
     .side-drawer { display:none; position:fixed; top:0; left:0; width:275px; max-width:82vw; height:100vh; background:#fff; z-index:50; padding:16px; box-shadow:4px 0 20px rgba(0,0,0,.25); overflow-y:auto; }
     .side-drawer button { width:100%; text-align:left; margin-top:8px; }
 
-    /* Option 5 Sticky Bottom Cart Bar */
     .sticky-cart-bar { display:none; position:fixed; bottom:12px; left:50%; transform:translateX(-50%); width:calc(100% - 28px); max-width:402px; background:linear-gradient(90deg,#f97316,#ea580c); color:#fff; border-radius:14px; padding:13px 16px; z-index:35; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 10px 24px rgba(234,88,12,.45); cursor:pointer; font-weight:900; font-size:13px; }
     .sticky-cart-left { display:flex; align-items:center; gap:8px; white-space:nowrap; }
     .sticky-cart-divider { opacity:.65; font-weight:600; }
@@ -193,7 +201,7 @@
       </div>
     </section>
 
-    <!-- 3. MENU (OPTION 5 SWIGGY/ZOMATO HYBRID) -->
+    <!-- 3. MENU -->
     <section id="menu" class="screen">
       <div class="store-meta-strip">
         <div>
@@ -204,44 +212,12 @@
       </div>
       <div class="banner" data-i18n="menuBanner">Freshly steamed handmade momos. 0-5 km Free; 5-10 km: 1 plate Rs 25, 2+ Free; 10-20 km: Double fee.</div>
       <div class="menu-filter-bar" id="menuFilterBar">
-        <button type="button" class="menu-chip active" data-filter="ALL" onclick="filterChasoMenu('ALL',this)">All</button>
-        <button type="button" class="menu-chip" data-filter="VEG" onclick="filterChasoMenu('VEG',this)">Veg</button>
-        <button type="button" class="menu-chip" data-filter="CHICKEN" onclick="filterChasoMenu('CHICKEN',this)">Chicken</button>
-        <button type="button" class="menu-chip" data-filter="BESTSELLER" onclick="filterChasoMenu('BESTSELLER',this)">Bestsellers</button>
+        <button type="button" class="menu-chip active" data-filter="ALL" onclick="setMenuFilter('ALL',this)">All</button>
+        <button type="button" class="menu-chip" data-filter="VEG" onclick="setMenuFilter('VEG',this)">Veg</button>
+        <button type="button" class="menu-chip" data-filter="NON_VEG" onclick="setMenuFilter('NON_VEG',this)">Non-Veg</button>
+        <button type="button" class="menu-chip" data-filter="BESTSELLER" onclick="setMenuFilter('BESTSELLER',this)">Best Seller</button>
       </div>
-      <div id="menuItemsWrap">
-        <div class="card menu-row" data-cat="VEG BESTSELLER" data-price="70">
-          <div style="flex:1">
-            <strong>Veg Steamed Momos (10 Pcs)</strong>
-            <span class="menu-badge">BESTSELLER</span>
-            <div class="menu-price-big" id="priceVegLbl">₹70</div>
-            <div class="menu-promo" data-i18n="promoVeg">Handmade fresh veggies, soft steamed wrapper, mild spice.</div>
-            <div class="qty-box"><button type="button" onclick="changeQty('veg-10',-1)">-</button><span id="qty-veg-10">+ ADD</span><button type="button" onclick="changeQty('veg-10',1)">+</button></div>
-          </div>
-          <div class="menu-thumb"><img src="./momos-1.png" alt="Veg Momos" onerror="this.onerror=null;this.src='./logo.png?v=8';" /></div>
-        </div>
-        <div class="card menu-row" data-cat="CHICKEN" data-price="70">
-          <div style="flex:1">
-            <strong>Chicken Steamed Momos (5 Pcs)</strong>
-            <span class="menu-badge" style="background:#fee2e2;color:#991b1b">POPULAR</span>
-            <div class="menu-price-big" id="priceChk5Lbl">₹70</div>
-            <div class="menu-promo" data-i18n="promoChk5">Juicy handmade chicken filling, served hot with spicy chutney.</div>
-            <div class="qty-box"><button type="button" onclick="changeQty('chk-5',-1)">-</button><span id="qty-chk-5">+ ADD</span><button type="button" onclick="changeQty('chk-5',1)">+</button></div>
-          </div>
-          <div class="menu-thumb"><img src="./momos-2.png" alt="Chicken Momos 5 pcs" onerror="this.onerror=null;this.src='./logo.png?v=8';" /></div>
-        </div>
-        <div class="card menu-row" data-cat="CHICKEN BESTSELLER" data-price="140">
-          <div style="flex:1">
-            <strong>Chicken Steamed Momos (10 Pcs)</strong>
-            <span class="menu-badge" style="background:#fef3c7;color:#92400e">MUST TRY</span>
-            <div class="menu-price-big" id="priceChk10Lbl">₹140</div>
-            <div class="menu-promo" data-i18n="promoChk10">Full 10 pcs chicken platter - ideal for sharing.</div>
-            <div class="qty-box"><button type="button" onclick="changeQty('chk-10',-1)">-</button><span id="qty-chk-10">+ ADD</span><button type="button" onclick="changeQty('chk-10',1)">+</button></div>
-          </div>
-          <div class="menu-thumb"><img src="./momos-3.png" alt="Chicken Momos 10 pcs" onerror="this.onerror=null;this.src='./logo.png?v=8';" /></div>
-        </div>
-      </div>
-      <button type="button" class="btn btn-primary" id="btnNextCheckout" data-i18n="btnNextCheckout" onclick="goCheckout()">Next: Checkout →</button>
+      <div id="menuItemsWrap"></div>
       <div class="sticky-cart-bar" id="stickyCartBar" onclick="goCheckout()">
         <div class="sticky-cart-left">
           <span>🛒</span>
@@ -344,66 +320,6 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="./app.js"></script>
 <script>
-  let activeMenuFilter = "ALL";
-  function filterChasoMenu(cat, btn) {
-    activeMenuFilter = cat || "ALL";
-    document.querySelectorAll("#menuFilterBar .menu-chip").forEach((c) => c.classList.remove("active"));
-    if (btn) btn.classList.add("active");
-    document.querySelectorAll("#menuItemsWrap .menu-row").forEach((row) => {
-      const cats = (row.getAttribute("data-cat") || "ALL").toUpperCase();
-      row.style.display = activeMenuFilter === "ALL" || cats.includes(activeMenuFilter) ? "flex" : "none";
-    });
-  }
-
-  function syncStickyCartFromDOM() {
-    const bar = document.getElementById("stickyCartBar");
-    const label = document.getElementById("stickyCartCountAmt");
-    const menuActive = !!document.getElementById("menu")?.classList.contains("active");
-    const btnNext = document.getElementById("btnNextCheckout");
-    if (!bar || !label) return;
-    if (!menuActive || (btnNext && btnNext.disabled)) {
-      bar.style.display = "none";
-      return;
-    }
-
-    const menuItems = window.CHASO_SELLER_OPS ? window.CHASO_SELLER_OPS.getMenuItems() : [];
-    const priceMap = {};
-    menuItems.forEach((it) => { priceMap[it.id] = Number(it.price) || 0; });
-
-    let count = 0;
-    let total = 0;
-    document.querySelectorAll("#menuItemsWrap [id^='qty-']").forEach((el) => {
-      const raw = (el.textContent || "").trim();
-      const qty = parseInt(raw, 10);
-      if (!isNaN(qty) && qty > 0) {
-        const id = el.id.replace(/^qty-/, "");
-        const row = el.closest(".menu-row");
-        const fallbackPrice = row ? Number(row.getAttribute("data-price") || 70) : 70;
-        const unitPrice = priceMap[id] !== undefined ? priceMap[id] : fallbackPrice;
-        count += qty;
-        total += qty * unitPrice;
-      }
-    });
-
-    if (count > 0) {
-      label.textContent = `${count} ${count === 1 ? "ITEM ADDED" : "ITEMS ADDED"} • ₹${total}`;
-      bar.style.display = "flex";
-    } else {
-      bar.style.display = "none";
-    }
-  }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    const wrap = document.getElementById("menuItemsWrap");
-    if (wrap && typeof MutationObserver !== "undefined") {
-      new MutationObserver(() => {
-        filterChasoMenu(activeMenuFilter, document.querySelector(`#menuFilterBar .menu-chip[data-filter="${activeMenuFilter}"]`));
-        syncStickyCartFromDOM();
-      }).observe(wrap, { childList: true, subtree: true, characterData: true });
-    }
-    setInterval(syncStickyCartFromDOM, 400);
-  });
-
   function toggleDrawer(open) {
     const backdrop = document.getElementById("drawerBackdrop");
     const drawer = document.getElementById("sideDrawer");
@@ -453,6 +369,19 @@
           if (window.applyLiveShopControl) window.applyLiveShopControl(d);
         },
         (err) => console.warn("Firestore sync notice:", err.message)
+      );
+
+      onSnapshot(
+        doc(db, "shopMenu", "chaso"),
+        (snap) => {
+          if (!snap.exists()) return;
+          const d = snap.data();
+          if (Array.isArray(d.items) && d.items.length) {
+            localStorage.setItem("chaso_menu_items_v1", JSON.stringify(d.items));
+            if (typeof renderMenuCards === "function") renderMenuCards();
+          }
+        },
+        (err) => console.warn("Menu sync notice:", err.message)
       );
 
       onSnapshot(
