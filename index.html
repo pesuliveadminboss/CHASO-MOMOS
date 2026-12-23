@@ -28,7 +28,7 @@
     #langSelect { width:auto; padding:5px 6px; font-size:11px; border-radius:8px; border:0; background:#fff; color:#1c1917; font-weight:700; }
     .pill { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:var(--red-dark); white-space:nowrap; }
     .tabs { display:none !important; }
-    main { padding:14px; padding-bottom:28px; flex:1; }
+    main { padding:14px; padding-bottom:84px; flex:1; }
     .screen { display:none; } .screen.active { display:block; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; margin-bottom:12px; }
     .banner { background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; padding:10px 12px; border-radius:12px; font-size:12px; margin-bottom:12px; font-weight:600; }
@@ -58,6 +58,10 @@
     .drawer-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:40; }
     .side-drawer { display:none; position:fixed; top:0; left:0; width:275px; max-width:82vw; height:100vh; background:#fff; z-index:50; padding:16px; box-shadow:4px 0 20px rgba(0,0,0,.25); overflow-y:auto; }
     .side-drawer button { width:100%; text-align:left; margin-top:8px; }
+    .sticky-cart-bar { display:none; position:fixed; bottom:12px; left:50%; transform:translateX(-50%); width:calc(100% - 28px); max-width:402px; background:linear-gradient(90deg,#f97316,#ea580c); color:#fff; border-radius:14px; padding:12px 16px; z-index:30; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 8px 20px rgba(234,88,12,.38); cursor:pointer; font-weight:900; font-size:13px; }
+    .sticky-cart-left { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+    .sticky-cart-divider { opacity:.65; font-weight:600; }
+    .sticky-cart-cta { display:flex; align-items:center; gap:6px; letter-spacing:.3px; white-space:nowrap; }
   </style>
 </head>
 <body>
@@ -209,6 +213,17 @@
         </div>
       </div>
       <button type="button" class="btn btn-primary" id="btnNextCheckout" data-i18n="btnNextCheckout" onclick="goCheckout()">Next: Checkout →</button>
+      <div class="sticky-cart-bar" id="stickyCartBar" onclick="goCheckout()">
+        <div class="sticky-cart-left">
+          <span>🛒</span>
+          <span id="stickyCartCountAmt">1 ITEM ADDED • ₹70</span>
+        </div>
+        <span class="sticky-cart-divider">|</span>
+        <div class="sticky-cart-cta">
+          <span>VIEW CART</span>
+          <span>➔</span>
+        </div>
+      </div>
     </section>
 
     <!-- 4. ADDRESSES -->
