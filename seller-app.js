@@ -1,4 +1,4 @@
-const SELLER_AUTH = { phone: "6381528154", pin: "1234", name: "CHANDRAN" };
+const SELLER_AUTH = { phone: "6381528154", pin: "7237", name: "CHANDRAN" };
 const SK = {
   orders: "chaso_orders_v1",
   shopCtrl: "chaso_shop_control",
