@@ -16,6 +16,7 @@
     .hdr-logo img { width:100%; height:100%; object-fit:cover; display:block; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; margin-bottom:12px; }
     .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .time-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
     .stat { background:#faf7f2; border:1px solid var(--border); border-radius:12px; padding:10px; }
     .stat small { color:var(--muted); font-size:11px; display:block; }
     .stat strong { font-size:17px; }
@@ -85,10 +86,40 @@
       <label>Operating Days (Shown in App)</label>
       <input id="shopDaysInput" value="Mon - Sat" onchange="calcHours()" placeholder="e.g. Mon - Sat or Mon - Fri" />
 
-      <div class="grid" style="margin-top:8px">
-        <div><label>Open Time</label><input id="openTime" type="time" value="16:00" onchange="calcHours()" /></div>
-        <div><label>Close Time</label><input id="closeTime" type="time" value="19:00" onchange="calcHours()" /></div>
+      <label>Open Time (12-hr)</label>
+      <div class="time-row">
+        <select id="openHour12" onchange="syncTimeFrom12Hr()">
+          <option value="1">01</option><option value="2">02</option><option value="3">03</option>
+          <option value="4" selected>04</option><option value="5">05</option><option value="6">06</option>
+          <option value="7">07</option><option value="8">08</option><option value="9">09</option>
+          <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+        </select>
+        <select id="openMin12" onchange="syncTimeFrom12Hr()">
+          <option value="00" selected>00</option><option value="15">15</option><option value="30">30</option><option value="45">45</option>
+        </select>
+        <select id="openAmPm" onchange="syncTimeFrom12Hr()">
+          <option value="AM">AM</option><option value="PM" selected>PM</option>
+        </select>
       </div>
+
+      <label>Close Time (12-hr)</label>
+      <div class="time-row">
+        <select id="closeHour12" onchange="syncTimeFrom12Hr()">
+          <option value="1">01</option><option value="2">02</option><option value="3">03</option>
+          <option value="4">04</option><option value="5">05</option><option value="6">06</option>
+          <option value="7" selected>07</option><option value="8">08</option><option value="9">09</option>
+          <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+        </select>
+        <select id="closeMin12" onchange="syncTimeFrom12Hr()">
+          <option value="00" selected>00</option><option value="15">15</option><option value="30">30</option><option value="45">45</option>
+        </select>
+        <select id="closeAmPm" onchange="syncTimeFrom12Hr()">
+          <option value="AM">AM</option><option value="PM" selected>PM</option>
+        </select>
+      </div>
+
+      <input id="openTime" type="hidden" value="16:00" />
+      <input id="closeTime" type="hidden" value="19:00" />
       <div class="note" id="hoursText">Mon - Sat • 04:00 PM - 07:00 PM (3.0 hrs)</div>
 
       <label class="check-row"><input id="pickupOnlyToggle" type="checkbox" /><span>Pickup only (pause delivery during rain/peak)</span></label>
@@ -176,22 +207,15 @@
       <div class="grid" style="margin-top:6px">
         <div><label>Item Name</label><input id="newMenuName" oninput="autoFillMenuPhotoPreview()" placeholder="e.g. Steamed Chicken Momos" /></div>
         <div>
-          <label>Type (Veg / Non-Veg)</label>
+          <label>Type (Veg / Non-Veg / Combo)</label>
           <select id="newMenuType" onchange="autoFillMenuPhotoPreview()">
             <option value="VEG" selected>Veg</option>
             <option value="NON_VEG">Non-Veg</option>
+            <option value="COMBO">Veg + Non-Veg Combo</option>
           </select>
         </div>
-        <div>
-          <label>Pieces</label>
-          <select id="newMenuPieces">
-            <option value="5">5 pcs</option>
-            <option value="10" selected>10 pcs</option>
-            <option value="15">15 pcs</option>
-          </select>
-        </div>
+        <div><label>Pieces (Type count)</label><input id="newMenuPieces" type="number" min="1" value="10" placeholder="Enter momos count" /></div>
         <div><label>Price (₹)</label><input id="newMenuPrice" type="number" value="70" /></div>
-        <div><label>Spice Level</label><input id="newMenuSpice" value="Medium" /></div>
       </div>
       <label class="check-row"><input id="newMenuBestseller" type="checkbox" /><span>Mark as Best Seller</span></label>
       <label>Photo URL / Path (Auto-mapped by name if empty)</label>
