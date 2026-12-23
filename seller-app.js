@@ -33,6 +33,63 @@ function getShopCtrl() {
   }, sRead(SK.shopCtrl, {}));
 }
 
+function to24Hour(hour12, minStr, ampm) {
+  let h = parseInt(hour12, 10) || 12;
+  const m = String(minStr || "00").padStart(2, "0");
+  const period = String(ampm || "PM").toUpperCase();
+  if (period === "AM") {
+    if (h === 12) h = 0;
+  } else {
+    if (h !== 12) h += 12;
+  }
+  return `${String(h).padStart(2, "0")}:${m}`;
+}
+
+function from24HourTo12(hhmm) {
+  const parts = String(hhmm || "16:00").split(":");
+  let h = parseInt(parts[0], 10);
+  if (isNaN(h)) h = 16;
+  const rawMin = parseInt(parts[1], 10) || 0;
+  const snaps = [0, 15, 30, 45];
+  const min = snaps.reduce((prev, curr) => (Math.abs(curr - rawMin) < Math.abs(prev - rawMin) ? curr : prev), 0);
+  const ampm = h >= 12 ? "PM" : "AM";
+  let h12 = h % 12;
+  if (h12 === 0) h12 = 12;
+  return { hour12: String(h12), min12: String(min).padStart(2, "0"), ampm };
+}
+
+function apply24HrTo12HrPickers(open24, close24) {
+  const o = from24HourTo12(open24);
+  const c = from24HourTo12(close24);
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  setVal("openHour12", o.hour12);
+  setVal("openMin12", o.min12);
+  setVal("openAmPm", o.ampm);
+  setVal("closeHour12", c.hour12);
+  setVal("closeMin12", c.min12);
+  setVal("closeAmPm", c.ampm);
+  setVal("openTime", open24 || "16:00");
+  setVal("closeTime", close24 || "19:00");
+}
+
+function syncTimeFrom12Hr() {
+  const open24 = to24Hour(
+    document.getElementById("openHour12")?.value || "4",
+    document.getElementById("openMin12")?.value || "00",
+    document.getElementById("openAmPm")?.value || "PM"
+  );
+  const close24 = to24Hour(
+    document.getElementById("closeHour12")?.value || "7",
+    document.getElementById("closeMin12")?.value || "00",
+    document.getElementById("closeAmPm")?.value || "PM"
+  );
+  const openEl = document.getElementById("openTime");
+  const closeEl = document.getElementById("closeTime");
+  if (openEl) openEl.value = open24;
+  if (closeEl) closeEl.value = close24;
+  calcHours();
+}
+
 function unlockSeller() {
   const phone = (document.getElementById("sellerPhoneInput")?.value || "").trim();
   const pin = (document.getElementById("sellerPinInput")?.value || "").trim();
@@ -64,16 +121,13 @@ function showDashboard() {
 function hydrateControls() {
   const ctrl = getShopCtrl();
   selectStatusMode(ctrl.mode || "OPEN");
-  const openEl = document.getElementById("openTime");
-  const closeEl = document.getElementById("closeTime");
   const daysEl = document.getElementById("shopDaysInput");
   const pickupEl = document.getElementById("pickupOnlyToggle");
   const leaveEl = document.getElementById("leaveMsgInput");
-  if (openEl) openEl.value = ctrl.openTime || "16:00";
-  if (closeEl) closeEl.value = ctrl.closeTime || "19:00";
   if (daysEl) daysEl.value = ctrl.daysLabel || "Mon - Sat";
   if (pickupEl) pickupEl.checked = !!ctrl.pickupOnly;
   if (leaveEl) leaveEl.value = ctrl.leaveMsg || "";
+  apply24HrTo12HrPickers(ctrl.openTime || "16:00", ctrl.closeTime || "19:00");
   calcHours();
 
   const stall = sRead(SK.stall, { address: "Padiyur, Kangayam Road, Tiruppur", lat: 11.0168, lng: 76.9558 });
@@ -134,6 +188,7 @@ function calcHours() {
 }
 
 function saveShopStatus() {
+  syncTimeFrom12Hr();
   const ctrl = {
     mode: selectedStatusMode,
     openTime: document.getElementById("openTime")?.value || "16:00",
@@ -203,9 +258,8 @@ function addOrUpdateMenuItem() {
   const name = (document.getElementById("newMenuName")?.value || "").trim();
   const type = (document.getElementById("newMenuType")?.value || "VEG").toUpperCase();
   const bestseller = !!document.getElementById("newMenuBestseller")?.checked;
-  const pieces = parseInt(document.getElementById("newMenuPieces")?.value || "10", 10);
+  const pieces = Math.max(1, parseInt(document.getElementById("newMenuPieces")?.value || "10", 10) || 10);
   const price = Number(document.getElementById("newMenuPrice")?.value || 0);
-  const spice = (document.getElementById("newMenuSpice")?.value || "Medium").trim();
   const photo = (document.getElementById("newMenuPhoto")?.value || "").trim();
   if (!name) return alert("Enter item name.");
 
@@ -216,7 +270,6 @@ function addOrUpdateMenuItem() {
     bestseller,
     pieces,
     price,
-    spice,
     photo
   });
   localStorage.removeItem(SK.editingMenuId);
@@ -225,6 +278,8 @@ function addOrUpdateMenuItem() {
   if (typeEl) typeEl.value = "VEG";
   const bestEl = document.getElementById("newMenuBestseller");
   if (bestEl) bestEl.checked = false;
+  const pcsEl = document.getElementById("newMenuPieces");
+  if (pcsEl) pcsEl.value = "10";
   const fileEl = document.getElementById("newMenuPhotoFile");
   if (fileEl) fileEl.value = "";
   const photoEl = document.getElementById("newMenuPhoto");
@@ -241,12 +296,11 @@ function startEditMenuItem(id) {
   localStorage.setItem(SK.editingMenuId, id);
   document.getElementById("newMenuName").value = item.name;
   const typeEl = document.getElementById("newMenuType");
-  if (typeEl) typeEl.value = item.type === "NON_VEG" ? "NON_VEG" : "VEG";
+  if (typeEl) typeEl.value = item.type === "COMBO" ? "COMBO" : item.type === "NON_VEG" ? "NON_VEG" : "VEG";
   const bestEl = document.getElementById("newMenuBestseller");
   if (bestEl) bestEl.checked = !!item.bestseller;
   document.getElementById("newMenuPieces").value = String(item.pieces);
   document.getElementById("newMenuPrice").value = String(item.price);
-  document.getElementById("newMenuSpice").value = item.spice || "Medium";
   const photoEl = document.getElementById("newMenuPhoto");
   if (photoEl) photoEl.value = item.photo || "./momos-1.png";
   const saveBtn = document.getElementById("menuSaveBtn");
@@ -264,13 +318,13 @@ function renderEditableMenuList() {
   if (!box || !window.CHASO_SELLER_OPS) return;
   const items = window.CHASO_SELLER_OPS.getMenuItems();
   box.innerHTML = items.map((it) => {
-    const typeTag = it.type === "NON_VEG" ? "Non-Veg" : "Veg";
+    const typeTag = it.type === "COMBO" ? "Veg + Non-Veg Combo" : it.type === "NON_VEG" ? "Non-Veg" : "Veg";
     const bestTag = it.bestseller ? " • Best Seller" : "";
     return `
       <div class="stat" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px">
         <div>
           <strong>${it.name}</strong>
-          <div class="note" style="margin:2px 0 0">${typeTag}${bestTag} • ${it.pieces} pcs • ₹${it.price} • ${it.spice}</div>
+          <div class="note" style="margin:2px 0 0">${typeTag}${bestTag} • ${it.pieces} pcs • ₹${it.price}</div>
         </div>
         <div style="display:flex;gap:6px">
           <button type="button" class="btn btn-outline" onclick="startEditMenuItem('${it.id}')">Edit</button>
@@ -550,3 +604,4 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }, 1000);
 });
+      
