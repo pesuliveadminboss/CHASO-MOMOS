@@ -355,6 +355,8 @@ function placeOrder() {
   const order = { id: "CS-" + Math.floor(1000 + Math.random() * 9000), createdAt: Date.now(), readyTime: s.readyTime, name: s.u.name, phone: s.u.phone, addr: s.addrText, lat: s.selAddr?.lat || null, lng: s.selAddr?.lng || null, orderType, payMode, qty: { ...qty }, plates: s.plates, itemsTotal: s.items, deliveryFee: s.d.fee, total: s.items + s.d.fee, distNote: s.d.note, status: "Confirmed" };
   currentOrder = order; localStorage.setItem("chaso_active", JSON.stringify(order));
   historyOrders.unshift(order); localStorage.setItem("chaso_history", JSON.stringify(historyOrders));
+  if (window.syncOrderToCloud) window.syncOrderToCloud(order).catch(() => {});
+  if (window.watchOrderStatusInCloud) window.watchOrderStatusInCloud(order.id);
   const payLine = payMode === "UPI" ? `UPI (${CFG.upiId})` : "COD";
   const msg = `New Order - ${CFG.brandName} (${order.id})\nName: ${order.name}\nPhone: ${order.phone}\nAddress: ${order.addr}\nType: ${order.orderType}\nItems: Veg(${qty.veg}), Chk5(${qty.chk5}), Chk10(${qty.chk10})\nDistance: ${order.distNote}\nDelivery Fee: ₹${order.deliveryFee}\nTotal: ₹${order.total}\nPayment: ${payLine}\nReady By: ${order.readyTime}\nMap: ${order.lat && order.lng ? `https://maps.google.com/?q=${order.lat},${order.lng}` : "Not shared"}`;
   window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank");
@@ -379,6 +381,7 @@ function cancelOrder() {
   localStorage.setItem("chaso_active", JSON.stringify(currentOrder));
   historyOrders = historyOrders.map(x => x.id === currentOrder.id ? currentOrder : x);
   localStorage.setItem("chaso_history", JSON.stringify(historyOrders));
+  if (window.syncOrderToCloud) window.syncOrderToCloud(currentOrder).catch(() => {});
   const msg = `ORDER CANCELLED - ${CFG.brandName} (${currentOrder.id})\nCustomer: ${currentOrder.name} (${currentOrder.phone || "-"})\nItems: Veg(${currentOrder.qty.veg}), Chk5(${currentOrder.qty.chk5}), Chk10(${currentOrder.qty.chk10})\nTotal: ₹${currentOrder.total}`;
   window.open(`https://wa.me/${CFG.ownerWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank");
   renderTrack();
@@ -412,6 +415,17 @@ function showHistoryDetail(idx) {
   const o = historyOrders[idx]; if (!o) return;
   document.getElementById("historyDetail").innerHTML = `<strong>#${o.id} — ${o.status}</strong><pre style="white-space:pre-wrap;font-size:12px;margin:6px 0 0">Address: ${o.addr}\nItems: Veg(${o.qty.veg}), Chk5(${o.qty.chk5}), Chk10(${o.qty.chk10})\nDelivery: ₹${o.deliveryFee} (${o.distNote})\nTotal: ₹${o.total} | Pay: ${o.payMode}</pre>`;
 }
+
+window.onCloudOrderStatusUpdate = function (cloudOrder) {
+  if (!cloudOrder || !cloudOrder.id) return;
+  if (currentOrder && currentOrder.id === cloudOrder.id) {
+    currentOrder = { ...currentOrder, ...cloudOrder };
+    localStorage.setItem("chaso_active", JSON.stringify(currentOrder));
+    if (document.getElementById("track")?.classList.contains("active")) renderTrack();
+  }
+  historyOrders = historyOrders.map(o => o.id === cloudOrder.id ? { ...o, ...cloudOrder } : o);
+  localStorage.setItem("chaso_history", JSON.stringify(historyOrders));
+};
 
 const savedLang = localStorage.getItem("chaso_lang") || "en";
 document.getElementById("langSelect").value = savedLang;
