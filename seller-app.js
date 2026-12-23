@@ -6,16 +6,19 @@ const CFG = window.CHASO_CONFIG || {
   sellerPin: "7237",
   stallCoords: { lat: 11.08515, lng: 77.47680 },
   prices: { veg: 70, chk5: 70, chk10: 140 },
-  prepMinutes: 60
+  prepMinutes: 60,
+  cancelWindowMinutes: 10
 };
 
-const CANCEL_REASONS = [
-  "Shop closed (கடை மூடப்பட்டது)",
-  "Out of stock (ஸ்டாக் தீர்ந்துவிட்டது)",
-  "Weather problem (வானிலை பிரச்சனை)",
-  "Maintenance reason (பராமரிப்பு காரணம்)",
-  "Other reason (மற்ற காரணம்)"
+const SELLER_CANCEL_REASONS = [
+  "Shop closed",
+  "Out of stock",
+  "Weather problem",
+  "Maintenance reason",
+  "Other reason"
 ];
+
+const CANCEL_LOCK_MINUTES = Number(CFG.cancelWindowMinutes || 10);
 
 let orders = JSON.parse(localStorage.getItem("chaso_history") || "[]");
 let users = JSON.parse(localStorage.getItem("chaso_users") || "{}");
@@ -223,6 +226,72 @@ function isToday(ts) {
   return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
 }
 
+function isCustomerCancelWindowActive(order) {
+  if (!order || !order.createdAt) return false;
+  if (["ConfirmedBySeller", "Preparing", "PickedUp", "Delivered", "Cancelled"].includes(order.status)) return false;
+  const elapsedMin = (Date.now() - Number(order.createdAt)) / 60000;
+  return elapsedMin < CANCEL_LOCK_MINUTES;
+}
+
+function renderActionButtons(o, i) {
+  const cleanPhone = escHtml(String(o.phone || "").replace(/\D/g, ""));
+  const callBtn = cleanPhone ? `<a class="btn btn-outline" href="tel:${cleanPhone}">Call</a>` : "";
+
+  if (o.status === "Delivered" || o.status === "Cancelled") {
+    return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${callBtn}</div>`;
+  }
+
+  const inCancelWindow = isCustomerCancelWindowActive(o);
+  const remMin = Math.max(0, Math.ceil(CANCEL_LOCK_MINUTES - ((Date.now() - Number(o.createdAt || Date.now())) / 60000)));
+
+  if (o.status === "Confirmed" && inCancelWindow) {
+    return `
+      <div class="note" style="color:#92400e">Customer cancel window active (${remMin}m left). Confirm unlocks after 10m.</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        ${callBtn}
+        <button class="btn btn-red" onclick="cancelOrderWithReason(${i})">Cancel Order</button>
+      </div>
+    `;
+  }
+
+  if (o.status === "Confirmed" || o.status === "ConfirmedBySeller") {
+    return `
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        ${callBtn}
+        <button class="btn btn-green" onclick="setStatus(${i},'Preparing')">Confirm Order (Preparing)</button>
+        <button class="btn btn-red" onclick="cancelOrderWithReason(${i})">Cancel Order</button>
+      </div>
+    `;
+  }
+
+  if (o.status === "Preparing") {
+    return `
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        ${callBtn}
+        <button class="btn btn-green" onclick="setStatus(${i},'PickedUp')">Pick up Order (Rider Starts)</button>
+        <button class="btn btn-red" onclick="cancelOrderWithReason(${i})">Cancel Order</button>
+      </div>
+    `;
+  }
+
+  if (o.status === "PickedUp") {
+    return `
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        ${callBtn}
+        <button class="btn btn-green" onclick="setStatus(${i},'Delivered')">Mark as Delivered</button>
+      </div>
+    `;
+  }
+
+  return `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+      ${callBtn}
+      <button class="btn btn-green" onclick="setStatus(${i},'Preparing')">Confirm Order</button>
+      <button class="btn btn-red" onclick="cancelOrderWithReason(${i})">Cancel Order</button>
+    </div>
+  `;
+}
+
 function renderSummaryAndOrders() {
   const todayOrders = orders.filter(o => isToday(o.createdAt));
   const validToday = todayOrders.filter(o => o.status !== "Cancelled");
@@ -251,7 +320,7 @@ function renderSummaryAndOrders() {
     const cleanPhone = escHtml(String(o.phone || "").replace(/\D/g, ""));
     const statusLabel = o.status === "Cancelled" ? "✕ Cancelled" : escHtml(o.status);
 
-    const reasonButtons = CANCEL_REASONS.map(r =>
+    const reasonButtons = SELLER_CANCEL_REASONS.map(r =>
       `<button type="button" class="btn btn-outline" style="width:100%;text-align:left;margin-top:5px" onclick="confirmCancelWithPreset(${i}, '${escHtml(r)}')">${escHtml(r)}</button>`
     ).join("");
 
@@ -281,17 +350,12 @@ function renderSummaryAndOrders() {
           </div>
         </div>
 
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-          ${cleanPhone ? `<a class="btn btn-outline" href="tel:${cleanPhone}">Call</a>` : ""}
-          <button class="btn btn-green" onclick="setStatus(${i},'Delivered')">Delivered</button>
-          <button class="btn btn-red" onclick="cancelOrderWithReason(${i})">Cancel Order</button>
-        </div>
+        ${renderActionButtons(o, i)}
 
         ${showPicker ? `
           <div class="detail-box" style="margin-top:8px;background:#fef2f2;border-color:#fca5a5">
-            <strong style="color:#991b1b">Select Cancel Reason (#${escHtml(o.id)}):</strong>
-            ${reasonButtons}
-            <input id="customCancelInput_${i}" placeholder="Custom reason (if Other reason)" style="margin-top:6px" />
+            <strong style="color:#991b1b">Seller Cancel Reason (#${escHtml(o.id)}):</strong>${reasonButtons}
+            <input id="customCancelInput_${i}" placeholder="Type custom reason (if Other reason)" style="margin-top:6px" />
             <div style="display:flex;gap:6px;margin-top:6px">
               <button type="button" class="btn btn-red" onclick="confirmCustomCancel(${i})">Cancel & Notify</button>
               <button type="button" class="btn btn-outline" onclick="cancelPickerOrderIdx=null;renderSummaryAndOrders()">Close</button>
@@ -322,7 +386,7 @@ async function confirmCustomCancel(i) {
   const input = document.getElementById(`customCancelInput_${i}`);
   const custom = (input?.value || "").trim();
   cancelPickerOrderIdx = null;
-  target.cancelReason = custom || "Other reason (மற்ற காரணம்)";
+  target.cancelReason = custom || "Other reason";
   await setStatus(i, "Cancelled", true);
 }
 
@@ -345,6 +409,8 @@ async function setStatus(i, status, notifyCustomerWa = false) {
   const target = orders[i];
   if (!target) return;
   target.status = status;
+  if (status === "PickedUp") target.pickedUpAt = Date.now();
+  if (status === "Delivered") target.deliveredAt = Date.now();
   localStorage.setItem("chaso_history", JSON.stringify(orders));
   if (window.syncOrderStatusToCloud) {
     try { await window.syncOrderStatusToCloud(target); } catch (e) { console.warn("Order status sync:", e.message); }
