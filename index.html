@@ -256,13 +256,19 @@
 <script src="./app.js"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, doc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   try {
     const cfg = window.CHASO_CONFIG?.firebase;
     if (cfg && cfg.apiKey && !cfg.apiKey.startsWith("PASTE_")) {
       const app = initializeApp(cfg);
       const db = getFirestore(app);
+
+      window.syncOrderToCloud = async (order) => {
+        if (!order || !order.id) return;
+        await setDoc(doc(db, "orders", String(order.id)), order, { merge: true });
+      };
+
       onSnapshot(
         doc(db, "shopStatus", "chaso"),
         (snap) => {
@@ -274,6 +280,21 @@
         },
         (err) => console.warn("Firestore sync notice:", err.message)
       );
+
+      onSnapshot(
+        collection(db, "orders"),
+        (snap) => {
+          snap.docChanges().forEach((chg) => {
+            if (chg.type === "added" || chg.type === "modified") {
+              const data = chg.doc.data();
+              if (data && data.id && window.onCloudOrderStatusUpdate) {
+                window.onCloudOrderStatusUpdate(data);
+              }
+            }
+          });
+        },
+        (err) => console.warn("Orders sync notice:", err.message)
+      );
     }
   } catch (e) {
     console.warn("Firebase init skipped:", e.message);
@@ -281,4 +302,3 @@
 </script>
 </body>
 </html>
-
