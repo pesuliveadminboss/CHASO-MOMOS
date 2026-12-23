@@ -12,8 +12,11 @@
     .app-shell { width:100%; max-width:430px; background:var(--bg); min-height:100vh; display:flex; flex-direction:column; position:relative; }
     header { background:var(--red); color:#fff; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; position:sticky; top:0; z-index:20; }
     .brand { display:flex; align-items:center; gap:9px; min-width:0; }
+    .drawer-btn { width:34px; height:34px; border-radius:8px; border:1px solid rgba(255,255,255,.35); background:rgba(0,0,0,.15); color:#fff; font-size:18px; font-weight:800; cursor:pointer; display:none; place-items:center; flex-shrink:0; }
     .brand-badge { width:36px; height:36px; border-radius:50%; background:var(--gold); color:var(--red-dark); font-weight:900; display:grid; place-items:center; flex-shrink:0; }
-    .brand h1 { margin:0; font-size:16px; white-space:nowrap; }
+    .brand h1 { margin:0; font-size:15px; white-space:nowrap; line-height:1.1; }
+    .shop-status-sub { display:flex; align-items:center; gap:5px; font-size:11px; font-weight:700; margin-top:2px; }
+    .status-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px currentColor; display:inline-block; }
     .header-right { display:flex; align-items:center; gap:6px; }
     #langSelect { width:auto; padding:5px 6px; font-size:11px; border-radius:8px; border:0; background:#fff; color:#1c1917; font-weight:700; }
     .pill { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:var(--red-dark); white-space:nowrap; }
@@ -25,9 +28,10 @@
     .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; margin-bottom:12px; }
     .banner { background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; padding:10px 12px; border-radius:12px; font-size:12px; margin-bottom:12px; font-weight:600; }
     .shop-lock-banner { display:none; background:#7f1d1d; color:#fff; padding:12px 14px; font-size:12px; font-weight:700; border-bottom:2px solid var(--gold); }
-    .menu-locked { opacity:.55; pointer-events:none; position:relative; }
+    .menu-locked { opacity:.45; filter:grayscale(0.55); pointer-events:none; position:relative; }
     .menu-row { display:flex; gap:12px; align-items:center; }
-    .menu-thumb { width:68px; height:68px; border-radius:12px; background:#fde68a; display:grid; place-items:center; font-size:28px; flex-shrink:0; }
+    .menu-thumb { width:68px; height:68px; border-radius:12px; background:linear-gradient(135deg,#fde68a,#fca5a5); display:grid; place-items:center; font-size:28px; flex-shrink:0; border:1px solid var(--border); }
+    .menu-promo { font-size:11px; color:var(--muted); margin-top:2px; }
     .qty-box { display:flex; align-items:center; gap:8px; margin-top:8px; }
     .qty-box button { width:30px; height:30px; border-radius:8px; border:1px solid var(--border); background:var(--gold); font-weight:800; cursor:pointer; }
     .btn { width:100%; border:0; border-radius:12px; padding:12px; font-weight:800; font-size:14px; cursor:pointer; margin-top:8px; text-decoration:none; display:block; text-align:center; }
@@ -45,14 +49,38 @@
     .addr-card { border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:8px; cursor:pointer; background:#faf7f2; }
     .addr-card.selected { border-color:var(--red); background:#fff7ed; }
     .locked-box { background:#faf7f2; border:1px solid var(--border); border-radius:12px; padding:10px; font-size:13px; }
+    .drawer-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:40; }
+    .side-drawer { display:none; position:fixed; top:0; left:0; width:270px; max-width:82vw; height:100vh; background:#fff; z-index:50; padding:16px; box-shadow:4px 0 20px rgba(0,0,0,.25); }
+    .side-drawer button { width:100%; text-align:left; margin-top:8px; }
   </style>
 </head>
 <body>
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+<aside class="side-drawer" id="sideDrawer">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <strong style="color:var(--red)">CHASO MOMOS</strong>
+    <button type="button" class="btn btn-outline btn-sm" onclick="toggleDrawer(false)">✕</button>
+  </div>
+  <div class="locked-box" id="drawerUserInfo" style="margin-bottom:10px">Customer</div>
+  <button type="button" class="btn btn-outline" data-i18n="tabMenu" onclick="toggleDrawer(false);showScreen('menu',document.querySelectorAll('#appTabs button')[0])">Menu</button>
+  <button type="button" class="btn btn-outline" data-i18n="drawerHistory" onclick="toggleDrawer(false);showScreen('history',document.querySelectorAll('#appTabs button')[3])">Order History</button>
+  <button type="button" class="btn btn-outline" data-i18n="drawerAddresses" onclick="toggleDrawer(false);showScreen('addresses',document.querySelectorAll('#appTabs button')[4])">Saved Addresses</button>
+  <button type="button" class="btn btn-outline" data-i18n="drawerProfile" onclick="editProfilePrompt()">Profile & Edit</button>
+  <button type="button" class="btn btn-primary" data-i18n="drawerLogout" onclick="toggleDrawer(false);logoutUser()">Logout</button>
+</aside>
+
 <div class="app-shell">
   <header>
     <div class="brand">
-      <div class="brand-badge">CS</div>
-      <h1>CHASO MOMOS</h1>
+      <button type="button" class="drawer-btn" id="drawerBtn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
+      <div class="brand-badge" id="brandLogoBadge">CS</div>
+      <div>
+        <h1>CHASO MOMOS</h1>
+        <div class="shop-status-sub">
+          <span class="status-dot" id="shopStatusDot"></span>
+          <span id="shopStatusText">OPEN</span>
+        </div>
+      </div>
     </div>
     <div class="header-right">
       <select id="langSelect" onchange="changeLang(this.value)">
@@ -84,6 +112,7 @@
   </div>
 
   <main>
+    <!-- 1. LOGIN SCREEN -->
     <section id="login" class="screen active">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center">
@@ -100,6 +129,7 @@
       </div>
     </section>
 
+    <!-- 2. REGISTER SCREEN -->
     <section id="register" class="screen">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center">
@@ -135,13 +165,15 @@
       </div>
     </section>
 
+    <!-- 3. MENU -->
     <section id="menu" class="screen">
-      <div class="banner" data-i18n="menuBanner">Freshly steamed (+60m prep). 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.</div>
+      <div class="banner" data-i18n="menuBanner">Freshly steamed handmade momos. 0–5 km Free; 5–10 km: 1 plate ₹25, 2+ Free; 10–20 km: Double fee.</div>
       <div id="menuItemsWrap">
         <div class="card menu-row">
           <div class="menu-thumb">🥟</div>
           <div style="flex:1">
             <strong>Veg Momos (10 pcs)</strong>
+            <div class="menu-promo" data-i18n="promoVeg">Handmade fresh veggies, soft steamed wrapper, mild spice.</div>
             <div style="color:var(--muted);font-size:12px" id="priceVegLbl">₹70 / plate</div>
             <div class="qty-box"><button type="button" onclick="changeQty('veg',-1)">-</button><span id="qty-veg">0</span><button type="button" onclick="changeQty('veg',1)">+</button></div>
           </div>
@@ -150,6 +182,7 @@
           <div class="menu-thumb">🍗</div>
           <div style="flex:1">
             <strong>Chicken Momos (5 pcs)</strong>
+            <div class="menu-promo" data-i18n="promoChk5">Juicy handmade chicken filling, served hot with spicy chutney.</div>
             <div style="color:var(--muted);font-size:12px" id="priceChk5Lbl">₹70 / plate</div>
             <div class="qty-box"><button type="button" onclick="changeQty('chk5',-1)">-</button><span id="qty-chk5">0</span><button type="button" onclick="changeQty('chk5',1)">+</button></div>
           </div>
@@ -158,6 +191,7 @@
           <div class="menu-thumb">🍖</div>
           <div style="flex:1">
             <strong>Chicken Momos (10 pcs)</strong>
+            <div class="menu-promo" data-i18n="promoChk10">Full 10 pcs chicken platter — ideal for sharing.</div>
             <div style="color:var(--muted);font-size:12px" id="priceChk10Lbl">₹140 / plate</div>
             <div class="qty-box"><button type="button" onclick="changeQty('chk10',-1)">-</button><span id="qty-chk10">0</span><button type="button" onclick="changeQty('chk10',1)">+</button></div>
           </div>
@@ -166,6 +200,7 @@
       <button type="button" class="btn btn-primary" id="btnNextCheckout" data-i18n="btnNextCheckout" onclick="goCheckout()">Next: Checkout →</button>
     </section>
 
+    <!-- 4. ADDRESSES -->
     <section id="addresses" class="screen">
       <div class="card">
         <strong data-i18n="savedAddrTitle">Saved Delivery Addresses</strong>
@@ -189,6 +224,7 @@
       </div>
     </section>
 
+    <!-- 5. CHECKOUT -->
     <section id="checkout" class="screen">
       <div class="card">
         <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back / Edit Menu</button>
@@ -221,6 +257,7 @@
       </div>
     </section>
 
+    <!-- 6. TRACK -->
     <section id="track" class="screen">
       <div class="card">
         <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu',document.querySelectorAll('#appTabs button')[0])">← Back to Menu</button>
@@ -237,6 +274,7 @@
       </div>
     </section>
 
+    <!-- 7. HISTORY -->
     <section id="history" class="screen">
       <div id="historyList"></div>
       <div class="card" id="historyDetail"><small style="color:var(--muted)">Tap any order above to view details.</small></div>
@@ -245,8 +283,44 @@
 </div>
 
 <script src="./config.js"></script>
+<script src="./i18n-data.js"></script>
+<script src="./order-flow.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="./app.js"></script>
+<script>
+  function toggleDrawer(open) {
+    const backdrop = document.getElementById("drawerBackdrop");
+    const drawer = document.getElementById("sideDrawer");
+    const display = open ? "block" : "none";
+    if (backdrop) backdrop.style.display = display;
+    if (drawer) drawer.style.display = display;
+    if (open) {
+      const info = document.getElementById("drawerUserInfo");
+      const chk = document.getElementById("chkNamePhone");
+      if (info && chk) info.textContent = chk.textContent || "Customer";
+    }
+  }
+  function editProfilePrompt() {
+    toggleDrawer(false);
+    const current = (document.getElementById("chkNamePhone")?.textContent || "").split("•");
+    const name = prompt("Update Name:", (current[0] || "").trim());
+    if (name === null) return;
+    const phone = prompt("Update Phone:", (current[1] || "").trim());
+    if (phone === null) return;
+    if (window.updateChasoProfile && window.updateChasoProfile(name, phone)) {
+      alert("Profile updated!");
+    }
+  }
+  const origEnterApp = window.enterApp;
+  const tabObserver = new MutationObserver(() => {
+    const tabs = document.getElementById("appTabs");
+    const btn = document.getElementById("drawerBtn");
+    if (tabs && btn) btn.style.display = tabs.style.display === "flex" ? "grid" : "none";
+  });
+  if (document.getElementById("appTabs")) {
+    tabObserver.observe(document.getElementById("appTabs"), { attributes: true, attributeFilter: ["style"] });
+  }
+</script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getFirestore, doc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
