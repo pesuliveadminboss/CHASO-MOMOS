@@ -174,7 +174,14 @@
     <div class="card">
       <strong>100% Editable Menu Editor</strong>
       <div class="grid" style="margin-top:6px">
-        <div><label>Item Name</label><input id="newMenuName" placeholder="e.g. Steamed Chicken Momos" /></div>
+        <div><label>Item Name</label><input id="newMenuName" oninput="autoFillMenuPhotoPreview()" placeholder="e.g. Steamed Chicken Momos" /></div>
+        <div>
+          <label>Type (Veg / Non-Veg)</label>
+          <select id="newMenuType" onchange="autoFillMenuPhotoPreview()">
+            <option value="VEG" selected>Veg</option>
+            <option value="NON_VEG">Non-Veg</option>
+          </select>
+        </div>
         <div>
           <label>Pieces</label>
           <select id="newMenuPieces">
@@ -186,7 +193,8 @@
         <div><label>Price (₹)</label><input id="newMenuPrice" type="number" value="70" /></div>
         <div><label>Spice Level</label><input id="newMenuSpice" value="Medium" /></div>
       </div>
-      <label>Photo URL / Path</label>
+      <label class="check-row"><input id="newMenuBestseller" type="checkbox" /><span>Mark as Best Seller</span></label>
+      <label>Photo URL / Path (Auto-mapped by name if empty)</label>
       <input id="newMenuPhoto" value="./momos-1.png" placeholder="./momos-1.png" />
       <label>Upload Photo from Phone (Edit / New Item)</label>
       <input id="newMenuPhotoFile" type="file" accept="image/*" onchange="handleMenuPhotoUpload(this)" />
@@ -253,6 +261,10 @@
 
       window.syncShopStatusToCloud = async (ctrl) => {
         await setDoc(doc(db, "shopStatus", "chaso"), ctrl, { merge: true });
+      };
+
+      window.syncMenuToCloud = async (items) => {
+        await setDoc(doc(db, "shopMenu", "chaso"), { items, updatedAt: new Date().toISOString() }, { merge: true });
       };
 
       window.syncOrderStatusToCloud = async (order) => {
