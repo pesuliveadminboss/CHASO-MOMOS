@@ -8,11 +8,30 @@
     sellerPhone: "chaso_seller_phone"
   };
 
+  function resolveAutoPhotoByName(name, type, fallbackIndex) {
+    const n = String(name || "").toLowerCase();
+    const t = String(type || "").toUpperCase();
+    const pool = ["./momos-1.png", "./momos-2.png", "./momos-3.png", "./momos-4.png"];
+    if (n.includes("basket") || n.includes("platter") || n.includes("steam") && n.includes("15")) {
+      return "./momos-4.png";
+    }
+    if (t === "NON_VEG" || n.includes("chicken") || n.includes("non-veg") || n.includes("non veg")) {
+      if (n.includes("10") || n.includes("platter")) return "./momos-3.png";
+      return "./momos-2.png";
+    }
+    if (t === "VEG" || n.includes("veg")) {
+      return "./momos-1.png";
+    }
+    return pool[(Number(fallbackIndex) || 0) % pool.length];
+  }
+
   function defaultMenuItems() {
     return [
       {
         id: "veg-10",
         name: "Veg Momos (10 pcs)",
+        type: "VEG",
+        bestseller: true,
         pieces: 10,
         price: 70,
         spice: "Mild",
@@ -22,6 +41,8 @@
       {
         id: "chk-5",
         name: "Chicken Momos (5 pcs)",
+        type: "NON_VEG",
+        bestseller: false,
         pieces: 5,
         price: 70,
         spice: "Medium",
@@ -31,6 +52,8 @@
       {
         id: "chk-10",
         name: "Chicken Momos (10 pcs)",
+        type: "NON_VEG",
+        bestseller: true,
         pieces: 10,
         price: 140,
         spice: "Spicy",
@@ -40,6 +63,8 @@
       {
         id: "steam-platter",
         name: "Steamed Momos Basket",
+        type: "VEG",
+        bestseller: false,
         pieces: 10,
         price: 120,
         spice: "Medium",
@@ -47,6 +72,14 @@
         photo: "./momos-4.png"
       }
     ];
+  }
+
+  function normalizeItemType(rawType, name) {
+    const t = String(rawType || "").toUpperCase();
+    if (t === "NON_VEG" || t === "CHICKEN" || t === "NON-VEG") return "NON_VEG";
+    if (t === "VEG") return "VEG";
+    const n = String(name || "").toLowerCase();
+    return (n.includes("chicken") || n.includes("non-veg") || n.includes("non veg")) ? "NON_VEG" : "VEG";
   }
 
   function getMenuItems() {
@@ -58,28 +91,53 @@
         return items;
       }
       const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : defaultMenuItems();
+      if (!Array.isArray(parsed)) return defaultMenuItems();
+      return parsed.map((it, idx) => {
+        const type = normalizeItemType(it.type, it.name);
+        const photo = it.photo && String(it.photo).trim() && String(it.photo).trim() !== "./logo.png"
+          ? String(it.photo).trim()
+          : resolveAutoPhotoByName(it.name, type, idx);
+        return Object.assign({}, it, {
+          type,
+          bestseller: Boolean(it.bestseller),
+          photo
+        });
+      });
     } catch (e) {
       return defaultMenuItems();
     }
   }
 
   function saveMenuItems(items) {
-    localStorage.setItem(KEYS.menu, JSON.stringify(Array.isArray(items) ? items : []));
+    const normalized = Array.isArray(items) ? items : [];
+    localStorage.setItem(KEYS.menu, JSON.stringify(normalized));
+    if (typeof window.syncMenuToCloud === "function") {
+      window.syncMenuToCloud(normalized).catch(() => {});
+    }
+    window.dispatchEvent(new CustomEvent("chaso:menu-updated", { detail: normalized }));
   }
 
   function upsertMenuItem(item) {
     const items = getMenuItems();
     const id = item.id || `item-${Date.now()}`;
     const idx = items.findIndex((x) => x.id === id);
+    const name = String(item.name || "Momos").trim();
+    const type = normalizeItemType(item.type, name);
+    const rawPhoto = String(item.photo || "").trim();
+    const photo = (!rawPhoto || rawPhoto === "./logo.png")
+      ? resolveAutoPhotoByName(name, type, idx >= 0 ? idx : items.length)
+      : rawPhoto;
+
     const normalized = {
       id,
-      name: String(item.name || "Momos").trim(),
+      name,
+      type,
+      bestseller: Boolean(item.bestseller),
       pieces: Math.max(1, parseInt(item.pieces, 10) || 10),
       price: Math.max(0, Number(item.price) || 0),
       spice: String(item.spice || "Medium").trim(),
-      promo: String(item.promo || "Freshly steamed handmade momos.").trim(),
-      photo: String(item.photo || "./momos-1.png").trim()
+      promo: String(item.promo || (type === "VEG" ? "Freshly steamed veg handmade momos." : "Freshly steamed non-veg handmade momos.")).trim(),
+      photo
     };
     if (idx >= 0) items[idx] = normalized;
     else items.push(normalized);
@@ -338,6 +396,7 @@
   window.CHASO_SELLER_OPS = {
     KEYS,
     defaultMenuItems,
+    resolveAutoPhotoByName,
     getMenuItems,
     saveMenuItems,
     upsertMenuItem,
