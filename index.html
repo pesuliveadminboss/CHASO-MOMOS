@@ -37,7 +37,7 @@
       <span class="drawer-nav-ico">🛒</span>
       <span data-i18n="tabCheckout">Checkout</span>
     </button>
-    <button type="button" class="drawer-nav-btn" data-nav="track" onclick="toggleDrawer(false);showScreen('track')">
+    <button type="button" class="drawer-nav-btn" id="drawerTrackBtn" data-nav="track" style="display:none" onclick="toggleDrawer(false);showScreen('track')">
       <span class="drawer-nav-ico">🛵</span>
       <span data-i18n="tabTrack">Track Order</span>
     </button>
@@ -47,11 +47,7 @@
     </button>
     <button type="button" class="drawer-nav-btn" data-nav="addresses" onclick="toggleDrawer(false);showScreen('addresses')">
       <span class="drawer-nav-ico">📍</span>
-      <span data-i18n="drawerAddresses">Saved Addresses</span>
-    </button>
-    <button type="button" class="drawer-nav-btn" onclick="toggleDrawer(false);openProfileModal()">
-      <span class="drawer-nav-ico">👤</span>
-      <span data-i18n="drawerProfile">Profile & Edit</span>
+      <span>Add New Address</span>
     </button>
   </div>
 
@@ -279,7 +275,7 @@
             <div id="chkAddrText" class="chk-addr-compact">-</div>
             <small id="distInfo" style="color:var(--red);display:block;margin-top:3px;font-weight:800"></small>
           </div>
-          <button type="button" class="link-btn" data-i18n="btnManageAddr" onclick="showScreen('addresses')">Edit / Change</button>
+          <button type="button" class="link-btn" onclick="showScreen('addresses')">Add New Address</button>
         </div>
         <select id="addrSelect" onchange="onSelectAddress()" style="margin-top:8px;padding:8px;font-size:12px"></select>
 
@@ -353,17 +349,18 @@
       </div>
     </section>
 
-    <!-- 6. TRACK -->
+    <!-- 6. TRACK (Strictly hidden/empty when no active order; Rating always at bottom) -->
     <section id="track" class="screen">
-      <div class="card">
+      <div class="card" id="trackTopCard">
         <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu')">← Back to Menu</button>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><strong id="trackOrderId">No Active Order</strong><span class="pill" id="trackStatus">Idle</span></div>
         <div id="trackTimer" style="font-size:12px;color:var(--muted);margin:6px 0"></div>
-        <div id="map"></div><div id="cancelArea"></div>
+        <div id="map"></div>
       </div>
       <div id="liveTrackingPanel"></div>
-      <div class="card"><strong data-i18n="billTitle">Order Bill / Receipt</strong><pre id="billText" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Place an order to view bill.</pre></div>
-      <div class="card">
+     <div class="card" id="trackBillCard"><strong data-i18n="billTitle">Order Bill / Receipt</strong><pre id="billText" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Place an order to view bill.</pre></div>
+      <div id="cancelArea"></div>
+      <div class="card" id="trackRateCard">
         <strong data-i18n="rateTitle">Rate Chaso Momos</strong>
         <div class="stars" id="starBox"><span onclick="setRating(1)">★</span><span onclick="setRating(2)">★</span><span onclick="setRating(3)">★</span><span onclick="setRating(4)">★</span><span onclick="setRating(5)">★</span></div>
         <textarea id="reviewComment" rows="2" placeholder="Write your feedback..."></textarea>
@@ -404,6 +401,32 @@
   window.addEventListener("DOMContentLoaded", refreshChasoTicker);
   window.addEventListener("chaso:rules-updated", refreshChasoTicker);
 
+  function hasActiveTrackOrder() {
+    try {
+      const orders = JSON.parse(localStorage.getItem("chaso_orders_v1") || "[]");
+      if (!Array.isArray(orders) || !orders.length) return false;
+      const phoneRaw = localStorage.getItem("chaso_session_v1") || "";
+      const norm = (p) => {
+        const d = String(p || "").replace(/\D/g, "");
+        return d.length > 10 && d.startsWith("91") ? d.slice(-10) : d;
+      };
+      const sessionPhone = norm(phoneRaw);
+      const mine = sessionPhone ? orders.filter((o) => norm(o.customerPhone) === sessionPhone) : orders;
+      const latest = mine[0];
+      if (!latest) return false;
+      const st = String(latest.status || "").toUpperCase();
+      return st !== "DELIVERED" && st !== "CANCELLED";
+    } catch {
+      return false;
+    }
+  }
+
+  function syncTrackDrawerVisibility() {
+    const btn = document.getElementById("drawerTrackBtn");
+    if (!btn) return;
+    btn.style.display = hasActiveTrackOrder() ? "flex" : "none";
+  }
+
   function syncProfileHeaderAndDrawer() {
     const u = (typeof currentUser !== "undefined" && currentUser) || {};
     const name = u.name || "Customer";
@@ -422,6 +445,7 @@
     if (hdrBtn) {
       hdrBtn.innerHTML = photo ? `<img src="${photo}" alt="${name}" />` : "👤";
     }
+    syncTrackDrawerVisibility();
   }
 
   function toggleDrawer(open) {
@@ -521,6 +545,9 @@
     toggleDrawer(false);
     openProfileModal();
   }
+
+  window.addEventListener("DOMContentLoaded", syncTrackDrawerVisibility);
+  window.addEventListener("storage", syncTrackDrawerVisibility);
 </script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -590,6 +617,7 @@
               }
             }
           });
+          if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
         },
         (err) => console.warn("Orders sync notice:", err.message)
       );
