@@ -1,4 +1,4 @@
-const SHOP = { lat: 11.0168, lng: 76.9558, name: "Chaso Momos", phone: "6381528154", upi: "chasomomos@okaxis" };
+const SHOP = { lat: 11.08515, lng: 77.47680, name: "Chaso Momos", phone: "6381528154", upi: "cchandran63332@ybl" };
 const DEFAULT_PRICES = { veg: 70, chk5: 70, chk10: 140, prepMin: 60 };
 
 let currentLang = "en";
@@ -24,6 +24,22 @@ const K = {
 
 const readJ = (k, f) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(f)); } catch { return f; } };
 const writeJ = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+function normalizePhone(raw) {
+  const digits = String(raw || "").replace(/\D/g, "");
+  return digits.length > 10 && digits.startsWith("91") ? digits.slice(-10) : digits;
+}
+
+function getShopCoords() {
+  const cfgCoords = window.CHASO_CONFIG && window.CHASO_CONFIG.stallCoords;
+  const stall = readJ(K.stall, null);
+  const lat = Number((stall && stall.lat) || (cfgCoords && cfgCoords.lat) || SHOP.lat);
+  const lng = Number((stall && stall.lng) || (cfgCoords && cfgCoords.lng) || SHOP.lng);
+  return {
+    lat: isFinite(lat) ? lat : SHOP.lat,
+    lng: isFinite(lng) ? lng : SHOP.lng
+  };
+}
 
 function getShopControl() {
   const saved = readJ(K.shopCtrl, null);
@@ -125,7 +141,8 @@ function changeLang(lang) {
 }
 
 function getPrices() {
-  return Object.assign({}, DEFAULT_PRICES, readJ(K.prices, {}));
+  const cfgPrices = window.CHASO_CONFIG && window.CHASO_CONFIG.prices;
+  return Object.assign({}, DEFAULT_PRICES, cfgPrices || {}, readJ(K.prices, {}));
 }
 
 function getSelectedCartItems() {
@@ -266,18 +283,56 @@ function openRegister() { showScreen("register"); initRegMap(); }
 function openLogin() { showScreen("login"); }
 
 function saveSession(phone) {
-  localStorage.setItem(K.session, String(phone || ""));
+  localStorage.setItem(K.session, normalizePhone(phone));
 }
 
-function loginUser() {
+function upsertLocalUser(userObj) {
+  const cleanPhone = normalizePhone(userObj.phone);
+  userObj.phone = cleanPhone;
+  const users = readJ(K.users, []);
+  const idx = users.findIndex((u) => normalizePhone(u.phone) === cleanPhone);
+  if (idx >= 0) users[idx] = Object.assign({}, users[idx], userObj);
+  else users.push(userObj);
+  writeJ(K.users, users);
+  if (typeof window.syncUserToCloud === "function") {
+    window.syncUserToCloud(userObj).catch(() => {});
+  }
+}
+
+async function loginUser() {
   const idVal = (document.getElementById("loginId")?.value || "").trim();
   const pin = (document.getElementById("loginPin")?.value || "").trim();
-  const users = readJ(K.users, []);
-  const found = users.find((u) => (u.phone === idVal || u.name.toLowerCase() === idVal.toLowerCase()) && u.pin === pin);
-  if (!found) {
-    alert("Invalid Name/Phone or PIN. Register if new.");
+  const cleanId = normalizePhone(idVal);
+
+  if (!cleanId || !pin) {
+    alert("Enter your registered Phone Number and PIN.");
     return;
   }
+
+  let users = readJ(K.users, []);
+  let found = users.find((u) => normalizePhone(u.phone) === cleanId);
+
+  if (!found && typeof window.fetchUserFromCloud === "function") {
+    try {
+      const cloudUser = await window.fetchUserFromCloud(cleanId);
+      if (cloudUser && cloudUser.phone) {
+        upsertLocalUser(cloudUser);
+        users = readJ(K.users, []);
+        found = users.find((u) => normalizePhone(u.phone) === cleanId);
+      }
+    } catch {}
+  }
+
+  if (!found) {
+    alert("Phone number not registered yet. Tap Register to create your PIN.");
+    return;
+  }
+
+  if (String(found.pin || "") !== pin) {
+    alert("Wrong PIN for this phone number.");
+    return;
+  }
+
   currentUser = found;
   selectedAddrIdx = 0;
   saveSession(found.phone);
@@ -286,13 +341,19 @@ function loginUser() {
 
 function registerUser() {
   const name = (document.getElementById("regName")?.value || "").trim();
-  const phone = (document.getElementById("regPhone")?.value || "").trim();
+  const phone = normalizePhone(document.getElementById("regPhone")?.value || "");
   const pin = (document.getElementById("regPin")?.value || "").trim();
   const pin2 = (document.getElementById("regPin2")?.value || "").trim();
   if (!name || phone.length < 10 || pin.length < 4 || pin !== pin2) {
     alert("Enter valid Name, 10-digit Phone, and matching 4+ digit PIN.");
     return;
   }
+
+  const shopCoords = getShopCoords();
+  const latRaw = parseFloat(document.getElementById("regLat")?.value);
+  const lngRaw = parseFloat(document.getElementById("regLng")?.value);
+  const hasGps = isFinite(latRaw) && isFinite(lngRaw) && !(Math.abs(latRaw - 11.0168) < 0.0005 && Math.abs(lngRaw - 76.9558) < 0.0005);
+
   const addr = {
     type: "Home",
     house: (document.getElementById("regHouse")?.value || "").trim(),
@@ -300,20 +361,27 @@ function registerUser() {
     area: (document.getElementById("regArea")?.value || "").trim(),
     district: (document.getElementById("regDistrict")?.value || "").trim(),
     pincode: (document.getElementById("regPincode")?.value || "").trim(),
-    lat: parseFloat(document.getElementById("regLat")?.value) || SHOP.lat,
-    lng: parseFloat(document.getElementById("regLng")?.value) || SHOP.lng
+    lat: hasGps ? latRaw : shopCoords.lat,
+    lng: hasGps ? lngRaw : shopCoords.lng,
+    gpsVerified: hasGps
   };
+
   const users = readJ(K.users, []);
-  const existingIdx = users.findIndex((u) => u.phone === phone);
+  const existingIdx = users.findIndex((u) => normalizePhone(u.phone) === phone);
   const userObj = {
     name,
     phone,
     pin,
-    addresses: existingIdx >= 0 ? users[existingIdx].addresses : [addr]
+    addresses: existingIdx >= 0 ? users[existingIdx].addresses : [addr],
+    updatedAt: new Date().toISOString()
   };
   if (existingIdx >= 0) users[existingIdx] = userObj;
   else users.push(userObj);
   writeJ(K.users, users);
+  if (typeof window.syncUserToCloud === "function") {
+    window.syncUserToCloud(userObj).catch(() => {});
+  }
+
   currentUser = userObj;
   selectedAddrIdx = 0;
   saveSession(phone);
@@ -328,12 +396,17 @@ function logoutUser() {
 
 window.updateChasoProfile = function (newName, newPhone) {
   if (!currentUser) return false;
+  const cleanPhone = normalizePhone(newPhone || currentUser.phone) || currentUser.phone;
   const users = readJ(K.users, []);
-  const idx = users.findIndex((u) => u.phone === currentUser.phone);
+  const idx = users.findIndex((u) => normalizePhone(u.phone) === normalizePhone(currentUser.phone));
   currentUser.name = String(newName || currentUser.name).trim();
-  currentUser.phone = String(newPhone || currentUser.phone).trim();
+  currentUser.phone = cleanPhone;
+  currentUser.updatedAt = new Date().toISOString();
   if (idx >= 0) users[idx] = currentUser;
   writeJ(K.users, users);
+  if (typeof window.syncUserToCloud === "function") {
+    window.syncUserToCloud(currentUser).catch(() => {});
+  }
   saveSession(currentUser.phone);
   renderCheckout();
   return true;
@@ -356,9 +429,10 @@ function initRegMap() {
     const el = document.getElementById("regMap");
     if (!el || typeof L === "undefined") return;
     if (regMap) regMap.remove();
-    regMap = L.map("regMap").setView([SHOP.lat, SHOP.lng], 13);
+    const coords = getShopCoords();
+    regMap = L.map("regMap").setView([coords.lat, coords.lng], 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(regMap);
-    const marker = L.marker([SHOP.lat, SHOP.lng], { draggable: true }).addTo(regMap);
+    const marker = L.marker([coords.lat, coords.lng], { draggable: true }).addTo(regMap);
     marker.on("dragend", () => {
       const p = marker.getLatLng();
       document.getElementById("regLat").value = p.lat.toFixed(6);
@@ -378,14 +452,18 @@ function fillAddrFields(prefix, a) {
 }
 
 function fetchRegGPSAndAddress() {
-  if (!navigator.geolocation) return alert("GPS not supported");
+  if (!navigator.geolocation) return alert("GPS not supported. Drag the map pin to your exact location.");
   navigator.geolocation.getCurrentPosition((pos) => {
     const { latitude: lat, longitude: lng } = pos.coords;
     document.getElementById("regLat").value = lat.toFixed(6);
     document.getElementById("regLng").value = lng.toFixed(6);
     if (regMap) regMap.setView([lat, lng], 16);
     reverseGeocode(lat, lng, (a) => fillAddrFields("reg", a));
-  }, () => alert("Allow GPS permission"));
+  }, () => alert("GPS signal delayed. Please enter address/pincode and drag the map pin in Tiruppur."), {
+    enableHighAccuracy: true,
+    timeout: 15000,
+    maximumAge: 0
+  });
 }
 
 function fetchAddrTabGPS() {
@@ -395,7 +473,11 @@ function fetchAddrTabGPS() {
     document.getElementById("addrLat").value = lat.toFixed(6);
     document.getElementById("addrLng").value = lng.toFixed(6);
     reverseGeocode(lat, lng, (a) => fillAddrFields("addr", a));
-  }, () => alert("Allow GPS permission"));
+  }, () => alert("GPS signal delayed. Enter address/pincode manually."), {
+    enableHighAccuracy: true,
+    timeout: 15000,
+    maximumAge: 0
+  });
 }
 
 function renderAddresses() {
@@ -418,6 +500,9 @@ function selectAddr(i) {
 
 function saveNewAddress() {
   if (!currentUser) return;
+  const shopCoords = getShopCoords();
+  const latRaw = parseFloat(document.getElementById("addrLat")?.value);
+  const lngRaw = parseFloat(document.getElementById("addrLng")?.value);
   const addr = {
     type: document.getElementById("addrType")?.value || "Home",
     house: (document.getElementById("addrHouse")?.value || "").trim(),
@@ -425,16 +510,13 @@ function saveNewAddress() {
     area: (document.getElementById("addrArea")?.value || "").trim(),
     district: (document.getElementById("addrDistrict")?.value || "").trim(),
     pincode: (document.getElementById("addrPincode")?.value || "").trim(),
-    lat: parseFloat(document.getElementById("addrLat")?.value) || SHOP.lat,
-    lng: parseFloat(document.getElementById("addrLng")?.value) || SHOP.lng
+    lat: isFinite(latRaw) ? latRaw : shopCoords.lat,
+    lng: isFinite(lngRaw) ? lngRaw : shopCoords.lng
   };
   currentUser.addresses = currentUser.addresses || [];
   currentUser.addresses.push(addr);
   selectedAddrIdx = currentUser.addresses.length - 1;
-  const users = readJ(K.users, []);
-  const idx = users.findIndex((u) => u.phone === currentUser.phone);
-  if (idx >= 0) users[idx] = currentUser;
-  writeJ(K.users, users);
+  upsertLocalUser(currentUser);
   renderAddresses();
   alert("Address saved!");
 }
@@ -464,17 +546,17 @@ function goCheckout() {
 
 function renderCheckout() {
   if (!currentUser) return;
+  const shopCoords = getShopCoords();
   const addrs = currentUser.addresses || [];
   const sel = document.getElementById("addrSelect");
   if (sel) {
     sel.innerHTML = addrs.map((a, i) => `<option value="${i}" ${i === selectedAddrIdx ? "selected" : ""}>${a.type || "Addr"} - ${a.area || a.street || "Saved"}</option>`).join("");
   }
-  const addr = addrs[selectedAddrIdx] || { lat: SHOP.lat, lng: SHOP.lng };
+  const addr = addrs[selectedAddrIdx] || { lat: shopCoords.lat, lng: shopCoords.lng };
   document.getElementById("chkNamePhone").textContent = `${currentUser.name} • ${currentUser.phone}`;
   document.getElementById("chkAddrText").textContent = [addr.house, addr.street, addr.area, addr.district, addr.pincode].filter(Boolean).join(", ") || "Padiyur, Kangayam Road, Tiruppur";
 
-  const stall = readJ(K.stall, { lat: SHOP.lat, lng: SHOP.lng });
-  const km = haversineKm(stall.lat || SHOP.lat, stall.lng || SHOP.lng, addr.lat || SHOP.lat, addr.lng || SHOP.lng);
+  const km = haversineKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
   document.getElementById("distInfo").textContent = `Distance: ${km.toFixed(1)} km`;
 
   const prices = getPrices();
@@ -499,6 +581,7 @@ function onSelectAddress() {
 
 function calcSummary(kmOverride) {
   if (!currentUser) return;
+  const shopCoords = getShopCoords();
   const items = getSelectedCartItems();
   const plates = items.reduce((s, x) => s + x.qty, 0);
   const itemsTotal = items.reduce((s, x) => s + x.subtotal, 0);
@@ -506,9 +589,8 @@ function calcSummary(kmOverride) {
 
   let km = kmOverride;
   if (typeof km !== "number") {
-    const addr = (currentUser.addresses || [])[selectedAddrIdx] || { lat: SHOP.lat, lng: SHOP.lng };
-    const stall = readJ(K.stall, { lat: SHOP.lat, lng: SHOP.lng });
-    km = haversineKm(stall.lat || SHOP.lat, stall.lng || SHOP.lng, addr.lat || SHOP.lat, addr.lng || SHOP.lng);
+    const addr = (currentUser.addresses || [])[selectedAddrIdx] || { lat: shopCoords.lat, lng: shopCoords.lng };
+    km = haversineKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
   }
 
   const deliveryFee = calcDeliveryFee(km, plates, orderType);
@@ -519,10 +601,11 @@ function calcSummary(kmOverride) {
   document.getElementById("sumDelivery").textContent = `₹${deliveryFee}`;
   document.getElementById("sumTotal").textContent = `₹${grandTotal}`;
 
+  const upiId = (window.CHASO_CONFIG && window.CHASO_CONFIG.upiId) || SHOP.upi;
   const upiDisp = document.getElementById("upiDisplay");
   const upiBtn = document.getElementById("upiPayBtn");
-  if (upiDisp) upiDisp.textContent = SHOP.upi;
-  if (upiBtn) upiBtn.href = `upi://pay?pa=${encodeURIComponent(SHOP.upi)}&pn=${encodeURIComponent(SHOP.name)}&am=${grandTotal}&cu=INR`;
+  if (upiDisp) upiDisp.textContent = upiId;
+  if (upiBtn) upiBtn.href = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(SHOP.name)}&am=${grandTotal}&cu=INR`;
 }
 
 function toggleUpiBox() {
@@ -536,13 +619,13 @@ function placeOrder() {
   const items = getSelectedCartItems();
   if (!items.length) return alert("Cart is empty.");
 
+  const shopCoords = getShopCoords();
   const plates = items.reduce((s, x) => s + x.qty, 0);
   const itemsTotal = items.reduce((s, x) => s + x.subtotal, 0);
   const orderType = document.getElementById("orderType")?.value || "Delivery";
   const payMode = document.getElementById("payMode")?.value || "COD";
-  const addr = (currentUser.addresses || [])[selectedAddrIdx] || { lat: SHOP.lat, lng: SHOP.lng };
-  const stall = readJ(K.stall, { lat: SHOP.lat, lng: SHOP.lng });
-  const km = haversineKm(stall.lat || SHOP.lat, stall.lng || SHOP.lng, addr.lat || SHOP.lat, addr.lng || SHOP.lng);
+  const addr = (currentUser.addresses || [])[selectedAddrIdx] || { lat: shopCoords.lat, lng: shopCoords.lng };
+  const km = haversineKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
   const deliveryFee = calcDeliveryFee(km, plates, orderType);
   const total = itemsTotal + deliveryFee;
 
@@ -552,7 +635,7 @@ function placeOrder() {
   const order = {
     id,
     customerName: currentUser.name,
-    customerPhone: currentUser.phone,
+    customerPhone: normalizePhone(currentUser.phone),
     address: addr,
     items,
     plates,
@@ -576,8 +659,11 @@ function placeOrder() {
   }
 
   const addrText = [addr.house, addr.street, addr.area, addr.district, addr.pincode].filter(Boolean).join(", ") || "Padiyur, Kangayam Road, Tiruppur";
-  const locLink = `https://maps.google.com/?q=${addr.lat || SHOP.lat},${addr.lng || SHOP.lng}`;
+  const lat = addr.lat || shopCoords.lat;
+  const lng = addr.lng || shopCoords.lng;
+  const locLink = `https://maps.google.com/?q=${lat},${lng}`;
   const lines = items.map((x) => `${x.name} x${x.qty} = Rs ${x.subtotal}`).join("\n");
+  const waNumber = (window.CHASO_CONFIG && window.CHASO_CONFIG.ownerWhatsApp) || `91${SHOP.phone}`;
   const msg = [
     `CHASO MOMOS Order #${id}`,
     `Customer: ${currentUser.name} (${currentUser.phone})`,
@@ -589,7 +675,7 @@ function placeOrder() {
     `Address: ${addrText}`,
     `Location: ${locLink}`
   ].join("\n");
-  window.open(`https://wa.me/91${SHOP.phone}?text=${encodeURIComponent(msg)}`, "_blank");
+  window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`, "_blank");
 
   cart = {};
   renderMenuCards();
@@ -603,7 +689,7 @@ function getActiveOrder() {
     if (found) return found;
   }
   if (currentUser) {
-    return orders.find((o) => o.customerPhone === currentUser.phone) || null;
+    return orders.find((o) => normalizePhone(o.customerPhone) === normalizePhone(currentUser.phone)) || null;
   }
   return orders[0] || null;
 }
@@ -666,7 +752,7 @@ function customerCancelOrder(orderId) {
   if (idx < 0) return;
   const flow = window.CHASO_ORDER_FLOW;
   if (flow && !flow.isCustomerCancelAllowed(orders[idx], Date.now())) {
-    alert("3-minute cancel window expired.");
+    alert("Cancel window expired.");
     renderTrack();
     return;
   }
@@ -682,16 +768,17 @@ function customerCancelOrder(orderId) {
 function initTrackMap(order, showLiveRider) {
   const el = document.getElementById("map");
   if (!el || typeof L === "undefined") return;
+  const shopCoords = getShopCoords();
   if (!map) {
-    map = L.map("map").setView([SHOP.lat, SHOP.lng], 13);
+    map = L.map("map").setView([shopCoords.lat, shopCoords.lng], 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
   }
-  const dest = order.address && order.address.lat ? [order.address.lat, order.address.lng] : [SHOP.lat + 0.01, SHOP.lng + 0.01];
+  const dest = order.address && order.address.lat ? [order.address.lat, order.address.lng] : [shopCoords.lat + 0.01, shopCoords.lng + 0.01];
   if (routeLine) map.removeLayer(routeLine);
-  routeLine = L.polyline([[SHOP.lat, SHOP.lng], dest], { color: "#8e1616" }).addTo(map);
+  routeLine = L.polyline([[shopCoords.lat, shopCoords.lng], dest], { color: "#8e1616" }).addTo(map);
 
   if (riderMarker) map.removeLayer(riderMarker);
-  const riderPos = showLiveRider ? [SHOP.lat + 0.005, SHOP.lng + 0.005] : [SHOP.lat, SHOP.lng];
+  const riderPos = showLiveRider ? [shopCoords.lat + 0.005, shopCoords.lng + 0.005] : [shopCoords.lat, shopCoords.lng];
   riderMarker = L.marker(riderPos).addTo(map).bindPopup(showLiveRider ? "Rider on the way" : "Chaso Momos Stall");
 }
 
@@ -712,7 +799,7 @@ function saveReview() {
 function renderHistory() {
   const listEl = document.getElementById("historyList");
   if (!listEl) return;
-  const orders = readJ(K.orders, []).filter((o) => !currentUser || o.customerPhone === currentUser.phone);
+  const orders = readJ(K.orders, []).filter((o) => !currentUser || normalizePhone(o.customerPhone) === normalizePhone(currentUser.phone));
   const flow = window.CHASO_ORDER_FLOW;
   listEl.innerHTML = orders.map((o) => {
     const st = String(o.status || "").toUpperCase() === "DELIVERED" && flow
@@ -762,10 +849,10 @@ document.addEventListener("DOMContentLoaded", () => {
   applyI18n();
   renderMenuCards();
 
-  const savedPhone = localStorage.getItem(K.session);
+  const savedPhone = normalizePhone(localStorage.getItem(K.session));
   if (savedPhone) {
     const users = readJ(K.users, []);
-    const found = users.find((u) => u.phone === savedPhone);
+    const found = users.find((u) => normalizePhone(u.phone) === savedPhone);
     if (found) {
       currentUser = found;
       showScreen("menu");
