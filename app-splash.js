@@ -5,11 +5,15 @@
   "use strict";
 
   const STORAGE_KEYS = {
-    dismissed: "chaso_splash_dismissed_v107",
     imageUrl: "chaso_splash_image_v107"
   };
 
-  const DEFAULT_SPLASH_IMAGE = "splash.png";
+  const IMAGE_CANDIDATES = [
+    "splash.png",
+    "splash.jpg",
+    "assets/splash.png",
+    "assets/splash.jpg"
+  ];
 
   function getSplashImageUrl() {
     try {
@@ -18,7 +22,7 @@
         return override.trim();
       }
     } catch (_) {}
-    return DEFAULT_SPLASH_IMAGE;
+    return IMAGE_CANDIDATES[0];
   }
 
   function setSplashImageUrl(url) {
@@ -27,27 +31,11 @@
       localStorage.setItem(STORAGE_KEYS.imageUrl, url.trim());
     } catch (_) {}
     const img = document.getElementById("chaso-splash-img");
-    if (img) img.src = url.trim();
-  }
-
-  function isDismissed() {
-    try {
-      return sessionStorage.getItem(STORAGE_KEYS.dismissed) === "1";
-    } catch (_) {
-      return false;
+    if (img) {
+      img.dataset.candidateIdx = "0";
+      img.style.display = "block";
+      img.src = url.trim();
     }
-  }
-
-  function markDismissed() {
-    try {
-      sessionStorage.setItem(STORAGE_KEYS.dismissed, "1");
-    } catch (_) {}
-  }
-
-  function resetDismissed() {
-    try {
-      sessionStorage.removeItem(STORAGE_KEYS.dismissed);
-    } catch (_) {}
   }
 
   function getLabels() {
@@ -74,7 +62,7 @@
         justify-content: flex-end;
         background: radial-gradient(circle at 50% 25%, #5c120d 0%, #240605 70%, #120202 100%);
         overflow: hidden;
-        transition: opacity 0.35s ease, visibility 0.35s ease;
+        transition: opacity 0.25s ease, visibility 0.25s ease;
       }
       #chaso-splash-overlay.chaso-splash-hidden {
         opacity: 0;
@@ -128,6 +116,17 @@
     document.head.appendChild(style);
   }
 
+  function advanceImageCandidate(img) {
+    const startIdx = Number(img.dataset.candidateIdx || "0");
+    const nextIdx = startIdx + 1;
+    if (nextIdx < IMAGE_CANDIDATES.length) {
+      img.dataset.candidateIdx = String(nextIdx);
+      img.src = IMAGE_CANDIDATES[nextIdx];
+      return;
+    }
+    img.style.display = "none";
+  }
+
   function buildOverlay(onGetStarted) {
     ensureStyles();
     let overlay = document.getElementById("chaso-splash-overlay");
@@ -140,11 +139,10 @@
       const img = document.createElement("img");
       img.id = "chaso-splash-img";
       img.alt = "Chaso Momos Festival Splash";
+      img.dataset.candidateIdx = "0";
       img.src = getSplashImageUrl();
       img.onerror = function () {
-        if (img.dataset.fallbackApplied) return;
-        img.dataset.fallbackApplied = "1";
-        img.style.display = "none";
+        advanceImageCandidate(img);
       };
 
       const scrim = document.createElement("div");
@@ -164,6 +162,13 @@
       overlay.appendChild(img);
       overlay.appendChild(scrim);
       document.body.appendChild(overlay);
+    } else {
+      const img = document.getElementById("chaso-splash-img");
+      if (img) {
+        img.dataset.candidateIdx = "0";
+        img.style.display = "block";
+        img.src = getSplashImageUrl();
+      }
     }
 
     const labels = getLabels();
@@ -174,7 +179,6 @@
 
     if (btnEl) {
       btnEl.onclick = function () {
-        markDismissed();
         hideSplash();
         if (typeof onGetStarted === "function") {
           onGetStarted();
@@ -202,13 +206,7 @@
   }
 
   function initSplash(options) {
-    const opts = options || {};
-    const forceShow = Boolean(opts.forceShow);
-    if (!forceShow && isDismissed()) {
-      hideSplash();
-      return;
-    }
-    showSplash(opts);
+    return showSplash(options || {});
   }
 
   global.ChasoSplash = {
@@ -216,9 +214,7 @@
     init: initSplash,
     show: showSplash,
     hide: hideSplash,
-    reset: resetDismissed,
     setImageUrl: setSplashImageUrl,
     getImageUrl: getSplashImageUrl
   };
 })(window);
-
