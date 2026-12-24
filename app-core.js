@@ -274,13 +274,20 @@ function showScreen(id, tabBtn) {
 
   const tabs = document.getElementById("appTabs");
   const drawerBtn = document.getElementById("drawerBtn");
+  const profileBtn = document.getElementById("headerProfileBtn");
   const loggedIn = !!currentUser;
   if (tabs) tabs.style.display = "none";
   if (drawerBtn) drawerBtn.style.display = loggedIn ? "grid" : "none";
+  if (profileBtn) profileBtn.style.display = loggedIn ? "grid" : "none";
+
+  document.querySelectorAll(".drawer-nav-btn[data-nav]").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-nav") === id);
+  });
 
   document.querySelectorAll("#appTabs button").forEach((b) => b.classList.remove("active"));
   if (tabBtn) tabBtn.classList.add("active");
 
+  if (typeof syncProfileHeaderAndDrawer === "function") syncProfileHeaderAndDrawer();
   updateStickyCartBar();
   if (id === "checkout") renderCheckout();
   if (id === "track") renderTrack();
@@ -343,6 +350,7 @@ async function loginUser() {
   }
 
   currentUser = found;
+  window.currentUser = found;
   selectedAddrIdx = 0;
   saveSession(found.phone);
   showScreen("menu");
@@ -377,11 +385,15 @@ function registerUser() {
 
   const users = readJ(K.users, []);
   const existingIdx = users.findIndex((u) => normalizePhone(u.phone) === phone);
+  const existing = existingIdx >= 0 ? users[existingIdx] : {};
   const userObj = {
     name,
     phone,
+    altPhone: existing.altPhone || "",
+    email: existing.email || "",
+    profilePhoto: existing.profilePhoto || "",
     pin,
-    addresses: existingIdx >= 0 ? users[existingIdx].addresses : [addr],
+    addresses: existingIdx >= 0 ? existing.addresses : [addr],
     updatedAt: new Date().toISOString()
   };
   if (existingIdx >= 0) users[existingIdx] = userObj;
@@ -392,6 +404,7 @@ function registerUser() {
   }
 
   currentUser = userObj;
+  window.currentUser = userObj;
   selectedAddrIdx = 0;
   saveSession(phone);
   showScreen("menu");
@@ -399,25 +412,34 @@ function registerUser() {
 
 function logoutUser() {
   currentUser = null;
+  window.currentUser = null;
   localStorage.removeItem(K.session);
   showScreen("login");
 }
 
-window.updateChasoProfile = function (newName, newPhone) {
+window.updateChasoProfile = function (newName, newPhone, extra) {
   if (!currentUser) return false;
+  const oldPhone = normalizePhone(currentUser.phone);
   const cleanPhone = normalizePhone(newPhone || currentUser.phone) || currentUser.phone;
   const users = readJ(K.users, []);
-  const idx = users.findIndex((u) => normalizePhone(u.phone) === normalizePhone(currentUser.phone));
+  const idx = users.findIndex((u) => normalizePhone(u.phone) === oldPhone);
   currentUser.name = String(newName || currentUser.name).trim();
   currentUser.phone = cleanPhone;
+  if (extra && typeof extra === "object") {
+    if (extra.altPhone !== undefined) currentUser.altPhone = normalizePhone(extra.altPhone);
+    if (extra.email !== undefined) currentUser.email = String(extra.email || "").trim();
+    if (extra.profilePhoto !== undefined) currentUser.profilePhoto = String(extra.profilePhoto || "");
+  }
   currentUser.updatedAt = new Date().toISOString();
+  window.currentUser = currentUser;
   if (idx >= 0) users[idx] = currentUser;
+  else users.push(currentUser);
   writeJ(K.users, users);
   if (typeof window.syncUserToCloud === "function") {
     window.syncUserToCloud(currentUser).catch(() => {});
   }
   saveSession(currentUser.phone);
-  renderCheckout();
+  if (document.getElementById("checkout")?.classList.contains("active")) renderCheckout();
   return true;
 };
 
@@ -827,6 +849,9 @@ function placeOrder() {
     id,
     customerName: currentUser.name,
     customerPhone: normalizePhone(currentUser.phone),
+    customerAltPhone: currentUser.altPhone || "",
+    customerEmail: currentUser.email || "",
+    customerPhoto: currentUser.profilePhoto || "",
     address: addr,
     items,
     plates,
@@ -853,6 +878,7 @@ function placeOrder() {
     window.syncOrderToCloud(order).catch(() => {});
   }
 
+  // Text-only WhatsApp payload: never includes customer photo/data-URL
   const addrText = [addr.house, addr.street, addr.area, addr.district, addr.pincode].filter(Boolean).join(", ") || "Padiyur, Kangayam Road, Tiruppur";
   const lat = addr.lat || shopCoords.lat;
   const lng = addr.lng || shopCoords.lng;
@@ -862,6 +888,7 @@ function placeOrder() {
   const msg = [
     `CHASO MOMOS Order #${id}`,
     `Customer: ${currentUser.name} (${currentUser.phone})`,
+    currentUser.altPhone ? `Alt Phone: ${currentUser.altPhone}` : "",
     `Type: ${orderType} | Payment: ${payMode}`,
     lines,
     cookingInstruction ? `Cooking Note: ${cookingInstruction}` : "",
