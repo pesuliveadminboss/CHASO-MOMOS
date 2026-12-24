@@ -130,7 +130,7 @@ function hydrateControls() {
   apply24HrTo12HrPickers(ctrl.openTime || "16:00", ctrl.closeTime || "19:00");
   calcHours();
 
-  const stall = sRead(SK.stall, { address: "Padiyur, Kangayam Road, Tiruppur", lat: 11.0168, lng: 76.9558 });
+  const stall = sRead(SK.stall, { address: "Padiyur, Kangayam Road, Tiruppur", lat: 11.08515, lng: 77.47680 });
   const addrEl = document.getElementById("stallAddrInput");
   const latEl = document.getElementById("stallLatInput");
   const lngEl = document.getElementById("stallLngInput");
@@ -346,8 +346,8 @@ function fetchStallGPS() {
 function saveStallSetup() {
   const stall = {
     address: (document.getElementById("stallAddrInput")?.value || "").trim(),
-    lat: parseFloat(document.getElementById("stallLatInput")?.value) || 11.0168,
-    lng: parseFloat(document.getElementById("stallLngInput")?.value) || 76.9558
+    lat: parseFloat(document.getElementById("stallLatInput")?.value) || 11.08515,
+    lng: parseFloat(document.getElementById("stallLngInput")?.value) || 77.47680
   };
   sWrite(SK.stall, stall);
   alert("Stall saved!");
@@ -457,6 +457,8 @@ function renderOrdersList(orders) {
     const remText = flow ? flow.formatCountdown(remMs) : "00:00";
     const code = o.deliveryCode || (flow ? flow.generateDeliveryCode(o.id) : "1234");
     const isOpen = expandedOrderId === o.id;
+    const tipLine = Number(o.deliveryTip || 0) > 0 ? `<div>🛵 Delivery Tip (UPI): <strong>₹${o.deliveryTip}</strong></div>` : "";
+    const noteLine = o.cookingInstruction ? `<div>🍽️ Cooking Instruction: <strong>${o.cookingInstruction}</strong></div>` : "";
 
     return `
       <div class="card">
@@ -471,6 +473,8 @@ function renderOrdersList(orders) {
           <div class="detail-box">
             <div>Phone: ${o.customerPhone || "-"}</div>
             <div>Timer left: ${remText}</div>
+            ${noteLine}
+            ${tipLine}
             <div class="item-lines">${(o.items || []).map((x) => `${x.name} x${x.qty} = ₹${x.subtotal}`).join("<br/>")}</div>
           </div>
           <label>Delivery Code (Verify or Seller Override)</label>
@@ -604,4 +608,3 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }, 1000);
 });
-      
