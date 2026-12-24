@@ -13,7 +13,7 @@
   };
 
   const MAX_FAILED_ATTEMPTS = 5;
-  const LOCK_DURATION_MS = 2 * 60 * 1000; // 2 minutes
+  const LOCK_DURATION_MS = 2 * 60 * 1000;
 
   function normalizePhone(phone) {
     return String(phone || "").replace(/\D/g, "").slice(-10);
@@ -68,7 +68,6 @@
     if (normalized.length !== 10) return null;
     const db = getFirestoreDb();
     if (!db) return null;
-
     try {
       const docRef = db.collection("users").doc(normalized);
       const snap = await docRef.get();
@@ -84,7 +83,6 @@
     if (normalized.length !== 10) return false;
     const db = getFirestoreDb();
     if (!db) return false;
-
     try {
       await db.collection("users").doc(normalized).set(userRecord, { merge: true });
       return true;
@@ -104,9 +102,9 @@
 
   function hasSecurityQuestion(user) {
     if (!user) return false;
-    const qIdx = user.securityQuestionIndex;
-    const ansHash = user.securityAnswerHash;
-    return typeof qIdx === "number" && qIdx >= 0 && Boolean(ansHash);
+    return typeof user.securityQuestionIndex === "number" &&
+      user.securityQuestionIndex >= 0 &&
+      Boolean(user.securityAnswerHash);
   }
 
   function getAttemptState(key) {
@@ -173,28 +171,14 @@
     if (normalized.length !== 10) {
       return { status: "invalid", user: null, missingSecurityQuestion: false };
     }
-
     const localUser = findLocalUser(normalized);
     const cloudUser = await findUserInCloud(normalized);
     const existing = cloudUser || localUser;
-
-    if (!existing) {
-      return { status: "new", user: null, missingSecurityQuestion: false };
-    }
-
+    if (!existing) return { status: "new", user: null, missingSecurityQuestion: false };
     if (!hasSecurityQuestion(existing)) {
-      return {
-        status: "missing_security_question",
-        user: existing,
-        missingSecurityQuestion: true
-      };
+      return { status: "missing_security_question", user: existing, missingSecurityQuestion: true };
     }
-
-    return {
-      status: "already_exists",
-      user: existing,
-      missingSecurityQuestion: false
-    };
+    return { status: "already_exists", user: existing, missingSecurityQuestion: false };
   }
 
   async function registerCustomer(payload) {
@@ -206,7 +190,6 @@
 
     const inspection = await inspectRegistrationPhone(phone);
 
-    // Legacy user without security question: enable only missing security question update
     if (inspection.status === "missing_security_question") {
       const qIdx = Number(data.securityQuestionIndex);
       const ans = normalizeText(data.securityAnswer);
@@ -218,41 +201,29 @@
           message: "Please select a security question and enter your answer to lock it."
         };
       }
-
       const users = loadUsers();
-      const idx = users.findIndex(function (u) {
-        return normalizePhone(u.phone) === phone;
-      });
-
-      const baseUser = inspection.user || { phone: phone };
-      const updatedUser = Object.assign({}, baseUser, {
+      const idx = users.findIndex(function (u) { return normalizePhone(u.phone) === phone; });
+      const updatedUser = Object.assign({}, inspection.user || { phone: phone }, {
         phone: phone,
         securityQuestionIndex: qIdx,
         securityAnswerHash: simpleHash(phone + ":" + qIdx + ":" + ans),
         securityLockedAt: Date.now()
       });
-
-      if (idx >= 0) {
-        users[idx] = updatedUser;
-      } else {
-        users.push(updatedUser);
-      }
+      if (idx >= 0) users[idx] = updatedUser;
+      else users.push(updatedUser);
       saveUsers(users);
       await syncUserToCloud(updatedUser);
-
       setCustomerSession(updatedUser);
-      return {
-        ok: true,
-        code: "SECURITY_QUESTION_LOCKED",
-        user: updatedUser
-      };
+      return { ok: true, code: "SECURITY_QUESTION_LOCKED", user: updatedUser };
     }
 
     if (inspection.status === "already_exists") {
       return {
         ok: false,
         code: "ALREADY_EXISTS",
-        message: global.ChasoI18n ? global.ChasoI18n.t("alreadyExistsMsg") : "Already Exists / Already a User. Please go to the Login Page."
+        message: global.ChasoI18n
+          ? global.ChasoI18n.t("alreadyExistsMsg")
+          : "Already Exists / Already a User. Please go to the Login Page."
       };
     }
 
@@ -280,13 +251,7 @@
     const newUser = {
       phone: phone,
       name: name,
-      address: {
-        doorNo: doorNo,
-        street: street,
-        area: area,
-        district: district,
-        pincode: pincode
-      },
+      address: { doorNo: doorNo, street: street, area: area, district: district, pincode: pincode },
       pinHash: simpleHash(phone + ":pin:" + pin),
       securityQuestionIndex: qIdx,
       securityAnswerHash: simpleHash(phone + ":" + qIdx + ":" + ans),
@@ -298,9 +263,32 @@
     users.push(newUser);
     saveUsers(users);
     await syncUserToCloud(newUser);
-
     setCustomerSession(newUser);
     return { ok: true, code: "REGISTERED", user: newUser };
+  }
+
+  function loginCustomer(phone, pin) {
+    const normalized = normalizePhone(phone);
+    const cleanPin = String(pin || "").replace(/\D/g, "");
+    if (normalized.length !== 10 || cleanPin.length !== 4) {
+      return { ok: false, code: "INVALID_INPUT", message: "Enter valid 10-digit phone and 4-digit PIN." };
+    }
+    const lockInfo = isLocked("cust_login_" + normalized);
+    if (lockInfo.locked) {
+      return { ok: false, code: "LOCKED", message: "Too many failed attempts. Try again in " + lockInfo.remainingSeconds + "s." };
+    }
+    const user = findLocalUser(normalized);
+    if (!user) {
+      recordFailedAttempt("cust_login_" + normalized);
+      return { ok: false, code: "NOT_REGISTERED", message: "Number Not Registered." };
+    }
+    if (user.pinHash !== simpleHash(normalized + ":pin:" + cleanPin)) {
+      recordFailedAttempt("cust_login_" + normalized);
+      return { ok: false, code: "WRONG_PIN", message: "Wrong PIN." };
+    }
+    clearAttemptState("cust_login_" + normalized);
+    setCustomerSession(user);
+    return { ok: true, user: user };
   }
 
   async function verifyCustomerForReset(phone) {
@@ -331,32 +319,20 @@
     const normalized = normalizePhone(phone);
     const lockInfo = isLocked("reset_" + normalized);
     if (lockInfo.locked) {
-      return {
-        ok: false,
-        code: "LOCKED",
-        message: "Too many failed attempts. Try again in " + lockInfo.remainingSeconds + "s."
-      };
+      return { ok: false, code: "LOCKED", message: "Too many failed attempts. Try again in " + lockInfo.remainingSeconds + "s." };
     }
-
     const user = findLocalUser(normalized);
-    if (!user) {
-      return { ok: false, code: "NOT_REGISTERED", message: "Number Not Registered" };
-    }
+    if (!user) return { ok: false, code: "NOT_REGISTERED", message: "Number Not Registered" };
 
     if (mode === "question") {
       const qIdx = Number(user.securityQuestionIndex);
-      const expectedHash = user.securityAnswerHash;
       const givenHash = simpleHash(normalized + ":" + qIdx + ":" + normalizeText(value));
-      if (expectedHash && givenHash === expectedHash) {
+      if (user.securityAnswerHash && givenHash === user.securityAnswerHash) {
         clearAttemptState("reset_" + normalized);
         return { ok: true, code: "QUESTION_OK" };
       }
       recordFailedAttempt("reset_" + normalized);
-      return {
-        ok: false,
-        code: "WRONG_ANSWER",
-        message: global.ChasoI18n ? global.ChasoI18n.t("wrongAnswerError") : "Wrong Answer"
-      };
+      return { ok: false, code: "WRONG_ANSWER", message: "Wrong Answer" };
     }
 
     if (mode === "old_pin") {
@@ -366,11 +342,7 @@
         return { ok: true, code: "OLD_PIN_OK" };
       }
       recordFailedAttempt("reset_" + normalized);
-      return {
-        ok: false,
-        code: "WRONG_PIN",
-        message: global.ChasoI18n ? global.ChasoI18n.t("wrongPinError") : "Wrong PIN"
-      };
+      return { ok: false, code: "WRONG_PIN", message: "Wrong PIN" };
     }
 
     return { ok: false, code: "INVALID_MODE", message: "Invalid verification mode." };
@@ -383,20 +355,14 @@
     if (pin.length !== 4 || pin !== confirm) {
       return { ok: false, code: "PIN_MISMATCH", message: "New PIN and Confirm New PIN must match (4 digits)." };
     }
-
     const users = loadUsers();
-    const idx = users.findIndex(function (u) {
-      return normalizePhone(u.phone) === normalized;
-    });
-    if (idx < 0) {
-      return { ok: false, code: "NOT_REGISTERED", message: "Number Not Registered" };
-    }
+    const idx = users.findIndex(function (u) { return normalizePhone(u.phone) === normalized; });
+    if (idx < 0) return { ok: false, code: "NOT_REGISTERED", message: "Number Not Registered" };
 
     users[idx].pinHash = simpleHash(normalized + ":pin:" + pin);
     users[idx].pinUpdatedAt = Date.now();
     saveUsers(users);
     await syncUserToCloud(users[idx]);
-
     return { ok: true, code: "PIN_UPDATED", message: "PIN updated successfully." };
   }
 
@@ -404,11 +370,7 @@
     try {
       sessionStorage.setItem(
         STORAGE_KEYS.customerSession,
-        JSON.stringify({
-          phone: normalizePhone(user.phone),
-          name: user.name || "Customer",
-          loggedInAt: Date.now()
-        })
+        JSON.stringify({ phone: normalizePhone(user.phone), name: user.name || "Customer", loggedInAt: Date.now() })
       );
     } catch (_) {}
   }
@@ -438,7 +400,7 @@
       phone: "",
       alternateNumbers: [],
       avatarUrl: "",
-      passwordHash: simpleHash("seller:chaso123"),
+      passwordHash: simpleHash("seller:7237"),
       securityQuestionIndex: 0,
       securityAnswerHash: ""
     };
@@ -453,21 +415,14 @@
   function verifySellerPassword(password) {
     const lockInfo = isLocked("seller_login");
     if (lockInfo.locked) {
-      return {
-        ok: false,
-        code: "LOCKED",
-        message: "Too many failed attempts. Try again in " + lockInfo.remainingSeconds + "s."
-      };
+      return { ok: false, code: "LOCKED", message: "Too many failed attempts. Try again in " + lockInfo.remainingSeconds + "s." };
     }
     const profile = getSellerProfile();
     const givenHash = simpleHash("seller:" + String(password || ""));
     if (givenHash === profile.passwordHash) {
       clearAttemptState("seller_login");
       try {
-        sessionStorage.setItem(
-          STORAGE_KEYS.sellerSession,
-          JSON.stringify({ authenticated: true, loggedInAt: Date.now() })
-        );
+        sessionStorage.setItem(STORAGE_KEYS.sellerSession, JSON.stringify({ authenticated: true, loggedInAt: Date.now() }));
       } catch (_) {}
       return { ok: true };
     }
@@ -498,6 +453,7 @@
     simpleHash: simpleHash,
     inspectRegistrationPhone: inspectRegistrationPhone,
     registerCustomer: registerCustomer,
+    loginCustomer: loginCustomer,
     verifyCustomerForReset: verifyCustomerForReset,
     verifyResetChallenge: verifyResetChallenge,
     applyNewCustomerPin: applyNewCustomerPin,
