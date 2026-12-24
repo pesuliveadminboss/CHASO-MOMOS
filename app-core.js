@@ -209,6 +209,10 @@ function renderMenuCards() {
   const allItems = window.CHASO_SELLER_OPS ? window.CHASO_SELLER_OPS.getMenuItems() : [];
   if (!allItems.length) return;
 
+  if (typeof refreshDynamicRatingBadges === "function") {
+    refreshDynamicRatingBadges();
+  }
+
   const items = allItems.filter((it) => {
     const isNonVeg = it.type === "NON_VEG";
     if (activeMenuFilter === "VEG") return !isNonVeg;
@@ -228,11 +232,15 @@ function renderMenuCards() {
       ? `<span class="diet-mark non-veg"><span class="diet-dot"></span>Non-Veg</span>`
       : `<span class="diet-mark veg"><span class="diet-dot"></span>Veg</span>`;
     const bestHtml = it.bestseller ? `<span class="menu-badge">BEST SELLER</span>` : "";
+    const dishRating = typeof getDynamicRatingSummary === "function"
+      ? getDynamicRatingSummary(it.id)
+      : { rating: "4.8", count: 0 };
+    const ratingText = dishRating.count > 0 ? `★ ${dishRating.rating} (${dishRating.count})` : `★ ${dishRating.rating}`;
 
     return `
       <div class="card menu-row">
         <div class="menu-left">
-          <div class="menu-tags-row">${symbolHtml}${bestHtml}</div>
+          <div class="menu-tags-row">${symbolHtml}${bestHtml}<span class="menu-badge" style="background:#fef3c7;color:#92400e">${ratingText}</span></div>
           <strong class="menu-title">${it.name}</strong>
           <div class="menu-price-big">₹${it.price}</div>
           <div class="menu-promo">${promo || ""}</div>
@@ -913,4 +921,3 @@ function placeOrder() {
   renderMenuCards();
   showScreen("track");
 }
-   
