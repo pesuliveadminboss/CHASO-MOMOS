@@ -1,346 +1,193 @@
-function calcDeliveryFee(km, plates, orderType, addr, itemsTotal) {
-  if (window.CHASO_DELIVERY_ENGINE && typeof window.CHASO_DELIVERY_ENGINE.calculateDeliveryQuote === "function") {
-    const q = window.CHASO_DELIVERY_ENGINE.calculateDeliveryQuote({
-      address: addr || getShopCoords(),
-      plates,
-      itemsTotal: itemsTotal || 0,
-      orderType
+// Chaso Momos - Checkout, Delivery Rules & Order Calculation Module
+// Version: v107
+
+(function (global) {
+  "use strict";
+
+  const STORAGE_KEYS = {
+    deliveryRules: "chaso_delivery_rules_v107",
+    orders: "chaso_orders_v107",
+    cart: "chaso_cart_v107"
+  };
+
+  const DEFAULT_DELIVERY_RULES = {
+    freeRadiusKm: 5,
+    midRadiusKm: 10,
+    maxRadiusKm: 20,
+    midRatePerKm: 10,   // 5 - 10 km: ₹10/km
+    farRatePerKm: 15,   // 10 - 20 km: ₹15/km
+    tickerText: "FREE Delivery 0-5 km | 5-10 km: ₹10/km | 10-20 km: ₹15/km | Max 20 km"
+  };
+
+  function getDeliveryRules() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.deliveryRules);
+      if (raw) {
+        return Object.assign({}, DEFAULT_DELIVERY_RULES, JSON.parse(raw));
+      }
+    } catch (_) {}
+    return Object.assign({}, DEFAULT_DELIVERY_RULES);
+  }
+
+  function saveDeliveryRules(rules) {
+    const merged = Object.assign({}, DEFAULT_DELIVERY_RULES, rules || {});
+    try {
+      localStorage.setItem(STORAGE_KEYS.deliveryRules, JSON.stringify(merged));
+    } catch (_) {}
+    return merged;
+  }
+
+  function calculateDeliveryFee(distanceKm) {
+    const rules = getDeliveryRules();
+    const d = Number(distanceKm);
+    if (!Number.isFinite(d) || d < 0) {
+      return { allowed: false, fee: 0, label: "Invalid distance" };
+    }
+    if (d > rules.maxRadiusKm) {
+      return {
+        allowed: false,
+        fee: 0,
+        label: "Outside delivery radius (Max " + rules.maxRadiusKm + " km)"
+      };
+    }
+    if (d <= rules.freeRadiusKm) {
+      return { allowed: true, fee: 0, label: "FREE Delivery (0-" + rules.freeRadiusKm + " km)" };
+    }
+    if (d <= rules.midRadiusKm) {
+      const extraKm = Math.ceil(d - rules.freeRadiusKm);
+      const fee = extraKm * rules.midRatePerKm;
+      return {
+        allowed: true,
+        fee: fee,
+        label: "₹" + rules.midRatePerKm + "/km beyond " + rules.freeRadiusKm + " km"
+      };
+    }
+    const midKm = rules.midRadiusKm - rules.freeRadiusKm;
+    const farKm = Math.ceil(d - rules.midRadiusKm);
+    const fee = (midKm * rules.midRatePerKm) + (farKm * rules.farRatePerKm);
+    return {
+      allowed: true,
+      fee: fee,
+      label: "₹" + rules.midRatePerKm + "/km (5-10 km) + ₹" + rules.farRatePerKm + "/km (10-20 km)"
+    };
+  }
+
+  function loadCart() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.cart);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveCart(items) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(Array.isArray(items) ? items : []));
+    } catch (_) {}
+  }
+
+  function calculateCartTotals(items, distanceKm) {
+    const list = Array.isArray(items) ? items : loadCart();
+    let subtotal = 0;
+    let totalQty = 0;
+
+    list.forEach(function (item) {
+      const price = Number(item.price) || 0;
+      const qty = Number(item.qty) || 0;
+      subtotal += price * qty;
+      totalQty += qty;
     });
-    return q.fee;
-  }
-  if (orderType === "Pickup" || plates <= 0) return 0;
-  if (km <= 5) return 0;
-  if (km <= 10) return plates === 1 ? 25 : 0;
-  if (km <= 20) return (plates === 1 ? 25 : 0) * 2;
-  return 60;
-}
 
-function goCheckout() {
-  if (getShopControl().mode !== "OPEN") return alert("Shop is currently closed.");
-  const items = getSelectedCartItems();
-  if (!items.length) return alert("Select at least 1 plate.");
-  showScreen("checkout");
-}
-
-function setOrderMode(mode) {
-  const orderTypeEl = document.getElementById("orderType");
-  if (orderTypeEl) orderTypeEl.value = mode === "Pickup" ? "Pickup" : "Delivery";
-  document.getElementById("modeDeliveryBtn")?.classList.toggle("active", mode !== "Pickup");
-  document.getElementById("modePickupBtn")?.classList.toggle("active", mode === "Pickup");
-  calcSummary();
-}
-
-function selectDeliveryTip(amount) {
-  deliveryTip = deliveryTip === amount ? 0 : amount;
-  const customBox = document.getElementById("customTipBox");
-  const customInput = document.getElementById("customTipInput");
-  if (customBox) customBox.style.display = "none";
-  if (customInput) customInput.value = "";
-  updateTipUI();
-  calcSummary();
-}
-
-function toggleCustomTipInput() {
-  const box = document.getElementById("customTipBox");
-  if (!box) return;
-  const show = box.style.display === "none";
-  box.style.display = show ? "block" : "none";
-  if (show) document.getElementById("customTipInput")?.focus();
-}
-
-function applyCustomTip(val) {
-  const n = Math.max(0, parseInt(val, 10) || 0);
-  deliveryTip = n;
-  updateTipUI();
-  calcSummary();
-}
-
-function updateTipUI() {
-  const presets = [10, 20, 30, 50];
-  document.querySelectorAll("#checkout .tip-chip[data-tip]").forEach((btn) => {
-    const t = Number(btn.getAttribute("data-tip") || 0);
-    btn.classList.toggle("active", deliveryTip === t);
-  });
-  const addMoreBtn = document.getElementById("tipAddMoreBtn");
-  if (addMoreBtn) {
-    addMoreBtn.classList.toggle("active", deliveryTip > 0 && !presets.includes(deliveryTip));
-  }
-  const badge = document.getElementById("tipActiveBadge");
-  if (badge) badge.textContent = `₹${deliveryTip}`;
-
-  const tipBtn = document.getElementById("tipUpiBtn");
-  if (tipBtn) {
-    const upiId = (window.CHASO_CONFIG && window.CHASO_CONFIG.upiId) || SHOP.upi;
-    if (deliveryTip > 0) {
-      tipBtn.style.display = "inline-block";
-      tipBtn.textContent = `Pay ₹${deliveryTip} Tip via UPI`;
-      tipBtn.href = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(SHOP.name + " Delivery Tip")}&am=${deliveryTip}&cu=INR`;
-    } else {
-      tipBtn.style.display = "none";
-    }
-  }
-}
-
-function computeSellerSyncedTimingText(ctrl, orderType) {
-  const flow = window.CHASO_ORDER_FLOW;
-  const open12 = flow ? flow.format12Hour(ctrl.openTime || "16:00") : (ctrl.openTime || "04:00 PM");
-  const close12 = flow ? flow.format12Hour(ctrl.closeTime || "19:00") : (ctrl.closeTime || "07:00 PM");
-  const [oh, om] = String(ctrl.openTime || "16:00").split(":").map(Number);
-  const [ch, cm] = String(ctrl.closeTime || "19:00").split(":").map(Number);
-  let spanMins = ((ch || 19) * 60 + (cm || 0)) - ((oh || 16) * 60 + (om || 0));
-  if (spanMins <= 0) spanMins += 24 * 60;
-  const ready = new Date(Date.now() + 60 * 60000);
-  const readyStr = ready.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true });
-  const rangeText = spanMins >= 120
-    ? `${open12} - ${close12}`
-    : `Ready around ${readyStr}`;
-  return {
-    rangeText,
-    readyStr,
-    summaryLine: orderType === "Pickup"
-      ? `15-20 mins • ${rangeText}`
-      : `15-25 mins • ${rangeText}`
-  };
-}
-
-function renderCheckoutItems() {
-  const box = document.getElementById("checkoutItemsList");
-  if (!box) return;
-  const items = getSelectedCartItems();
-  const titleEl = document.getElementById("chkHeaderTitle");
-  const count = items.reduce((s, x) => s + x.qty, 0);
-  if (titleEl) titleEl.textContent = `Checkout (${count} ${count === 1 ? "item" : "items"})`;
-
-  if (!items.length) {
-    box.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:6px 0">No items in cart. Tap ← to add momos.</div>`;
-    return;
+    const delivery = calculateDeliveryFee(distanceKm);
+    return {
+      itemCount: totalQty,
+      subtotal: subtotal,
+      deliveryFee: delivery.allowed ? delivery.fee : 0,
+      deliveryAllowed: delivery.allowed,
+      deliveryLabel: delivery.label,
+      total: subtotal + (delivery.allowed ? delivery.fee : 0)
+    };
   }
 
-  box.innerHTML = items.map((it) => {
-    const isNonVeg = it.type === "NON_VEG";
-    const mark = isNonVeg
-      ? `<span class="diet-mark non-veg"><span class="diet-dot"></span>Non-Veg</span>`
-      : `<span class="diet-mark veg"><span class="diet-dot"></span>Veg</span>`;
-    return `
-      <div class="cart-item-row">
-        <div style="min-width:0;flex:1">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${mark}<strong style="font-size:13px">${it.name}</strong></div>
-          <div style="font-size:11px;color:var(--muted);margin-top:2px">Served with spicy momo chutney • ${it.pieces} pcs • ₹${it.price}</div>
-        </div>
-        <div style="text-align:right;flex-shrink:0">
-          <div class="cart-qty-ctrl">
-            <button type="button" onclick="changeQty('${it.id}',-1)">-</button>
-            <span>${it.qty}</span>
-            <button type="button" onclick="changeQty('${it.id}',1)">+</button>
-          </div>
-          <div style="font-size:12px;font-weight:900;margin-top:3px">₹${it.subtotal}</div>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
-
-function renderCheckout() {
-  if (!currentUser) return;
-  const shopCoords = getShopCoords();
-  const addrs = currentUser.addresses || [];
-  const sel = document.getElementById("addrSelect");
-  if (sel) {
-    sel.innerHTML = addrs.map((a, i) => `<option value="${i}" ${i === selectedAddrIdx ? "selected" : ""}>${a.type || "Addr"} - ${a.area || a.street || "Saved"}</option>`).join("");
-  }
-  const addr = addrs[selectedAddrIdx] || { lat: shopCoords.lat, lng: shopCoords.lng };
-  document.getElementById("chkNamePhone").textContent = `Delivering to: ${addr.type || "Home"} • ${currentUser.name}`;
-  const compactAddr = [addr.house, addr.street, addr.area, addr.pincode].filter(Boolean).join(", ") || "Padiyur, Kangayam Road, Tiruppur";
-  document.getElementById("chkAddrText").textContent = `${compactAddr} (${currentUser.phone})`;
-
-  const km = haversineKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
-  document.getElementById("distInfo").textContent = `Distance: ${km.toFixed(1)} km`;
-
-  const ctrl = getShopControl();
-  const orderTypeEl = document.getElementById("orderType");
-  if (ctrl.pickupOnly && orderTypeEl) {
-    orderTypeEl.value = "Pickup";
-  }
-  const activeMode = orderTypeEl?.value || "Delivery";
-  document.getElementById("modeDeliveryBtn")?.classList.toggle("active", activeMode !== "Pickup");
-  document.getElementById("modePickupBtn")?.classList.toggle("active", activeMode === "Pickup");
-
-  renderCheckoutItems();
-  updateTipUI();
-  calcSummary(km);
-  toggleUpiBox();
-}
-
-function onSelectAddress() {
-  const sel = document.getElementById("addrSelect");
-  selectedAddrIdx = parseInt(sel?.value || "0", 10) || 0;
-  renderCheckout();
-}
-
-function calcSummary(kmOverride) {
-  if (!currentUser) return;
-  const shopCoords = getShopCoords();
-  const items = getSelectedCartItems();
-  const plates = items.reduce((s, x) => s + x.qty, 0);
-  const itemsTotal = items.reduce((s, x) => s + x.subtotal, 0);
-  const orderType = document.getElementById("orderType")?.value || "Delivery";
-  const addr = (currentUser.addresses || [])[selectedAddrIdx] || { lat: shopCoords.lat, lng: shopCoords.lng };
-
-  let km = kmOverride;
-  if (typeof km !== "number") {
-    km = haversineKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
-  }
-
-  const quote = window.CHASO_DELIVERY_ENGINE?.calculateDeliveryQuote
-    ? window.CHASO_DELIVERY_ENGINE.calculateDeliveryQuote({ address: addr, plates, itemsTotal, orderType })
-    : { fee: calcDeliveryFee(km, plates, orderType), outsideRadius: false, blockMessage: "" };
-
-  const deliveryFee = quote.fee;
-  const tipAmt = Number(deliveryTip) || 0;
-  const grandTotal = itemsTotal + deliveryFee + tipAmt;
-
-  const perkEl = document.getElementById("deliveryPerkBanner");
-  if (perkEl) {
-    if (quote.outsideRadius) {
-      perkEl.className = "delivery-perk-banner paid";
-      perkEl.textContent = `❌ ${quote.blockMessage}`;
-    } else if (orderType === "Pickup" || deliveryFee === 0) {
-      perkEl.className = "delivery-perk-banner";
-      perkEl.textContent = "Yay! Free Delivery applied on this order!";
-    } else {
-      perkEl.className = "delivery-perk-banner paid";
-      perkEl.textContent = `Delivery charge ₹${deliveryFee} (${km.toFixed(1)} km)`;
+  function loadOrders() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.orders);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
     }
   }
 
-  const ctrl = getShopControl();
-  const timing = computeSellerSyncedTimingText(ctrl, orderType);
-  const timingEl = document.getElementById("deliveryTimingText");
-  if (timingEl) timingEl.textContent = timing.summaryLine;
-  const readyEl = document.getElementById("readyTime");
-  if (readyEl) readyEl.value = timing.readyStr;
-
-  document.getElementById("sumPlates").textContent = String(plates);
-  document.getElementById("sumItems").textContent = `₹${itemsTotal}`;
-  document.getElementById("sumDelivery").textContent = quote.outsideRadius ? "BLOCKED" : (deliveryFee === 0 ? "FREE" : `₹${deliveryFee}`);
-
-  const tipRow = document.getElementById("tipBillRow");
-  const tipVal = document.getElementById("sumTip");
-  if (tipRow) tipRow.style.display = tipAmt > 0 ? "flex" : "none";
-  if (tipVal) tipVal.textContent = `₹${tipAmt}`;
-
-  document.getElementById("sumTotal").textContent = `₹${grandTotal}`;
-  const ctaTotal = document.getElementById("chkCtaTotal");
-  if (ctaTotal) ctaTotal.textContent = `₹${grandTotal} ➔`;
-
-  const btnConfirm = document.getElementById("btnConfirmOrder");
-  if (btnConfirm) btnConfirm.disabled = ctrl.mode !== "OPEN" || plates <= 0 || !!quote.outsideRadius;
-
-  const upiId = (window.CHASO_CONFIG && window.CHASO_CONFIG.upiId) || SHOP.upi;
-  const upiDisp = document.getElementById("upiDisplay");
-  const upiBtn = document.getElementById("upiPayBtn");
-  if (upiDisp) upiDisp.textContent = upiId;
-  if (upiBtn) upiBtn.href = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(SHOP.name)}&am=${grandTotal}&cu=INR`;
-}
-
-function toggleUpiBox() {
-  const mode = document.getElementById("payMode")?.value || "COD";
-  const box = document.getElementById("upiBox");
-  if (box) box.style.display = mode === "UPI" ? "block" : "none";
-}
-
-function placeOrder() {
-  if (!currentUser || getShopControl().mode !== "OPEN") return;
-  const items = getSelectedCartItems();
-  if (!items.length) return alert("Cart is empty.");
-
-  const shopCoords = getShopCoords();
-  const plates = items.reduce((s, x) => s + x.qty, 0);
-  const itemsTotal = items.reduce((s, x) => s + x.subtotal, 0);
-  const orderType = document.getElementById("orderType")?.value || "Delivery";
-  const payMode = document.getElementById("payMode")?.value || "COD";
-  const cookingInstruction = (document.getElementById("cookingInstruction")?.value || "").trim();
-  const tipAmt = Number(deliveryTip) || 0;
-  const addr = (currentUser.addresses || [])[selectedAddrIdx] || { lat: shopCoords.lat, lng: shopCoords.lng };
-
-  const quote = window.CHASO_DELIVERY_ENGINE?.calculateDeliveryQuote
-    ? window.CHASO_DELIVERY_ENGINE.calculateDeliveryQuote({ address: addr, plates, itemsTotal, orderType })
-    : { fee: calcDeliveryFee(haversineKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng), plates, orderType), outsideRadius: false, blockMessage: "" };
-
-  if (quote.outsideRadius) {
-    alert(quote.blockMessage || "Delivery available only within 20 km radius. Please change your location.");
-    return;
+  function saveOrders(orders) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(Array.isArray(orders) ? orders : []));
+    } catch (_) {}
   }
 
-  const deliveryFee = quote.fee;
-  const total = itemsTotal + deliveryFee + tipAmt;
+  function createOrder(orderPayload) {
+    const data = orderPayload || {};
+    const orders = loadOrders();
+    const orderId = "CM-" + Date.now().toString().slice(-6);
+    const record = {
+      id: orderId,
+      customerName: String(data.customerName || "Customer").trim(),
+      customerPhone: String(data.customerPhone || "").replace(/\D/g, "").slice(-10),
+      address: data.address || {},
+      items: Array.isArray(data.items) ? data.items : [],
+      subtotal: Number(data.subtotal) || 0,
+      deliveryFee: Number(data.deliveryFee) || 0,
+      total: Number(data.total) || 0,
+      distanceKm: Number(data.distanceKm) || 0,
+      status: "NEW",
+      createdAt: Date.now()
+    };
 
-  const id = window.CHASO_DELIVERY_ENGINE?.nextSequentialOrderId
-    ? window.CHASO_DELIVERY_ENGINE.nextSequentialOrderId()
-    : `CS-${Date.now().toString().slice(-5)}`;
-  const code = window.CHASO_ORDER_FLOW ? window.CHASO_ORDER_FLOW.generateDeliveryCode(id) : String(Math.floor(1000 + Math.random() * 9000));
+    orders.unshift(record);
+    saveOrders(orders);
+    saveCart([]);
 
-  const order = {
-    id,
-    customerName: currentUser.name,
-    customerPhone: normalizePhone(currentUser.phone),
-    customerAltPhone: currentUser.altPhone || "",
-    customerEmail: currentUser.email || "",
-    customerPhoto: currentUser.profilePhoto || "",
-    address: addr,
-    items,
-    plates,
-    itemsTotal,
-    deliveryFee,
-    packagingFee: 0,
-    deliveryTip: tipAmt,
-    cookingInstruction,
-    total,
-    orderType,
-    payMode,
-    paymentStatus: payMode === "UPI" ? "PENDING_UPI" : "COD",
-    status: "PLACED",
-    deliveryCode: code,
-    createdAt: new Date().toISOString()
+    if (global.ChasoShell && typeof global.ChasoShell.triggerNewOrderAlert === "function") {
+      global.ChasoShell.triggerNewOrderAlert(record);
+    }
+    return record;
+  }
+
+  function getTodaySummary() {
+    const orders = loadOrders();
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const startMs = startOfDay.getTime();
+
+    let todayOrders = 0;
+    let totalSales = 0;
+
+    orders.forEach(function (o) {
+      if ((Number(o.createdAt) || 0) >= startMs && o.status !== "CANCELLED") {
+        todayOrders += 1;
+        totalSales += Number(o.total) || 0;
+      }
+    });
+
+    return {
+      todayOrders: todayOrders,
+      totalSales: totalSales
+    };
+  }
+
+  global.ChasoCheckout = {
+    version: "v107",
+    getDeliveryRules: getDeliveryRules,
+    saveDeliveryRules: saveDeliveryRules,
+    calculateDeliveryFee: calculateDeliveryFee,
+    loadCart: loadCart,
+    saveCart: saveCart,
+    calculateCartTotals: calculateCartTotals,
+    loadOrders: loadOrders,
+    saveOrders: saveOrders,
+    createOrder: createOrder,
+    getTodaySummary: getTodaySummary
   };
-
-  const orders = readJ(K.orders, []);
-  orders.unshift(order);
-  writeJ(K.orders, orders);
-  activeOrderId = id;
-  if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
-
-  if (window.syncOrderToCloud) {
-    window.syncOrderToCloud(order).catch(() => {});
-  }
-
-  const addrText = [addr.house, addr.street, addr.area, addr.district, addr.pincode].filter(Boolean).join(", ") || "Padiyur, Kangayam Road, Tiruppur";
-  const lat = addr.lat || shopCoords.lat;
-  const lng = addr.lng || shopCoords.lng;
-  const locLink = `https://maps.google.com/?q=${lat},${lng}`;
-  const lines = items.map((x) => `${x.name} x${x.qty} = Rs ${x.subtotal}`).join("\n");
-  const waNumber = (window.CHASO_CONFIG && window.CHASO_CONFIG.ownerWhatsApp) || `91${SHOP.phone}`;
-  const msg = [
-    `CHASO MOMOS Order #${id}`,
-    `Customer: ${currentUser.name} (${currentUser.phone})`,
-    currentUser.altPhone ? `Alt Phone: ${currentUser.altPhone}` : "",
-    `Type: ${orderType} | Payment: ${payMode}`,
-    lines,
-    cookingInstruction ? `Cooking Note: ${cookingInstruction}` : "",
-    `Delivery Fee: ${deliveryFee === 0 ? "FREE" : `Rs ${deliveryFee}`}`,
-    `Packaging Fee: Rs 0`,
-    tipAmt > 0 ? `Delivery Tip (UPI): Rs ${tipAmt}` : "",
-    `Total: Rs ${total}`,
-    `Delivery Code: ${code}`,
-    `Address: ${addrText}`,
-    `Location: ${locLink}`
-  ].filter(Boolean).join("\n");
-  window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`, "_blank");
-
-  cart = {};
-  deliveryTip = 0;
-  const instEl = document.getElementById("cookingInstruction");
-  if (instEl) instEl.value = "";
-  renderMenuCards();
-  showScreen("track");
-}
+})(window);
