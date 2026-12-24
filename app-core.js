@@ -371,10 +371,30 @@ async function loginUser() {
 function registerUser() {
   const name = (document.getElementById("regName")?.value || "").trim();
   const phone = normalizePhone(document.getElementById("regPhone")?.value || "");
+  const house = (document.getElementById("regHouse")?.value || "").trim();
+  const street = (document.getElementById("regStreet")?.value || "").trim();
+  const area = (document.getElementById("regArea")?.value || "").trim();
+  const district = (document.getElementById("regDistrict")?.value || "").trim();
+  const pincode = (document.getElementById("regPincode")?.value || "").trim();
+  const secQuestion = (document.getElementById("regSecQuestion")?.value || "q1").trim();
+  const secAnswer = (document.getElementById("regSecAnswer")?.value || "").trim();
   const pin = (document.getElementById("regPin")?.value || "").trim();
   const pin2 = (document.getElementById("regPin2")?.value || "").trim();
-  if (!name || phone.length < 10 || pin.length < 4 || pin !== pin2) {
-    alert("Enter valid Name, 10-digit Phone, and matching 4+ digit PIN.");
+
+  if (!name || phone.length < 10) {
+    alert("Enter your Name and 10-digit Phone Number.");
+    return;
+  }
+  if (!house || !street || !area || !district || !/^\d{6}$/.test(pincode)) {
+    alert("Please fill Door/House No., Street, Area, District, and 6-digit Pincode.");
+    return;
+  }
+  if (!secAnswer) {
+    alert("Please answer your security question for PIN recovery.");
+    return;
+  }
+  if (!/^\d{4}$/.test(pin) || pin !== pin2) {
+    alert("Enter matching 4-digit PIN and Confirm PIN.");
     return;
   }
 
@@ -385,11 +405,11 @@ function registerUser() {
 
   const addr = {
     type: "Home",
-    house: (document.getElementById("regHouse")?.value || "").trim(),
-    street: (document.getElementById("regStreet")?.value || "").trim(),
-    area: (document.getElementById("regArea")?.value || "").trim(),
-    district: (document.getElementById("regDistrict")?.value || "").trim(),
-    pincode: (document.getElementById("regPincode")?.value || "").trim(),
+    house,
+    street,
+    area,
+    district,
+    pincode,
     lat: hasGps ? latRaw : shopCoords.lat,
     lng: hasGps ? lngRaw : shopCoords.lng,
     gpsVerified: hasGps
@@ -404,6 +424,8 @@ function registerUser() {
     altPhone: existing.altPhone || "",
     email: existing.email || "",
     profilePhoto: existing.profilePhoto || "",
+    securityQuestion: secQuestion,
+    securityAnswer: secAnswer.toLowerCase(),
     pin,
     addresses: existingIdx >= 0 ? existing.addresses : [addr],
     updatedAt: new Date().toISOString()
@@ -783,10 +805,10 @@ function calcSummary(kmOverride) {
       perkEl.textContent = `❌ ${quote.blockMessage}`;
     } else if (orderType === "Pickup" || deliveryFee === 0) {
       perkEl.className = "delivery-perk-banner";
-      perkEl.textContent = "🎉 Yay! Free Delivery applied on this order!";
+      perkEl.textContent = "Yay! Free Delivery applied on this order!";
     } else {
       perkEl.className = "delivery-perk-banner paid";
-      perkEl.textContent = `🛵 Delivery charge ₹${deliveryFee} (${km.toFixed(1)} km)`;
+      perkEl.textContent = `Delivery charge ₹${deliveryFee} (${km.toFixed(1)} km)`;
     }
   }
 
