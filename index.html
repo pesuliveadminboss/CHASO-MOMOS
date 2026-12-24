@@ -98,6 +98,21 @@
   </div>
 </div>
 
+<!-- Help / Contact Us Modal (No owner phone/name exposed directly) -->
+<div class="modal-backdrop" id="helpModalBackdrop" onclick="closeHelpModal(event)">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong style="color:var(--red);font-size:15px" data-i18n="needHelpContact">Need Help? Contact Us</strong>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeHelpModal()">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin:8px 0">Select who you need help from:</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button type="button" class="btn btn-primary" onclick="openResetPinScreen()">Customer PIN Reset & Recovery</button>
+      <a class="btn btn-green" id="helpWaBtn" target="_blank" rel="noopener" href="https://wa.me/916381528154?text=Hello%20CHASO%20MOMOS%20Support%2C%20I%20need%20help.">Chat with Seller Support (WhatsApp)</a>
+    </div>
+  </div>
+</div>
+
 <div class="app-shell">
   <header>
     <div class="brand">
@@ -133,12 +148,12 @@
   </header>
 
   <div class="chaso-ticker-bar" id="chasoDeliveryTicker">
-    <span class="chaso-ticker-text" id="chasoDeliveryTickerText">🎉 0-5 km FREE Delivery • 5-10 km: ₹10/km • 10-20 km: ₹15/km • ₹200+ ஆர்டருக்கு ₹5/km • Max 20 km radius</span>
+    <span class="chaso-ticker-text" id="chasoDeliveryTickerText">0-5 km FREE Delivery • 5-10 km: ₹10/km • 10-20 km: ₹15/km • Max 20 km radius</span>
   </div>
 
   <div class="shop-lock-banner" id="shopLockBanner"></div>
 
-  <!-- Hidden legacy tab container kept only for compatibility; navigation is inside ☰ drawer -->
+  <!-- Hidden legacy tab container kept only for compatibility -->
   <div class="tabs" id="appTabs">
     <button class="active" data-i18n="tabMenu" onclick="showScreen('menu',this)">Menu</button>
     <button data-i18n="tabCheckout" onclick="showScreen('checkout',this)">Checkout</button>
@@ -151,58 +166,135 @@
   <main>
     <!-- 1. LOGIN SCREEN -->
     <section id="login" class="screen active">
+      <div class="card" style="text-align:center">
+        <img src="./logo.png?v=8" alt="CHASO MOMOS" style="width:76px;height:76px;border-radius:18px;object-fit:cover;margin:0 auto 8px;display:block" />
+        <strong style="font-size:20px;color:#1c1917" data-i18n="welcomeBack">Welcome Back!</strong>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px" data-i18n="loginTitle">Customer Login</div>
+      </div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <strong data-i18n="loginTitle">Customer Login</strong>
           <button type="button" class="btn btn-outline btn-sm" data-i18n="btnRegister" onclick="openRegister()">Register</button>
         </div>
-        <label data-i18n="lblNameOrPhone">Name or Phone Number</label>
-        <input id="loginId" placeholder="Enter Name or Phone Number" />
+        <label data-i18n="lblNameOrPhone">Phone Number</label>
+        <input id="loginId" type="tel" placeholder="Enter 10-digit mobile number" />
         <label data-i18n="lblPin">PIN</label>
-        <input id="loginPin" type="password" placeholder="Enter PIN" />
-        <button type="button" class="btn btn-primary" data-i18n="btnLoginContinue" onclick="loginUser()">Login / Continue</button>
-        <button type="button" class="btn btn-outline" data-i18n="btnSaveWa" onclick="saveLinkToWhatsApp()">Save Link to WhatsApp</button>
-        <a class="btn btn-outline" id="callSupportBtn" href="tel:6381528154" data-i18n="btnCallSeller">Call Seller (CHANDRAN)</a>
+        <input id="loginPin" type="password" maxlength="4" placeholder="Enter 4-digit PIN" />
+        <button type="button" class="btn btn-primary" data-i18n="btnLoginContinue" onclick="loginUser()">LOGIN / CONTINUE ➔</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;gap:8px;flex-wrap:wrap">
+          <button type="button" class="link-btn" onclick="openResetPinScreen()" data-i18n="forgotResetPin">Forgot / Reset PIN?</button>
+          <button type="button" class="link-btn" onclick="openHelpModal()" data-i18n="needHelpContact">Need Help? Contact Us</button>
+        </div>
+        <button type="button" class="btn btn-outline" style="margin-top:12px" data-i18n="btnSaveWa" onclick="saveLinkToWhatsApp()">Save Link to WhatsApp</button>
+        <a class="btn btn-outline" id="callSupportBtn" href="tel:6381528154" data-i18n="btnCallSeller">Call Seller</a>
       </div>
     </section>
 
-    <!-- 2. REGISTER SCREEN -->
+    <!-- 2. REGISTER SCREEN (Mandatory District, Pincode, Live GPS + 5 English Security Questions) -->
     <section id="register" class="screen">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong data-i18n="regTitle">New Customer Register</strong>
-          <button type="button" class="btn btn-outline btn-sm" data-i18n="btnBackLogin" onclick="openLogin()">Login</button>
+          <strong data-i18n="regTitle">Create New Account</strong>
+          <button type="button" class="btn btn-outline btn-sm" data-i18n="btnBackLogin" onclick="openLogin()">Back to Login</button>
         </div>
         <label data-i18n="lblFullName">Full Name</label>
-        <input id="regName" placeholder="Your Name" />
+        <input id="regName" placeholder="Enter your name" />
         <label data-i18n="lblPhone">Phone Number</label>
-        <input id="regPhone" type="tel" placeholder="10-digit Phone Number" />
+        <input id="regPhone" type="tel" placeholder="10-digit mobile number" />
 
         <button type="button" class="btn btn-outline" data-i18n="btnLiveGpsFill" onclick="fetchRegGPSAndAddress()">Use Live GPS & Auto-Fill Address</button>
         <div id="regMap"></div>
 
         <div class="grid-2">
-          <div><label data-i18n="lblHouseNo">House / Building No.</label><input id="regHouse" placeholder="Door / House No." /></div>
-          <div><label data-i18n="lblStreet">Street / Road</label><input id="regStreet" placeholder="Street / Road" /></div>
+          <div><label data-i18n="lblHouseNo">Door / House No.</label><input id="regHouse" placeholder="Door / House No." required /></div>
+          <div><label data-i18n="lblStreet">Street / Road</label><input id="regStreet" placeholder="Street / Road" required /></div>
         </div>
         <label data-i18n="lblArea">Area / Landmark</label>
-        <input id="regArea" placeholder="Area / Landmark" />
+        <input id="regArea" placeholder="Area / Landmark" required />
         <div class="grid-2">
-          <div><label data-i18n="lblDistrict">District</label><input id="regDistrict" placeholder="District" /></div>
-          <div><label data-i18n="lblPincode">Pincode</label><input id="regPincode" type="tel" placeholder="6-digit Pincode" /></div>
+          <div><label data-i18n="lblDistrict">District</label><input id="regDistrict" placeholder="District" required /></div>
+          <div><label data-i18n="lblPincode">Pincode</label><input id="regPincode" type="tel" maxlength="6" placeholder="6-digit Pincode" required /></div>
         </div>
         <input id="regLat" type="hidden" />
         <input id="regLng" type="hidden" />
 
-        <div class="grid-2">
-          <div><label data-i18n="lblPin">PIN</label><input id="regPin" type="password" placeholder="4+ digit PIN" /></div>
-          <div><label data-i18n="lblConfirmPin">Confirm PIN</label><input id="regPin2" type="password" placeholder="Re-enter PIN" /></div>
+        <div class="card" style="background:#faf7f5;margin-top:10px">
+          <label data-i18n="lblSecurityQuestion">Security Question (for PIN Recovery)</label>
+          <select id="regSecQuestion">
+            <option value="q1" data-i18n="q1">What is your favorite food?</option>
+            <option value="q2" data-i18n="q2">What is your birth place / hometown?</option>
+            <option value="q3" data-i18n="q3">What was the name of your school?</option>
+            <option value="q4" data-i18n="q4">What is your childhood nickname?</option>
+            <option value="q5" data-i18n="q5">What is your favorite color?</option>
+          </select>
+          <label data-i18n="lblAnswer">Your Answer</label>
+          <input id="regSecAnswer" placeholder="Enter your answer" required />
         </div>
-        <button type="button" class="btn btn-green" data-i18n="btnContinue" onclick="registerUser()">Continue</button>
+
+        <div class="grid-2">
+          <div><label data-i18n="lblCreatePin">Create 4-Digit PIN</label><input id="regPin" type="password" maxlength="4" placeholder="4-digit PIN" /></div>
+          <div><label data-i18n="lblConfirmPin">Confirm 4-Digit PIN</label><input id="regPin2" type="password" maxlength="4" placeholder="Re-enter PIN" /></div>
+        </div>
+        <button type="button" class="btn btn-green" data-i18n="btnRegisterSubmit" onclick="registerUser()">REGISTER & CONTINUE ➔</button>
+        <div style="text-align:center;margin-top:8px">
+          <button type="button" class="link-btn" onclick="openHelpModal()" data-i18n="needHelpContact">Need Help? Contact Us</button>
+        </div>
       </div>
     </section>
 
-    <!-- 3. MENU (Old menuBanner removed; ticker bar handles delivery rules) -->
+    <!-- 2B. RESET PIN SCREEN (Verify Phone + Captcha + Security Question + Disabled until verified) -->
+    <section id="resetPin" class="screen">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong data-i18n="resetTitle">Reset Your PIN</strong>
+          <button type="button" class="btn btn-outline btn-sm" data-i18n="btnBackLogin" onclick="openLogin()">Back to Login</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px" data-i18n="resetSub">Verify your phone number and security question to set a new PIN</div>
+
+        <label data-i18n="lblPhone">Phone Number</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="resetPhone" type="tel" maxlength="10" placeholder="Enter 10-digit mobile number" style="flex:1" />
+          <button type="button" class="btn btn-outline btn-sm" style="width:auto;margin:0" onclick="verifyResetCustomer()" data-i18n="btnVerifyPhone">Verify</button>
+        </div>
+        <div id="resetPhoneStatus" style="font-size:12px;margin-top:4px;font-weight:700"></div>
+
+        <div class="grid-2" style="margin-top:8px">
+          <div>
+            <label data-i18n="lblCaptcha">Verify You're Human</label>
+            <div style="display:flex;align-items:center;gap:6px">
+              <strong id="resetCaptchaCode" style="background:#f3f4f6;padding:8px 12px;border-radius:8px;letter-spacing:3px;font-size:15px">4829</strong>
+              <button type="button" class="btn btn-outline btn-sm" style="width:auto;margin:0" onclick="refreshResetCaptcha()">↻</button>
+            </div>
+          </div>
+          <div>
+            <label data-i18n="lblEnterCaptcha">Enter 4-digit Captcha</label>
+            <input id="resetCaptchaInput" type="tel" maxlength="4" placeholder="4-digit code" />
+          </div>
+        </div>
+
+        <div id="resetSecBox" style="display:none;margin-top:10px;padding:10px;border-radius:10px;background:#faf7f5;border:1px solid #e7e5e4">
+          <div style="font-size:12px;font-weight:700;color:#1c1917" id="resetSecQuestionText"></div>
+          <label data-i18n="lblAnswer">Your Answer</label>
+          <input id="resetSecAnswer" placeholder="Type your saved answer" oninput="checkResetUnlock()" />
+        </div>
+
+        <div id="resetPinFields" style="opacity:0.55;pointer-events:none;margin-top:10px">
+          <label data-i18n="lblOldPin">Old PIN (Optional)</label>
+          <input id="resetOldPin" type="password" maxlength="4" placeholder="Optional old PIN" />
+          <div class="grid-2">
+            <div><label data-i18n="lblNewPin">New PIN (4 digits)</label><input id="resetNewPin" type="password" maxlength="4" placeholder="New 4-digit PIN" /></div>
+            <div><label data-i18n="lblConfirmNewPin">Confirm New PIN</label><input id="resetConfirmPin" type="password" maxlength="4" placeholder="Confirm PIN" /></div>
+          </div>
+          <button type="button" class="btn btn-green" id="btnSaveNewPin" onclick="submitResetPin()" data-i18n="btnSaveNewPin">CONFIRM & SAVE NEW PIN ➔</button>
+        </div>
+
+        <div style="text-align:center;margin-top:10px">
+          <button type="button" class="link-btn" onclick="openHelpModal()" data-i18n="needHelpContact">Need Help? Contact Us</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. MENU -->
     <section id="menu" class="screen">
       <div class="store-meta-strip">
         <div>
@@ -241,7 +333,7 @@
         <strong data-i18n="addAddrTitle">Add New Address</strong>
         <select id="addrType" style="margin-top:6px"><option value="Home">Home</option><option value="Work">Work</option><option value="Other">Other</option></select>
         <div class="grid-2">
-          <div><label data-i18n="lblHouseNo">House / Building No.</label><input id="addrHouse" /></div>
+          <div><label data-i18n="lblHouseNo">Door / House No.</label><input id="addrHouse" /></div>
           <div><label data-i18n="lblStreet">Street / Road</label><input id="addrStreet" /></div>
         </div>
         <label data-i18n="lblArea">Area / Landmark</label><input id="addrArea" />
@@ -265,7 +357,7 @@
         </div>
       </div>
 
-      <div class="delivery-perk-banner" id="deliveryPerkBanner">🎉 Free Delivery applied on this order!</div>
+      <div class="delivery-perk-banner" id="deliveryPerkBanner">Free Delivery applied on this order!</div>
 
       <div class="card">
         <div class="chk-addr-row">
@@ -279,8 +371,8 @@
         <select id="addrSelect" onchange="onSelectAddress()" style="margin-top:8px;padding:8px;font-size:12px"></select>
 
         <div class="mode-pills">
-          <button type="button" class="mode-pill active" id="modeDeliveryBtn" onclick="setOrderMode('Delivery')">🏠 Home Delivery</button>
-          <button type="button" class="mode-pill" id="modePickupBtn" onclick="setOrderMode('Pickup')">🛍️ Self Pickup</button>
+          <button type="button" class="mode-pill active" id="modeDeliveryBtn" onclick="setOrderMode('Delivery')">Home Delivery</button>
+          <button type="button" class="mode-pill" id="modePickupBtn" onclick="setOrderMode('Pickup')">Self Pickup</button>
         </div>
         <select id="orderType" onchange="calcSummary()" style="display:none"><option value="Delivery">Home Delivery</option><option value="Pickup">Self Pickup</option></select>
       </div>
@@ -294,7 +386,7 @@
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong style="font-size:13px">🛵 Tip Your Delivery Partner</strong>
+          <strong style="font-size:13px">Tip Your Delivery Partner</strong>
           <span class="pill" id="tipActiveBadge">₹0</span>
         </div>
         <div class="tip-pills">
@@ -327,7 +419,7 @@
         </div>
       </div>
 
-      <div class="healthy-badge">🌿 Freshly handmade daily • Healthy & no artificial additives</div>
+      <div class="healthy-badge">Freshly handmade daily • Healthy & no artificial additives</div>
 
       <div class="card">
         <strong style="font-size:13px">Bill Details</strong>
@@ -344,14 +436,14 @@
           <span data-i18n="btnConfirmOrder">CONFIRM ORDER & SEND TO WHATSAPP</span>
           <span id="chkCtaTotal">₹0 ➔</span>
         </button>
-        <div class="chk-footer-note">🔒 100% Secure order • Directly synced with Chandran</div>
+        <div class="chk-footer-note">100% Secure order • Direct storefront sync</div>
       </div>
     </section>
 
-    <!-- 6. TRACK (Locked Order: Map + ETA -> Rider/Call/WA/Tip -> Verify Delivery Code -> Bill/Receipt -> Pay UPI) -->
+    <!-- 6. TRACK -->
     <section id="track" class="screen">
       <div class="card" id="trackTopCard">
-        <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu')">← Back to Menu</button>
+        <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu')">Back to Menu</button>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><strong id="trackOrderId">No Active Order</strong><span class="pill" id="trackStatus">Idle</span></div>
         <div id="trackTimer" style="font-size:12px;color:var(--muted);margin:6px 0"></div>
         <div id="map"></div>
@@ -363,7 +455,7 @@
       <div id="cancelArea"></div>
     </section>
 
-    <!-- 7. HISTORY (Inline Rating only inside DELIVERED / CANCELLED order cards) -->
+    <!-- 7. HISTORY -->
     <section id="history" class="screen">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <div>
@@ -390,6 +482,101 @@
 <script src="./app-orders.js"></script>
 <script>
   let draftProfilePhoto = "";
+  let verifiedResetUser = null;
+
+  function openHelpModal() {
+    document.getElementById("helpModalBackdrop")?.classList.add("open");
+  }
+  function closeHelpModal(ev) {
+    if (ev && ev.target && ev.target.id !== "helpModalBackdrop") return;
+    document.getElementById("helpModalBackdrop")?.classList.remove("open");
+  }
+
+  function refreshResetCaptcha() {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    const el = document.getElementById("resetCaptchaCode");
+    if (el) el.textContent = code;
+    const inp = document.getElementById("resetCaptchaInput");
+    if (inp) inp.value = "";
+    checkResetUnlock();
+  }
+
+  function openResetPinScreen() {
+    closeHelpModal();
+    verifiedResetUser = null;
+    const st = document.getElementById("resetPhoneStatus");
+    if (st) st.textContent = "";
+    const secBox = document.getElementById("resetSecBox");
+    if (secBox) secBox.style.display = "none";
+    const ans = document.getElementById("resetSecAnswer");
+    if (ans) ans.value = "";
+    refreshResetCaptcha();
+    showScreen("resetPin");
+  }
+
+  function verifyResetCustomer() {
+    const dict = (window.CHASO_I18N && (window.CHASO_I18N[currentLang] || window.CHASO_I18N.en)) || {};
+    const phone = normalizePhone(document.getElementById("resetPhone")?.value || "");
+    const statusEl = document.getElementById("resetPhoneStatus");
+    const secBox = document.getElementById("resetSecBox");
+    const qText = document.getElementById("resetSecQuestionText");
+    const users = readJ(K.users, []);
+    const found = users.find((u) => normalizePhone(u.phone) === phone);
+
+    if (!found) {
+      verifiedResetUser = null;
+      if (statusEl) {
+        statusEl.style.color = "#b91c1c";
+        statusEl.textContent = dict.invalidCustomer || "Number Not Registered";
+      }
+      if (secBox) secBox.style.display = "none";
+      checkResetUnlock();
+      return;
+    }
+
+    verifiedResetUser = found;
+    if (statusEl) {
+      statusEl.style.color = "#15803d";
+      statusEl.textContent = `${dict.verifiedCustomer || "Registered Customer"}: ${found.name}`;
+    }
+    const qKey = found.securityQuestion || "q1";
+    if (qText) qText.textContent = dict[qKey] || dict.q1 || "What is your favorite food?";
+    if (secBox) secBox.style.display = "block";
+    checkResetUnlock();
+  }
+
+  function checkResetUnlock() {
+    const fields = document.getElementById("resetPinFields");
+    if (!fields) return;
+    const capExpected = (document.getElementById("resetCaptchaCode")?.textContent || "").trim();
+    const capEntered = (document.getElementById("resetCaptchaInput")?.value || "").trim();
+    const ansEntered = (document.getElementById("resetSecAnswer")?.value || "").trim().toLowerCase();
+    const expectedAns = String(verifiedResetUser?.securityAnswer || "").trim().toLowerCase();
+    const unlocked = !!verifiedResetUser && capEntered === capExpected && expectedAns.length > 0 && ansEntered === expectedAns;
+
+    fields.style.opacity = unlocked ? "1" : "0.55";
+    fields.style.pointerEvents = unlocked ? "auto" : "none";
+  }
+
+  function submitResetPin() {
+    const dict = (window.CHASO_I18N && (window.CHASO_I18N[currentLang] || window.CHASO_I18N.en)) || {};
+    if (!verifiedResetUser) return;
+    const newPin = (document.getElementById("resetNewPin")?.value || "").trim();
+    const confirmPin = (document.getElementById("resetConfirmPin")?.value || "").trim();
+    if (!/^\d{4}$/.test(newPin)) {
+      alert(dict.pinLengthError || "PIN must be exactly 4 digits!");
+      return;
+    }
+    if (newPin !== confirmPin) {
+      alert(dict.pinMismatch || "New PIN and Confirm PIN do not match!");
+      return;
+    }
+    verifiedResetUser.pin = newPin;
+    verifiedResetUser.updatedAt = new Date().toISOString();
+    upsertLocalUser(verifiedResetUser);
+    alert(dict.resetSuccess || "PIN reset successfully! You can login now.");
+    openLogin();
+  }
 
   function refreshChasoTicker() {
     const eng = window.CHASO_DELIVERY_ENGINE;
@@ -547,7 +734,6 @@
     toggleDrawer(false);
     openProfileModal();
   }
-
   window.addEventListener("DOMContentLoaded", syncTrackDrawerVisibility);
   window.addEventListener("storage", syncTrackDrawerVisibility);
 </script>
