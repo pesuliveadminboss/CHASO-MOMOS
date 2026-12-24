@@ -12,6 +12,8 @@ header { background:var(--red); color:#fff; padding:12px 14px; display:flex; ali
 .shop-status-sub { display:flex; align-items:center; gap:5px; font-size:10.5px; font-weight:700; margin-top:3px; color:#fef3c7; flex-wrap:wrap; line-height:1.2; }
 .status-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px currentColor; display:inline-block; flex-shrink:0; }
 .header-right { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.header-profile-btn { width:36px; height:36px; border-radius:50%; border:1.5px solid var(--gold); background:rgba(0,0,0,.22); color:#fff; cursor:pointer; display:grid; place-items:center; overflow:hidden; padding:0; flex-shrink:0; }
+.header-profile-btn img { width:100%; height:100%; object-fit:cover; display:block; }
 #langSelect { width:auto; padding:5px 6px; font-size:11px; border-radius:8px; border:0; background:#fff; color:#1c1917; font-weight:700; }
 .pill { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:var(--red-dark); white-space:nowrap; }
 .tabs { display:none !important; }
@@ -95,9 +97,28 @@ input, select, textarea { width:100%; padding:10px; border-radius:10px; border:1
 .addr-card { border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:8px; cursor:pointer; background:#faf7f2; }
 .addr-card.selected { border-color:var(--red); background:#fff7ed; }
 .locked-box { background:#faf7f2; border:1px solid var(--border); border-radius:12px; padding:10px; font-size:13px; }
-.drawer-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:40; }
-.side-drawer { display:none; position:fixed; top:0; left:0; width:275px; max-width:82vw; height:100vh; background:#fff; z-index:50; padding:16px; box-shadow:4px 0 20px rgba(0,0,0,.25); overflow-y:auto; }
-.side-drawer button { width:100%; text-align:left; margin-top:8px; }
+
+/* Left Slide-out Drawer & Profile / Logout Modal */
+.drawer-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:40; }
+.side-drawer { display:none; position:fixed; top:0; left:0; width:282px; max-width:84vw; height:100vh; background:#faf7f2; z-index:50; padding:16px; box-shadow:4px 0 22px rgba(0,0,0,.3); flex-direction:column; }
+.drawer-header-card { display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:12px; border-bottom:1px solid var(--border); }
+.drawer-profile-box { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--border); border-radius:12px; padding:10px; margin:10px 0; cursor:pointer; }
+.drawer-avatar { width:44px; height:44px; border-radius:50%; background:#fef3c7; border:2px solid var(--red); display:grid; place-items:center; overflow:hidden; flex-shrink:0; font-weight:900; color:var(--red); }
+.drawer-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+.drawer-nav-list { display:flex; flex-direction:column; gap:7px; flex:1; overflow-y:auto; padding-bottom:8px; }
+.drawer-nav-btn { width:100%; display:flex; align-items:center; gap:10px; padding:11px 12px; border-radius:12px; border:1px solid var(--border); background:#fff; color:var(--text); font-weight:800; font-size:13px; cursor:pointer; text-align:left; }
+.drawer-nav-btn.active { border-color:var(--red); background:#fff7ed; color:var(--red); }
+.drawer-nav-ico { width:26px; height:26px; border-radius:8px; background:#fef3c7; color:var(--red-dark); display:grid; place-items:center; font-size:13px; flex-shrink:0; }
+.drawer-footer { padding-top:10px; border-top:1px solid var(--border); }
+.drawer-logout-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border-radius:12px; border:0; background:var(--red); color:#fff; font-weight:900; font-size:14px; cursor:pointer; }
+
+.modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:70; align-items:center; justify-content:center; padding:16px; }
+.modal-backdrop.open { display:flex; }
+.modal-card { width:100%; max-width:390px; background:#fff; border:1px solid var(--border); border-radius:16px; padding:16px; box-shadow:0 16px 36px rgba(0,0,0,.35); max-height:90vh; overflow-y:auto; }
+.profile-dp-row { display:flex; align-items:center; gap:12px; margin:10px 0; }
+.profile-dp-preview { width:64px; height:64px; border-radius:50%; border:2px solid var(--red); background:#faf7f2; overflow:hidden; display:grid; place-items:center; flex-shrink:0; font-weight:900; color:var(--red); }
+.profile-dp-preview img { width:100%; height:100%; object-fit:cover; display:block; }
+.seller-customer-dp { width:36px; height:36px; border-radius:50%; object-fit:cover; border:1.5px solid var(--red); flex-shrink:0; }
 
 .sticky-cart-bar { display:none; position:fixed; bottom:12px; left:50%; transform:translateX(-50%); width:calc(100% - 28px); max-width:402px; background:linear-gradient(90deg,#f97316,#ea580c); color:#fff; border-radius:14px; padding:13px 16px; z-index:35; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 10px 24px rgba(234,88,12,.45); cursor:pointer; font-weight:900; font-size:13px; }
 .sticky-cart-left { display:flex; align-items:center; gap:8px; white-space:nowrap; }
