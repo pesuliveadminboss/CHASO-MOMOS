@@ -202,16 +202,15 @@
       </div>
     </section>
 
-    <!-- 3. MENU -->
+    <!-- 3. MENU (Old menuBanner removed; ticker bar handles delivery rules) -->
     <section id="menu" class="screen">
       <div class="store-meta-strip">
         <div>
           <strong style="color:#1c1917;font-size:13px">Padiyur, Kangayam Road</strong>
           <div style="color:var(--muted);font-size:11px">15-25 min • 0-5 km Free Delivery</div>
         </div>
-        <span class="store-rating">★ 4.8 (300+)</span>
+        <span class="store-rating" id="storeRatingBadge">★ 4.8</span>
       </div>
-      <div class="banner" data-i18n="menuBanner">Freshly steamed handmade momos. 0-5 km Free; 5-10 km: 1 plate Rs 25, 2+ Free; 10-20 km: Double fee.</div>
       <div class="menu-filter-bar" id="menuFilterBar">
         <button type="button" class="menu-chip active" data-filter="ALL" onclick="setMenuFilter('ALL',this)">All</button>
         <button type="button" class="menu-chip" data-filter="VEG" onclick="setMenuFilter('VEG',this)">Veg</button>
@@ -349,7 +348,7 @@
       </div>
     </section>
 
-    <!-- 6. TRACK (Strictly hidden/empty when no active order; Rating always at bottom) -->
+    <!-- 6. TRACK (Locked Order: Map + ETA -> Rider/Call/WA/Tip -> Verify Delivery Code -> Bill/Receipt -> Pay UPI) -->
     <section id="track" class="screen">
       <div class="card" id="trackTopCard">
         <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu')">← Back to Menu</button>
@@ -358,20 +357,23 @@
         <div id="map"></div>
       </div>
       <div id="liveTrackingPanel"></div>
-     <div class="card" id="trackBillCard"><strong data-i18n="billTitle">Order Bill / Receipt</strong><pre id="billText" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Place an order to view bill.</pre></div>
+      <div id="trackRiderTipSlot"></div>
+      <div id="trackVerifyCodeSlot"></div>
+      <div class="card" id="trackBillCard"><strong data-i18n="billTitle">Order Bill / Receipt</strong><pre id="billText" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Place an order to view bill.</pre></div>
       <div id="cancelArea"></div>
-      <div class="card" id="trackRateCard">
-        <strong data-i18n="rateTitle">Rate Chaso Momos</strong>
-        <div class="stars" id="starBox"><span onclick="setRating(1)">★</span><span onclick="setRating(2)">★</span><span onclick="setRating(3)">★</span><span onclick="setRating(4)">★</span><span onclick="setRating(5)">★</span></div>
-        <textarea id="reviewComment" rows="2" placeholder="Write your feedback..."></textarea>
-        <button type="button" class="btn btn-outline" data-i18n="btnSubmitRating" onclick="saveReview()">Submit Rating</button>
-      </div>
     </section>
 
-    <!-- 7. HISTORY -->
+    <!-- 7. HISTORY (Inline Rating only inside DELIVERED / CANCELLED order cards) -->
     <section id="history" class="screen">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div>
+          <strong style="font-size:16px;color:#1c1917">Order History</strong>
+          <div id="historyCountText" style="font-size:11px;color:var(--muted)">0 Orders</div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="showScreen('menu')">← Back</button>
+      </div>
       <div id="historyList"></div>
-      <div class="card" id="historyDetail"><small style="color:var(--muted)">Tap any order above to view details.</small></div>
+      <div class="card" id="historyDetail" style="display:none"><small style="color:var(--muted)">Tap any order above to view details.</small></div>
     </section>
   </main>
 </div>
