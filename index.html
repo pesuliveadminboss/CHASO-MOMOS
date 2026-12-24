@@ -346,7 +346,7 @@
 </script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getFirestore, doc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   try {
     const cfg = window.CHASO_CONFIG?.firebase;
@@ -357,6 +357,16 @@
       window.syncOrderToCloud = async (order) => {
         if (!order || !order.id) return;
         await setDoc(doc(db, "orders", String(order.id)), order, { merge: true });
+      };
+
+      window.syncUserToCloud = async (userObj) => {
+        if (!userObj || !userObj.phone) return;
+        await setDoc(doc(db, "users", String(userObj.phone)), userObj, { merge: true });
+      };
+
+      window.fetchUserFromCloud = async (phone) => {
+        const snap = await getDoc(doc(db, "users", String(phone)));
+        return snap.exists() ? snap.data() : null;
       };
 
       onSnapshot(
