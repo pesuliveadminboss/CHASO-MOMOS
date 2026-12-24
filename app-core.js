@@ -268,6 +268,10 @@ function changeQty(id, delta) {
 }
 
 function showScreen(id, tabBtn) {
+  if (id === "track" && typeof hasActiveTrackOrder === "function" && !hasActiveTrackOrder()) {
+    id = "menu";
+  }
+
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   const target = document.getElementById(id);
   if (target) target.classList.add("active");
@@ -873,12 +877,12 @@ function placeOrder() {
   orders.unshift(order);
   writeJ(K.orders, orders);
   activeOrderId = id;
+  if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
 
   if (window.syncOrderToCloud) {
     window.syncOrderToCloud(order).catch(() => {});
   }
 
-  // Text-only WhatsApp payload: never includes customer photo/data-URL
   const addrText = [addr.house, addr.street, addr.area, addr.district, addr.pincode].filter(Boolean).join(", ") || "Padiyur, Kangayam Road, Tiruppur";
   const lat = addr.lat || shopCoords.lat;
   const lng = addr.lng || shopCoords.lng;
@@ -909,3 +913,4 @@ function placeOrder() {
   renderMenuCards();
   showScreen("track");
 }
+   
