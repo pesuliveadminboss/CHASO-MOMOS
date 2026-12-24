@@ -1,273 +1,692 @@
-let draftProfilePhoto = "";
-let verifiedResetUser = null;
+// Chaso Momos - Shell, Reset PIN Flow, Seller Drawer, Pages, Inbox & Alerts
+// Version: v107
 
-function openHelpModal() {
-  document.getElementById("helpModalBackdrop")?.classList.add("open");
-}
+(function (global) {
+  "use strict";
 
-function closeHelpModal(ev) {
-  if (ev && ev.target && ev.target.id !== "helpModalBackdrop") return;
-  document.getElementById("helpModalBackdrop")?.classList.remove("open");
-}
-
-function refreshResetCaptcha() {
-  const code = String(Math.floor(1000 + Math.random() * 9000));
-  const el = document.getElementById("resetCaptchaCode");
-  if (el) el.textContent = code;
-  const inp = document.getElementById("resetCaptchaInput");
-  if (inp) inp.value = "";
-  checkResetUnlock();
-}
-
-function openResetPinScreen() {
-  closeHelpModal();
-  verifiedResetUser = null;
-  const st = document.getElementById("resetPhoneStatus");
-  if (st) st.textContent = "";
-  const secBox = document.getElementById("resetSecBox");
-  if (secBox) secBox.style.display = "none";
-  const ans = document.getElementById("resetSecAnswer");
-  if (ans) ans.value = "";
-  const fields = document.getElementById("resetPinFields");
-  if (fields) {
-    fields.style.opacity = "0.55";
-    fields.style.pointerEvents = "none";
-  }
-  refreshResetCaptcha();
-
-  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
-  document.getElementById("resetPin")?.classList.add("active");
-
-  const drawerBtn = document.getElementById("drawerBtn");
-  const profileBtn = document.getElementById("headerProfileBtn");
-  if (drawerBtn) drawerBtn.style.display = "none";
-  if (profileBtn) profileBtn.style.display = "none";
-}
-
-function verifyResetCustomer() {
-  const dict = (window.CHASO_I18N && (window.CHASO_I18N[currentLang] || window.CHASO_I18N.en)) || {};
-  const phone = normalizePhone(document.getElementById("resetPhone")?.value || "");
-  const statusEl = document.getElementById("resetPhoneStatus");
-  const secBox = document.getElementById("resetSecBox");
-  const qText = document.getElementById("resetSecQuestionText");
-  const users = readJ(K.users, []);
-  const found = users.find((u) => normalizePhone(u.phone) === phone);
-
-  if (!found) {
-    verifiedResetUser = null;
-    if (statusEl) {
-      statusEl.style.color = "#b91c1c";
-      statusEl.textContent = dict.invalidCustomer || "Number Not Registered";
-    }
-    if (secBox) secBox.style.display = "none";
-    checkResetUnlock();
-    return;
-  }
-
-  verifiedResetUser = found;
-  if (statusEl) {
-    statusEl.style.color = "#15803d";
-    statusEl.textContent = `${dict.verifiedCustomer || "Registered Customer"}: ${found.name}`;
-  }
-  const qKey = found.securityQuestion || "q1";
-  if (qText) qText.textContent = dict[qKey] || dict.q1 || "What is your favorite food?";
-  if (secBox) secBox.style.display = "block";
-  checkResetUnlock();
-}
-
-function checkResetUnlock() {
-  const fields = document.getElementById("resetPinFields");
-  if (!fields) return;
-  const capExpected = (document.getElementById("resetCaptchaCode")?.textContent || "").trim();
-  const capEntered = (document.getElementById("resetCaptchaInput")?.value || "").trim();
-  const ansEntered = (document.getElementById("resetSecAnswer")?.value || "").trim().toLowerCase();
-  const expectedAns = String(verifiedResetUser?.securityAnswer || "").trim().toLowerCase();
-  const unlocked = !!verifiedResetUser && capEntered === capExpected && expectedAns.length > 0 && ansEntered === expectedAns;
-
-  fields.style.opacity = unlocked ? "1" : "0.55";
-  fields.style.pointerEvents = unlocked ? "auto" : "none";
-}
-
-function submitResetPin() {
-  const dict = (window.CHASO_I18N && (window.CHASO_I18N[currentLang] || window.CHASO_I18N.en)) || {};
-  if (!verifiedResetUser) return;
-  const newPin = (document.getElementById("resetNewPin")?.value || "").trim();
-  const confirmPin = (document.getElementById("resetConfirmPin")?.value || "").trim();
-  if (!/^\d{4}$/.test(newPin)) {
-    alert(dict.pinLengthError || "PIN must be exactly 4 digits!");
-    return;
-  }
-  if (newPin !== confirmPin) {
-    alert(dict.pinMismatch || "New PIN and Confirm PIN do not match!");
-    return;
-  }
-  verifiedResetUser.pin = newPin;
-  verifiedResetUser.updatedAt = new Date().toISOString();
-  upsertLocalUser(verifiedResetUser);
-  alert(dict.resetSuccess || "PIN reset successfully! You can login now.");
-  openLogin();
-}
-
-function refreshChasoTicker() {
-  const eng = window.CHASO_DELIVERY_ENGINE;
-  const bar = document.getElementById("chasoDeliveryTicker");
-  const txt = document.getElementById("chasoDeliveryTickerText");
-  if (!eng || !bar || !txt) return;
-  const rules = eng.getDeliveryRules();
-  bar.style.display = rules.showTickerBanner === false ? "none" : "block";
-  txt.textContent = eng.buildTickerText();
-}
-
-window.addEventListener("DOMContentLoaded", refreshChasoTicker);
-window.addEventListener("chaso:rules-updated", refreshChasoTicker);
-
-function hasActiveTrackOrder() {
-  try {
-    const orders = JSON.parse(localStorage.getItem("chaso_orders_v1") || "[]");
-    if (!Array.isArray(orders) || !orders.length) return false;
-    const phoneRaw = localStorage.getItem("chaso_session_v1") || "";
-    const norm = (p) => {
-      const d = String(p || "").replace(/\D/g, "");
-      return d.length > 10 && d.startsWith("91") ? d.slice(-10) : d;
-    };
-    const sessionPhone = norm(phoneRaw);
-    const mine = sessionPhone ? orders.filter((o) => norm(o.customerPhone) === sessionPhone) : orders;
-    const latest = mine[0];
-    if (!latest) return false;
-    const st = String(latest.status || "").toUpperCase();
-    return st !== "DELIVERED" && st !== "CANCELLED";
-  } catch {
-    return false;
-  }
-}
-
-function syncTrackDrawerVisibility() {
-  const btn = document.getElementById("drawerTrackBtn");
-  if (!btn) return;
-  btn.style.display = hasActiveTrackOrder() ? "flex" : "none";
-}
-
-function syncProfileHeaderAndDrawer() {
-  const u = (typeof currentUser !== "undefined" && currentUser) || {};
-  const name = u.name || "Customer";
-  const photo = u.profilePhoto || "";
-  const initial = (name.trim()[0] || "C").toUpperCase();
-
-  const info = document.getElementById("drawerUserInfo");
-  const chk = document.getElementById("chkNamePhone");
-  if (info) info.textContent = (chk && chk.textContent && chk.textContent !== "Delivering to: Home") ? chk.textContent : name;
-
-  const drawerAv = document.getElementById("drawerAvatarBox");
-  if (drawerAv) {
-    drawerAv.innerHTML = photo ? `<img src="${photo}" alt="${name}" />` : initial;
-  }
-  const hdrBtn = document.getElementById("headerProfileBtn");
-  if (hdrBtn) {
-    hdrBtn.innerHTML = photo ? `<img src="${photo}" alt="${name}" />` : "👤";
-  }
-  syncTrackDrawerVisibility();
-}
-
-function toggleDrawer(open) {
-  const backdrop = document.getElementById("drawerBackdrop");
-  const drawer = document.getElementById("sideDrawer");
-  const display = open ? "flex" : "none";
-  if (backdrop) backdrop.style.display = open ? "block" : "none";
-  if (drawer) drawer.style.display = display;
-  if (open) syncProfileHeaderAndDrawer();
-}
-
-function openProfileModal() {
-  const u = (typeof currentUser !== "undefined" && currentUser) || {};
-  draftProfilePhoto = u.profilePhoto || "";
-  const nameEl = document.getElementById("profileNameInput");
-  const phoneEl = document.getElementById("profilePhoneInput");
-  const altEl = document.getElementById("profileAltPhoneInput");
-  const emailEl = document.getElementById("profileEmailInput");
-  if (nameEl) nameEl.value = u.name || "";
-  if (phoneEl) phoneEl.value = u.phone || "";
-  if (altEl) altEl.value = u.altPhone || "";
-  if (emailEl) emailEl.value = u.email || "";
-  renderProfileDpPreview(draftProfilePhoto, u.name || "Customer");
-  const fileEl = document.getElementById("profilePhotoFile");
-  if (fileEl) fileEl.value = "";
-  document.getElementById("profileModalBackdrop")?.classList.add("open");
-}
-
-function closeProfileModal(ev) {
-  if (ev && ev.target && ev.target.id !== "profileModalBackdrop") return;
-  document.getElementById("profileModalBackdrop")?.classList.remove("open");
-}
-
-function renderProfileDpPreview(photo, name) {
-  const box = document.getElementById("profileDpPreview");
-  if (!box) return;
-  const initial = ((name || "C").trim()[0] || "C").toUpperCase();
-  box.innerHTML = photo ? `<img src="${photo}" alt="${name}" />` : initial;
-}
-
-function handleProfilePhotoChange(input) {
-  const file = input && input.files && input.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      const size = 180;
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext("2d");
-      const minSide = Math.min(img.width, img.height);
-      const sx = (img.width - minSide) / 2;
-      const sy = (img.height - minSide) / 2;
-      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-      draftProfilePhoto = canvas.toDataURL("image/jpeg", 0.72);
-      renderProfileDpPreview(draftProfilePhoto, document.getElementById("profileNameInput")?.value || "Customer");
-    };
-    img.src = String(reader.result || "");
+  const STORAGE_KEYS = {
+    shopState: "chaso_shop_state_v107",
+    supportThreads: "chaso_support_threads_v107",
+    alertConfig: "chaso_seller_alert_v107",
+    salesTarget: "chaso_sales_target_v107"
   };
-  reader.readAsDataURL(file);
-}
 
-function clearProfilePhoto() {
-  draftProfilePhoto = "";
-  const fileEl = document.getElementById("profilePhotoFile");
-  if (fileEl) fileEl.value = "";
-  renderProfileDpPreview("", document.getElementById("profileNameInput")?.value || "Customer");
-}
+  const PUBLIC_SCREENS = ["splash", "login", "register", "resetPin"];
 
-function saveProfileModal() {
-  const name = (document.getElementById("profileNameInput")?.value || "").trim();
-  const phone = (document.getElementById("profilePhoneInput")?.value || "").trim();
-  const altPhone = (document.getElementById("profileAltPhoneInput")?.value || "").trim();
-  const email = (document.getElementById("profileEmailInput")?.value || "").trim();
-  if (window.updateChasoProfile && window.updateChasoProfile(name, phone, { altPhone, email, profilePhoto: draftProfilePhoto })) {
-    syncProfileHeaderAndDrawer();
-    document.getElementById("profileModalBackdrop")?.classList.remove("open");
-    alert("Profile updated!");
+  const SELLER_ROW_ORDER = [
+    { key: "shopTiming", labelKey: "sellerRows.shopTiming" },
+    { key: "ordersTrack", labelKey: "sellerRows.ordersTrack" },
+    { key: "menuEdit", labelKey: "sellerRows.menuEdit" },
+    { key: "deliveryRules", labelKey: "sellerRows.deliveryRules" },
+    { key: "incomeSummary", labelKey: "sellerRows.incomeSummary" },
+    { key: "orderHistory", labelKey: "sellerRows.orderHistory" },
+    { key: "supportInbox", labelKey: "sellerRows.supportInbox" },
+    { key: "profileEdit", labelKey: "sellerRows.profileEdit" },
+    { key: "logout", labelKey: "sellerRows.logout" }
+  ];
+
+  const state = {
+    currentScreen: "splash",
+    sellerPage: "shopTiming",
+    resetVerifiedPhone: "",
+    resetChallengeMode: null, // "question" | "old_pin" | null
+    resetChallengePassed: false,
+    captchaCode: "",
+    activeThreadId: "thread_default"
+  };
+
+  function tr(key, fallback) {
+    if (global.ChasoI18n && typeof global.ChasoI18n.t === "function") {
+      const val = global.ChasoI18n.t(key);
+      if (val && val !== key) return val;
+    }
+    return fallback || key;
   }
-}
 
-function openLogoutConfirmModal() {
-  toggleDrawer(false);
-  document.getElementById("logoutModalBackdrop")?.classList.add("open");
-}
+  function generateCaptcha() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let out = "";
+    for (let i = 0; i < 4; i++) {
+      out += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    state.captchaCode = out;
+    const el = document.getElementById("reset-captcha-code");
+    if (el) el.textContent = out;
+    return out;
+  }
 
-function closeLogoutModal(ev) {
-  if (ev && ev.target && ev.target.id !== "logoutModalBackdrop") return;
-  document.getElementById("logoutModalBackdrop")?.classList.remove("open");
-}
+  function getShopState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.shopState);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    return {
+      isOpen: true,
+      openTime: "16:00",
+      closeTime: "22:00",
+      pauseReason: ""
+    };
+  }
 
-function confirmLogoutYes() {
-  document.getElementById("logoutModalBackdrop")?.classList.remove("open");
-  if (typeof logoutUser === "function") logoutUser();
-}
+  function saveShopState(nextState) {
+    const merged = Object.assign({}, getShopState(), nextState || {});
+    try {
+      localStorage.setItem(STORAGE_KEYS.shopState, JSON.stringify(merged));
+    } catch (_) {}
+    return merged;
+  }
 
-function editProfilePrompt() {
-  toggleDrawer(false);
-  openProfileModal();
-}
+  function getSalesTarget() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.salesTarget);
+      const num = Number(raw);
+      return Number.isFinite(num) && num > 0 ? num : 5000;
+    } catch (_) {
+      return 5000;
+    }
+  }
 
-window.addEventListener("DOMContentLoaded", syncTrackDrawerVisibility);
-window.addEventListener("storage", syncTrackDrawerVisibility);
+  function setSalesTarget(val) {
+    const num = Math.max(0, Number(val) || 0);
+    try {
+      localStorage.setItem(STORAGE_KEYS.salesTarget, String(num));
+    } catch (_) {}
+    return num;
+  }
+
+  function getAlertConfig() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.alertConfig);
+      if (raw) return Object.assign({ enabled: true }, JSON.parse(raw));
+    } catch (_) {}
+    return { enabled: true };
+  }
+
+  function setAlertConfig(enabled) {
+    const cfg = { enabled: Boolean(enabled) };
+    try {
+      localStorage.setItem(STORAGE_KEYS.alertConfig, JSON.stringify(cfg));
+    } catch (_) {}
+    return cfg;
+  }
+
+  function playDingSound() {
+    try {
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtx) return Promise.resolve();
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1046.5, ctx.currentTime); // C6 ding
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.65);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.7);
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          try { ctx.close(); } catch (_) {}
+          resolve();
+        }, 720);
+      });
+    } catch (_) {
+      return Promise.resolve();
+    }
+  }
+
+  function speakOrderVoice(text) {
+    const phrase = String(text || tr("sellerAlert.voiceText", "You have a new order coming"));
+    try {
+      if (!("speechSynthesis" in global)) return Promise.resolve();
+      global.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(phrase);
+      utter.lang = "en-US";
+      utter.rate = 1.0;
+      utter.pitch = 1.0;
+      return new Promise(function (resolve) {
+        let done = false;
+        const finish = function () {
+          if (done) return;
+          done = true;
+          resolve();
+        };
+        utter.onend = finish;
+        utter.onerror = finish;
+        global.speechSynthesis.speak(utter);
+        setTimeout(finish, 3500);
+      });
+    } catch (_) {
+      return Promise.resolve();
+    }
+  }
+
+  // Exact sequence requested: 1) Ding sound -> 2) "You have a new order coming"
+  async function triggerNewOrderAlert() {
+    const cfg = getAlertConfig();
+    if (!cfg.enabled) return;
+    await playDingSound();
+    await speakOrderVoice("You have a new order coming");
+  }
+
+  function loadSupportThreads() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.supportThreads);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch (_) {}
+    return [
+      {
+        id: "thread_default",
+        customerLabel: "Customer Support",
+        unread: 1,
+        messages: [
+          { sender: "customer", text: "Hello, need help with my momo order.", ts: Date.now() - 60000 },
+          { sender: "auto", text: tr("supportInbox.autoReplyMsg", "Thanks for contacting Chaso Momos support. Please choose an option below."), ts: Date.now() - 59000 }
+        ]
+      }
+    ];
+  }
+
+  function saveSupportThreads(threads) {
+    try {
+      localStorage.setItem(STORAGE_KEYS.supportThreads, JSON.stringify(threads));
+    } catch (_) {}
+  }
+
+  function getUnreadInboxCount() {
+    const threads = loadSupportThreads();
+    return threads.reduce(function (sum, tItem) {
+      return sum + (Number(tItem.unread) || 0);
+    }, 0);
+  }
+
+  function appendCustomerMessage(text, threadId) {
+    const id = threadId || state.activeThreadId || "thread_default";
+    const threads = loadSupportThreads();
+    let thread = threads.find(function (item) { return item.id === id; });
+    if (!thread) {
+      thread = { id: id, customerLabel: "Customer Support", unread: 0, messages: [] };
+      threads.unshift(thread);
+    }
+    thread.messages.push({ sender: "customer", text: String(text || ""), ts: Date.now() });
+    thread.unread = (Number(thread.unread) || 0) + 1;
+    thread.messages.push({
+      sender: "auto",
+      text: tr("supportInbox.autoReplyMsg", "Thanks for contacting Chaso Momos support. Please choose an option below."),
+      ts: Date.now() + 10
+    });
+    saveSupportThreads(threads);
+    renderSupportInbox();
+    updateInboxBadge();
+  }
+
+  function appendSellerReply(text, threadId) {
+    const clean = String(text || "").trim();
+    if (!clean) return;
+    const id = threadId || state.activeThreadId || "thread_default";
+    const threads = loadSupportThreads();
+    const thread = threads.find(function (item) { return item.id === id; });
+    if (!thread) return;
+    thread.messages.push({ sender: "seller", text: clean, ts: Date.now() });
+    thread.unread = 0;
+    saveSupportThreads(threads);
+    renderSupportInbox();
+    updateInboxBadge();
+  }
+
+  function answerQuickQuestion(questionText, yesNo) {
+    const id = state.activeThreadId || "thread_default";
+    const threads = loadSupportThreads();
+    const thread = threads.find(function (item) { return item.id === id; });
+    if (!thread) return;
+    thread.messages.push({
+      sender: "auto",
+      text: questionText + " -> " + yesNo,
+      ts: Date.now()
+    });
+    saveSupportThreads(threads);
+    renderSupportInbox();
+  }
+
+  function updateInboxBadge() {
+    const count = getUnreadInboxCount();
+    const badge = document.getElementById("seller-inbox-badge");
+    if (badge) {
+      badge.textContent = "₹ " + count;
+    }
+  }
+
+  function showScreen(screenName) {
+    const target = PUBLIC_SCREENS.indexOf(screenName) >= 0 || screenName === "customerApp" || screenName === "sellerApp"
+      ? screenName
+      : "login";
+
+    if (target === "sellerApp" && (!global.ChasoCore || !global.ChasoCore.isSellerAuthenticated())) {
+      state.currentScreen = "sellerLogin";
+    } else {
+      state.currentScreen = target;
+    }
+
+    const sections = document.querySelectorAll("[data-screen]");
+    sections.forEach(function (sec) {
+      const name = sec.getAttribute("data-screen");
+      const active = name === state.currentScreen;
+      sec.style.display = active ? "block" : "none";
+    });
+
+    if (state.currentScreen === "resetPin") {
+      resetPinFlowState();
+      generateCaptcha();
+    }
+    if (state.currentScreen === "sellerApp") {
+      setSellerPage(state.sellerPage || "shopTiming");
+      updateInboxBadge();
+    }
+  }
+
+  function resetPinFlowState() {
+    state.resetVerifiedPhone = "";
+    state.resetChallengeMode = null;
+    state.resetChallengePassed = false;
+
+    const nameEl = document.getElementById("reset-customer-name");
+    const qWrap = document.getElementById("reset-question-text");
+    const errEl = document.getElementById("reset-challenge-error");
+    const qBox = document.getElementById("reset-question-box");
+    const pinBox = document.getElementById("reset-oldpin-box");
+    const qAns = document.getElementById("reset-question-answer");
+    const oldPin = document.getElementById("reset-old-pin");
+    const newPin = document.getElementById("reset-new-pin");
+    const confirmPin = document.getElementById("reset-confirm-new-pin");
+    const newPinBtn = document.getElementById("reset-save-new-pin-btn");
+
+    if (nameEl) nameEl.textContent = "";
+    if (qWrap) qWrap.textContent = "";
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.style.display = "none";
+    }
+    if (qBox) qBox.classList.remove("disabled-mode");
+    if (pinBox) pinBox.classList.remove("disabled-mode");
+    if (qAns) { qAns.value = ""; qAns.disabled = false; }
+    if (oldPin) { oldPin.value = ""; oldPin.disabled = false; }
+    if (newPin) { newPin.value = ""; newPin.disabled = true; }
+    if (confirmPin) { confirmPin.value = ""; confirmPin.disabled = true; }
+    if (newPinBtn) newPinBtn.disabled = true;
+  }
+
+  function setResetMode(mode) {
+    if (mode !== "question" && mode !== "old_pin") return;
+    state.resetChallengeMode = mode;
+    const qBox = document.getElementById("reset-question-box");
+    const pinBox = document.getElementById("reset-oldpin-box");
+    const qAns = document.getElementById("reset-question-answer");
+    const oldPin = document.getElementById("reset-old-pin");
+
+    if (mode === "question") {
+      if (qBox) qBox.classList.remove("disabled-mode");
+      if (pinBox) pinBox.classList.add("disabled-mode");
+      if (qAns) qAns.disabled = false;
+      if (oldPin) { oldPin.value = ""; oldPin.disabled = true; }
+    } else {
+      if (pinBox) pinBox.classList.remove("disabled-mode");
+      if (qBox) qBox.classList.add("disabled-mode");
+      if (oldPin) oldPin.disabled = false;
+      if (qAns) { qAns.value = ""; qAns.disabled = true; }
+    }
+  }
+
+  function cancelResetMode() {
+    state.resetChallengeMode = null;
+    state.resetChallengePassed = false;
+    const qBox = document.getElementById("reset-question-box");
+    const pinBox = document.getElementById("reset-oldpin-box");
+    const qAns = document.getElementById("reset-question-answer");
+    const oldPin = document.getElementById("reset-old-pin");
+    const errEl = document.getElementById("reset-challenge-error");
+    const newPin = document.getElementById("reset-new-pin");
+    const confirmPin = document.getElementById("reset-confirm-new-pin");
+    const newPinBtn = document.getElementById("reset-save-new-pin-btn");
+
+    if (qBox) qBox.classList.remove("disabled-mode");
+    if (pinBox) pinBox.classList.remove("disabled-mode");
+    if (qAns) { qAns.value = ""; qAns.disabled = false; }
+    if (oldPin) { oldPin.value = ""; oldPin.disabled = false; }
+    if (errEl) { errEl.textContent = ""; errEl.style.display = "none"; }
+    if (newPin) { newPin.value = ""; newPin.disabled = true; }
+    if (confirmPin) { confirmPin.value = ""; confirmPin.disabled = true; }
+    if (newPinBtn) newPinBtn.disabled = true;
+  }
+
+  function showResetError(message) {
+    const errEl = document.getElementById("reset-challenge-error");
+    if (!errEl) return;
+    errEl.textContent = message;
+    errEl.style.color = "#dc2626";
+    errEl.style.display = "block";
+  }
+
+  async function handleResetVerifyPhone() {
+    const input = document.getElementById("reset-phone-input");
+    const badge = document.getElementById("reset-phone-status");
+    const nameEl = document.getElementById("reset-customer-name");
+    const qText = document.getElementById("reset-question-text");
+    const phone = input ? input.value : "";
+
+    const res = await global.ChasoCore.verifyCustomerForReset(phone);
+    if (!res.found) {
+      state.resetVerifiedPhone = "";
+      if (badge) {
+        badge.textContent = res.message || tr("numberNotRegisteredError", "Number Not Registered");
+        badge.style.color = "#dc2626";
+      }
+      if (nameEl) nameEl.textContent = "";
+      return;
+    }
+
+    state.resetVerifiedPhone = res.phone;
+    if (badge) {
+      badge.textContent = tr("registeredCustomerBadge", "Registered Customer");
+      badge.style.color = "#16a34a";
+    }
+    if (nameEl) nameEl.textContent = res.name;
+
+    const questions = global.ChasoI18n ? global.ChasoI18n.getSecurityQuestions() : [];
+    if (qText) {
+      qText.textContent = questions[res.securityQuestionIndex] || questions[0] || "Security Question";
+    }
+  }
+
+  function handleResetConfirmChallenge(mode) {
+    const captchaInput = document.getElementById("reset-captcha-input");
+    const enteredCaptcha = String(captchaInput ? captchaInput.value : "").trim().toUpperCase();
+    if (!enteredCaptcha || enteredCaptcha !== state.captchaCode) {
+      showResetError(tr("wrongCaptchaError", "Wrong Captcha"));
+      return;
+    }
+    if (!state.resetVerifiedPhone) {
+      showResetError(tr("numberNotRegisteredError", "Number Not Registered"));
+      return;
+    }
+
+    setResetMode(mode);
+    const valEl = mode === "question"
+      ? document.getElementById("reset-question-answer")
+      : document.getElementById("reset-old-pin");
+    const val = valEl ? valEl.value : "";
+
+    const check = global.ChasoCore.verifyResetChallenge(state.resetVerifiedPhone, mode, val);
+    if (!check.ok) {
+      state.resetChallengePassed = false;
+      showResetError(check.message || (mode === "question" ? "Wrong Answer" : "Wrong PIN"));
+      return;
+    }
+
+    state.resetChallengePassed = true;
+    const errEl = document.getElementById("reset-challenge-error");
+    if (errEl) { errEl.textContent = ""; errEl.style.display = "none"; }
+
+    const newPin = document.getElementById("reset-new-pin");
+    const confirmPin = document.getElementById("reset-confirm-new-pin");
+    const newPinBtn = document.getElementById("reset-save-new-pin-btn");
+    if (newPin) newPin.disabled = false;
+    if (confirmPin) confirmPin.disabled = false;
+    if (newPinBtn) newPinBtn.disabled = false;
+  }
+
+  async function handleSaveNewPin() {
+    if (!state.resetChallengePassed || !state.resetVerifiedPhone) {
+      showResetError("Please verify your challenge before setting a new PIN.");
+      return;
+    }
+    const newPin = document.getElementById("reset-new-pin");
+    const confirmPin = document.getElementById("reset-confirm-new-pin");
+    const res = await global.ChasoCore.applyNewCustomerPin(
+      state.resetVerifiedPhone,
+      newPin ? newPin.value : "",
+      confirmPin ? confirmPin.value : ""
+    );
+    if (!res.ok) {
+      showResetError(res.message);
+      return;
+    }
+    alert(res.message || tr("resetSuccessMsg", "PIN updated successfully."));
+    showScreen("login");
+  }
+
+  function openSellerDrawer(open) {
+    const drawer = document.getElementById("seller-side-drawer");
+    const backdrop = document.getElementById("seller-drawer-backdrop");
+    const shouldOpen = open !== false;
+    if (drawer) drawer.classList.toggle("open", shouldOpen);
+    if (backdrop) backdrop.style.display = shouldOpen ? "block" : "none";
+  }
+
+  function setSellerPage(pageKey) {
+    if (pageKey === "logout") {
+      handleSellerLogout();
+      return;
+    }
+    state.sellerPage = pageKey;
+    openSellerDrawer(false);
+
+    const panels = document.querySelectorAll("[data-seller-page]");
+    panels.forEach(function (panel) {
+      panel.style.display = panel.getAttribute("data-seller-page") === pageKey ? "block" : "none";
+    });
+
+    const rows = document.querySelectorAll("[data-seller-row]");
+    rows.forEach(function (row) {
+      row.classList.toggle("active", row.getAttribute("data-seller-row") === pageKey);
+    });
+
+    if (pageKey === "incomeSummary") renderIncomeSummary();
+    if (pageKey === "supportInbox") renderSupportInbox();
+    if (pageKey === "profileEdit") renderSellerProfileForm();
+  }
+
+  function handleSellerLogout() {
+    if (global.ChasoCore && typeof global.ChasoCore.logoutSeller === "function") {
+      global.ChasoCore.logoutSeller();
+    }
+    openSellerDrawer(false);
+    showScreen("sellerLogin");
+  }
+
+  function renderIncomeSummary() {
+    const summary = global.ChasoCheckout && typeof global.ChasoCheckout.getTodaySummary === "function"
+      ? global.ChasoCheckout.getTodaySummary()
+      : { todayOrders: 0, totalSales: 0 };
+    const target = getSalesTarget();
+    const remaining = Math.max(0, target - summary.totalSales);
+
+    const ordersEl = document.getElementById("income-today-orders");
+    const targetEl = document.getElementById("income-target-sales");
+    const totalEl = document.getElementById("income-total-sales");
+    const remEl = document.getElementById("income-remaining-target");
+
+    if (ordersEl) ordersEl.textContent = String(summary.todayOrders);
+    if (targetEl) targetEl.textContent = "₹" + target;
+    if (totalEl) totalEl.textContent = "₹" + summary.totalSales;
+    if (remEl) remEl.textContent = "₹" + remaining;
+  }
+
+  function renderSupportInbox() {
+    const container = document.getElementById("seller-inbox-messages");
+    if (!container) return;
+    const threads = loadSupportThreads();
+    const thread = threads.find(function (tItem) { return tItem.id === state.activeThreadId; }) || threads[0];
+    if (!thread) return;
+
+    container.innerHTML = "";
+    thread.messages.forEach(function (msg) {
+      const bubble = document.createElement("div");
+      bubble.className = "inbox-msg inbox-msg-" + msg.sender;
+      bubble.textContent = "[" + msg.sender.toUpperCase() + "] " + msg.text;
+      container.appendChild(bubble);
+    });
+  }
+
+  function renderSellerProfileForm() {
+    const profile = global.ChasoCore.getSellerProfile();
+    const nameEl = document.getElementById("seller-profile-name");
+    const phoneEl = document.getElementById("seller-profile-phone");
+    const altEl = document.getElementById("seller-profile-alt-phone");
+    const extraList = document.getElementById("seller-extra-numbers-list");
+    const qSelect = document.getElementById("seller-security-question");
+
+    if (nameEl) nameEl.value = profile.name || "";
+    if (phoneEl) phoneEl.value = profile.phone || "";
+    if (altEl) altEl.value = (profile.alternateNumbers && profile.alternateNumbers[0]) || "";
+
+    if (qSelect && global.ChasoI18n) {
+      const questions = global.ChasoI18n.getSecurityQuestions();
+      qSelect.innerHTML = "";
+      questions.forEach(function (q, idx) {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = q;
+     if (idx === Number(profile.securityQuestionIndex || 0)) opt.selected = true;
+        qSelect.appendChild(opt);
+      });
+    }
+
+    if (extraList) {
+      extraList.innerHTML = "";
+      const extras = (profile.alternateNumbers || []).slice(1);
+      extras.forEach(function (num) {
+        const row = document.createElement("div");
+        row.className = "extra-number-chip";
+        row.textContent = num;
+        extraList.appendChild(row);
+      });
+    }
+  }
+
+  function addSellerExtraNumber() {
+    const list = document.getElementById("seller-extra-numbers-list");
+    if (!list) return;
+    const input = document.createElement("input");
+    input.type = "tel";
+    input.placeholder = "Extra phone number";
+    input.className = "seller-extra-number-input";
+    list.appendChild(input);
+  }
+
+  function saveSellerProfileAndSecurity() {
+    const profile = global.ChasoCore.getSellerProfile();
+    const nameEl = document.getElementById("seller-profile-name");
+    const phoneEl = document.getElementById("seller-profile-phone");
+    const altEl = document.getElementById("seller-profile-alt-phone");
+    const qSelect = document.getElementById("seller-security-question");
+    const ansInput = document.getElementById("seller-security-answer");
+    const newPassInput = document.getElementById("seller-new-password");
+    const confirmPassInput = document.getElementById("seller-confirm-password");
+
+    const ans = String(ansInput ? ansInput.value : "").trim().toLowerCase();
+    const newPass = String(newPassInput ? newPassInput.value : "");
+    const confirmPass = String(confirmPassInput ? confirmPassInput.value : "");
+
+    if (!ans) {
+      alert("Please select a security question and provide an answer.");
+      return;
+    }
+
+    if (newPass || confirmPass) {
+      if (newPass.length < 4 || newPass !== confirmPass) {
+        alert("New Password and Confirm Password must match (minimum 4 characters).");
+        return;
+      }
+      profile.passwordHash = global.ChasoCore.simpleHash("seller:" + newPass);
+    }
+
+    const nums = [];
+    const primaryAlt = String(altEl ? altEl.value : "").trim();
+    if (primaryAlt) nums.push(primaryAlt);
+    document.querySelectorAll(".seller-extra-number-input").forEach(function (inp) {
+      const v = String(inp.value || "").trim();
+      if (v) nums.push(v);
+    });
+    document.querySelectorAll("#seller-extra-numbers-list .extra-number-chip").forEach(function (chip) {
+      const v = String(chip.textContent || "").trim();
+      if (v && nums.indexOf(v) < 0) nums.push(v);
+    });
+
+    profile.name = String(nameEl ? nameEl.value : profile.name || "").trim();
+    profile.phone = global.ChasoCore.normalizePhone(phoneEl ? phoneEl.value : profile.phone || "");
+    profile.alternateNumbers = nums;
+    profile.securityQuestionIndex = Number(qSelect ? qSelect.value : 0);
+    profile.securityAnswerHash = global.ChasoCore.simpleHash("seller_sec:" + profile.securityQuestionIndex + ":" + ans);
+
+    global.ChasoCore.saveSellerProfile(profile);
+    alert("Seller profile & security updated.");
+    renderSellerProfileForm();
+  }
+
+  function renderSellerRowList() {
+    const container = document.getElementById("seller-drawer-rows");
+    if (!container) return;
+    container.innerHTML = "";
+    SELLER_ROW_ORDER.forEach(function (item) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "seller-drawer-row";
+      btn.setAttribute("data-seller-row", item.key);
+      btn.textContent = tr(item.labelKey, item.key);
+      btn.onclick = function () {
+        setSellerPage(item.key);
+      };
+      container.appendChild(btn);
+    });
+  }
+
+  function initShell() {
+    renderSellerRowList();
+    updateInboxBadge();
+    renderIncomeSummary();
+    renderSupportInbox();
+
+    if (global.ChasoSplash && typeof global.ChasoSplash.init === "function") {
+      global.ChasoSplash.init({
+        onGetStarted: function () {
+          showScreen("login");
+        }
+      });
+    }
+    showScreen("login");
+  }
+
+  global.ChasoShell = {
+    version: "v107",
+    init: initShell,
+    showScreen: showScreen,
+    generateCaptcha: generateCaptcha,
+    setResetMode: setResetMode,
+    cancelResetMode: cancelResetMode,
+    handleResetVerifyPhone: handleResetVerifyPhone,
+    handleResetConfirmChallenge: handleResetConfirmChallenge,
+    handleSaveNewPin: handleSaveNewPin,
+    openSellerDrawer: openSellerDrawer,
+    setSellerPage: setSellerPage,
+    handleSellerLogout: handleSellerLogout,
+    getShopState: getShopState,
+    saveShopState: saveShopState,
+    getSalesTarget: getSalesTarget,
+    setSalesTarget: setSalesTarget,
+    getAlertConfig: getAlertConfig,
+    setAlertConfig: setAlertConfig,
+    playDingSound: playDingSound,
+    speakOrderVoice: speakOrderVoice,
+    triggerNewOrderAlert: triggerNewOrderAlert,
+    appendCustomerMessage: appendCustomerMessage,
+    appendSellerReply: appendSellerReply,
+    answerQuickQuestion: answerQuickQuestion,
+    addSellerExtraNumber: addSellerExtraNumber,
+    saveSellerProfileAndSecurity: saveSellerProfileAndSecurity
+  };
+})(window);
