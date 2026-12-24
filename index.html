@@ -15,19 +15,92 @@
 <body>
 <div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
 <aside class="side-drawer" id="sideDrawer">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+  <div class="drawer-header-card">
     <strong style="color:var(--red);font-size:16px">CHASO MOMOS</strong>
     <button type="button" class="btn btn-outline btn-sm" onclick="toggleDrawer(false)">✕</button>
   </div>
-  <div class="locked-box" id="drawerUserInfo" style="margin-bottom:10px">Customer</div>
-  <button type="button" class="btn btn-outline" data-i18n="tabMenu" onclick="toggleDrawer(false);showScreen('menu')">Menu</button>
-  <button type="button" class="btn btn-outline" data-i18n="tabCheckout" onclick="toggleDrawer(false);showScreen('checkout')">Checkout</button>
-  <button type="button" class="btn btn-outline" data-i18n="tabTrack" onclick="toggleDrawer(false);showScreen('track')">Track Order</button>
-  <button type="button" class="btn btn-outline" data-i18n="drawerHistory" onclick="toggleDrawer(false);showScreen('history')">Order History</button>
-  <button type="button" class="btn btn-outline" data-i18n="drawerAddresses" onclick="toggleDrawer(false);showScreen('addresses')">Saved Addresses</button>
-  <button type="button" class="btn btn-outline" data-i18n="drawerProfile" onclick="editProfilePrompt()">Profile & Edit</button>
-  <button type="button" class="btn btn-primary" data-i18n="drawerLogout" onclick="toggleDrawer(false);logoutUser()">Logout</button>
+
+  <div class="drawer-profile-box" onclick="toggleDrawer(false);openProfileModal()">
+    <div class="drawer-avatar" id="drawerAvatarBox">C</div>
+    <div style="min-width:0;flex:1">
+      <div class="locked-box" id="drawerUserInfo" style="border:0;padding:0;background:transparent;font-weight:900">Customer</div>
+      <div style="font-size:11px;color:var(--muted)">Tap to edit profile & DP</div>
+    </div>
+  </div>
+
+  <div class="drawer-nav-list">
+    <button type="button" class="drawer-nav-btn" data-nav="menu" onclick="toggleDrawer(false);showScreen('menu')">
+      <span class="drawer-nav-ico">🥟</span>
+      <span data-i18n="tabMenu">Menu</span>
+    </button>
+    <button type="button" class="drawer-nav-btn" data-nav="checkout" onclick="toggleDrawer(false);showScreen('checkout')">
+      <span class="drawer-nav-ico">🛒</span>
+      <span data-i18n="tabCheckout">Checkout</span>
+    </button>
+    <button type="button" class="drawer-nav-btn" data-nav="track" onclick="toggleDrawer(false);showScreen('track')">
+      <span class="drawer-nav-ico">🛵</span>
+      <span data-i18n="tabTrack">Track Order</span>
+    </button>
+    <button type="button" class="drawer-nav-btn" data-nav="history" onclick="toggleDrawer(false);showScreen('history')">
+      <span class="drawer-nav-ico">🧾</span>
+      <span data-i18n="drawerHistory">Order History</span>
+    </button>
+    <button type="button" class="drawer-nav-btn" data-nav="addresses" onclick="toggleDrawer(false);showScreen('addresses')">
+      <span class="drawer-nav-ico">📍</span>
+      <span data-i18n="drawerAddresses">Saved Addresses</span>
+    </button>
+    <button type="button" class="drawer-nav-btn" onclick="toggleDrawer(false);openProfileModal()">
+      <span class="drawer-nav-ico">👤</span>
+      <span data-i18n="drawerProfile">Profile & Edit</span>
+    </button>
+  </div>
+
+  <div class="drawer-footer">
+    <button type="button" class="drawer-logout-btn" data-i18n="drawerLogout" onclick="openLogoutConfirmModal()">
+      <span>⎋</span>
+      <span>Logout</span>
+    </button>
+  </div>
 </aside>
+
+<!-- Profile Edit Modal (In-App DP Photo only; WhatsApp message never gets photo) -->
+<div class="modal-backdrop" id="profileModalBackdrop" onclick="closeProfileModal(event)">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong style="color:var(--red);font-size:15px">Profile & Edit</strong>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeProfileModal()">✕</button>
+    </div>
+    <div class="profile-dp-row">
+      <div class="profile-dp-preview" id="profileDpPreview">C</div>
+      <div style="flex:1">
+        <label style="margin:0 0 4px">Profile Photo (App Only)</label>
+        <input type="file" id="profilePhotoFile" accept="image/*" onchange="handleProfilePhotoChange(this)" />
+        <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px" onclick="clearProfilePhoto()">Remove Photo</button>
+      </div>
+    </div>
+    <label>Full Name</label>
+    <input id="profileNameInput" placeholder="Your Name" />
+    <label>Phone Number</label>
+    <input id="profilePhoneInput" type="tel" placeholder="10-digit Phone Number" />
+    <label>Alternate Phone Number</label>
+    <input id="profileAltPhoneInput" type="tel" placeholder="Optional Alternate Phone" />
+    <label>Email</label>
+    <input id="profileEmailInput" type="email" placeholder="Optional Email" />
+    <button type="button" class="btn btn-green" onclick="saveProfileModal()">Save Profile</button>
+  </div>
+</div>
+
+<!-- Logout Confirmation Modal -->
+<div class="modal-backdrop" id="logoutModalBackdrop" onclick="closeLogoutModal(event)">
+  <div class="modal-card" onclick="event.stopPropagation()" style="text-align:center">
+    <strong style="font-size:16px;color:var(--red)">Logout</strong>
+    <div style="font-size:13px;color:var(--muted);margin:8px 0 14px">Are you sure you want to logout?</div>
+    <div class="grid-2">
+      <button type="button" class="btn btn-primary" style="margin:0" onclick="confirmLogoutYes()">Yes</button>
+      <button type="button" class="btn btn-outline" style="margin:0" onclick="closeLogoutModal()">No</button>
+    </div>
+  </div>
+</div>
 
 <div class="app-shell">
   <header>
@@ -45,6 +118,7 @@
       </div>
     </div>
     <div class="header-right">
+      <button type="button" class="header-profile-btn" id="headerProfileBtn" onclick="openProfileModal()" title="Profile & Edit" aria-label="Profile">👤</button>
       <select id="langSelect" onchange="changeLang(this.value)">
         <option value="en" selected>English</option>
         <option value="ta">தமிழ்</option>
@@ -316,6 +390,8 @@
 <script src="./app-core.js"></script>
 <script src="./app-orders.js"></script>
 <script>
+  let draftProfilePhoto = "";
+
   function refreshChasoTicker() {
     const eng = window.CHASO_DELIVERY_ENGINE;
     const bar = document.getElementById("chasoDeliveryTicker");
@@ -328,28 +404,122 @@
   window.addEventListener("DOMContentLoaded", refreshChasoTicker);
   window.addEventListener("chaso:rules-updated", refreshChasoTicker);
 
+  function syncProfileHeaderAndDrawer() {
+    const u = (typeof currentUser !== "undefined" && currentUser) || {};
+    const name = u.name || "Customer";
+    const photo = u.profilePhoto || "";
+    const initial = (name.trim()[0] || "C").toUpperCase();
+
+    const info = document.getElementById("drawerUserInfo");
+    const chk = document.getElementById("chkNamePhone");
+    if (info) info.textContent = (chk && chk.textContent && chk.textContent !== "Delivering to: Home") ? chk.textContent : name;
+
+    const drawerAv = document.getElementById("drawerAvatarBox");
+    if (drawerAv) {
+      drawerAv.innerHTML = photo ? `<img src="${photo}" alt="${name}" />` : initial;
+    }
+    const hdrBtn = document.getElementById("headerProfileBtn");
+    if (hdrBtn) {
+      hdrBtn.innerHTML = photo ? `<img src="${photo}" alt="${name}" />` : "👤";
+    }
+  }
+
   function toggleDrawer(open) {
     const backdrop = document.getElementById("drawerBackdrop");
     const drawer = document.getElementById("sideDrawer");
-    const display = open ? "block" : "none";
-    if (backdrop) backdrop.style.display = display;
+    const display = open ? "flex" : "none";
+    if (backdrop) backdrop.style.display = open ? "block" : "none";
     if (drawer) drawer.style.display = display;
-    if (open) {
-      const info = document.getElementById("drawerUserInfo");
-      const chk = document.getElementById("chkNamePhone");
-      if (info && chk) info.textContent = chk.textContent || "Customer";
+    if (open) syncProfileHeaderAndDrawer();
+  }
+
+  function openProfileModal() {
+    const u = (typeof currentUser !== "undefined" && currentUser) || {};
+    draftProfilePhoto = u.profilePhoto || "";
+    const nameEl = document.getElementById("profileNameInput");
+    const phoneEl = document.getElementById("profilePhoneInput");
+    const altEl = document.getElementById("profileAltPhoneInput");
+    const emailEl = document.getElementById("profileEmailInput");
+    if (nameEl) nameEl.value = u.name || "";
+    if (phoneEl) phoneEl.value = u.phone || "";
+    if (altEl) altEl.value = u.altPhone || "";
+    if (emailEl) emailEl.value = u.email || "";
+    renderProfileDpPreview(draftProfilePhoto, u.name || "Customer");
+    const fileEl = document.getElementById("profilePhotoFile");
+    if (fileEl) fileEl.value = "";
+    document.getElementById("profileModalBackdrop")?.classList.add("open");
+  }
+
+  function closeProfileModal(ev) {
+    if (ev && ev.target && ev.target.id !== "profileModalBackdrop") return;
+    document.getElementById("profileModalBackdrop")?.classList.remove("open");
+  }
+
+  function renderProfileDpPreview(photo, name) {
+    const box = document.getElementById("profileDpPreview");
+    if (!box) return;
+    const initial = ((name || "C").trim()[0] || "C").toUpperCase();
+    box.innerHTML = photo ? `<img src="${photo}" alt="${name}" />` : initial;
+  }
+
+  function handleProfilePhotoChange(input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const size = 180;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        draftProfilePhoto = canvas.toDataURL("image/jpeg", 0.72);
+        renderProfileDpPreview(draftProfilePhoto, document.getElementById("profileNameInput")?.value || "Customer");
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearProfilePhoto() {
+    draftProfilePhoto = "";
+    const fileEl = document.getElementById("profilePhotoFile");
+    if (fileEl) fileEl.value = "";
+    renderProfileDpPreview("", document.getElementById("profileNameInput")?.value || "Customer");
+  }
+
+  function saveProfileModal() {
+    const name = (document.getElementById("profileNameInput")?.value || "").trim();
+    const phone = (document.getElementById("profilePhoneInput")?.value || "").trim();
+    const altPhone = (document.getElementById("profileAltPhoneInput")?.value || "").trim();
+    const email = (document.getElementById("profileEmailInput")?.value || "").trim();
+    if (window.updateChasoProfile && window.updateChasoProfile(name, phone, { altPhone, email, profilePhoto: draftProfilePhoto })) {
+      syncProfileHeaderAndDrawer();
+      document.getElementById("profileModalBackdrop")?.classList.remove("open");
+      alert("Profile updated!");
     }
+  }
+
+  function openLogoutConfirmModal() {
+    toggleDrawer(false);
+    document.getElementById("logoutModalBackdrop")?.classList.add("open");
+  }
+  function closeLogoutModal(ev) {
+    if (ev && ev.target && ev.target.id !== "logoutModalBackdrop") return;
+    document.getElementById("logoutModalBackdrop")?.classList.remove("open");
+  }
+  function confirmLogoutYes() {
+    document.getElementById("logoutModalBackdrop")?.classList.remove("open");
+    if (typeof logoutUser === "function") logoutUser();
   }
   function editProfilePrompt() {
     toggleDrawer(false);
-    const current = (document.getElementById("chkNamePhone")?.textContent || "").split("•");
-    const name = prompt("Update Name:", (current[0] || "").trim());
-    if (name === null) return;
-    const phone = prompt("Update Phone:", (current[1] || "").trim());
-    if (phone === null) return;
-    if (window.updateChasoProfile && window.updateChasoProfile(name, phone)) {
-      alert("Profile updated!");
-    }
+    openProfileModal();
   }
 </script>
 <script type="module">
@@ -364,7 +534,11 @@
 
       window.syncOrderToCloud = async (order) => {
         if (!order || !order.id) return;
-        await setDoc(doc(db, "orders", String(order.id)), order, { merge: true });
+        const safeOrder = Object.assign({}, order);
+        if (window.currentUser && window.currentUser.profilePhoto) {
+          safeOrder.customerPhoto = window.currentUser.profilePhoto;
+        }
+        await setDoc(doc(db, "orders", String(order.id)), safeOrder, { merge: true });
       };
 
       window.syncUserToCloud = async (userObj) => {
