@@ -1,13 +1,19 @@
 function getActiveOrder() {
   const orders = readJ(K.orders, []);
+  const phoneNorm = currentUser ? normalizePhone(currentUser.phone) : normalizePhone(localStorage.getItem(K.session));
+  const mine = phoneNorm
+    ? orders.filter((o) => normalizePhone(o.customerPhone) === phoneNorm)
+    : orders;
+
   if (activeOrderId) {
-    const found = orders.find((o) => o.id === activeOrderId);
-    if (found) return found;
+    const found = mine.find((o) => o.id === activeOrderId);
+    if (found && !["DELIVERED", "CANCELLED"].includes(String(found.status || "").toUpperCase())) {
+      return found;
+    }
   }
-  if (currentUser) {
-    return orders.find((o) => normalizePhone(o.customerPhone) === normalizePhone(currentUser.phone)) || null;
-  }
-  return orders[0] || null;
+
+  const active = mine.find((o) => !["DELIVERED", "CANCELLED"].includes(String(o.status || "").toUpperCase()));
+  return active || null;
 }
 
 function renderTrack() {
@@ -17,17 +23,44 @@ function renderTrack() {
   const tmEl = document.getElementById("trackTimer");
   const cancelArea = document.getElementById("cancelArea");
   const billEl = document.getElementById("billText");
+  const panel = document.getElementById("liveTrackingPanel");
+  const mapEl = document.getElementById("map");
+  const trackSection = document.getElementById("track");
+  const rateCard = trackSection ? trackSection.querySelector(".card:last-of-type") : null;
+  const billCard = billEl ? billEl.closest(".card") : null;
+  const topCard = idEl ? idEl.closest(".card") : null;
+
+  if (typeof syncTrackDrawerVisibility === "function") {
+    syncTrackDrawerVisibility();
+  }
 
   if (!order) {
     if (idEl) idEl.textContent = "No Active Order";
     if (stEl) stEl.textContent = "Idle";
     if (tmEl) tmEl.textContent = "";
     if (cancelArea) cancelArea.innerHTML = "";
-    if (billEl) billEl.textContent = "Place an order to view bill.";
-    const panel = document.getElementById("liveTrackingPanel");
+    if (billEl) billEl.textContent = "";
     if (panel) panel.innerHTML = "";
+    if (mapEl) mapEl.innerHTML = "";
+    if (map) {
+      map.remove();
+      map = null;
+      riderMarker = null;
+      routeLine = null;
+    }
+    if (topCard) topCard.style.display = "none";
+    if (panel) panel.style.display = "none";
+    if (billCard) billCard.style.display = "none";
+    if (cancelArea) cancelArea.style.display = "none";
+    if (rateCard) rateCard.style.display = "none";
     return;
   }
+
+  if (topCard) topCard.style.display = "block";
+  if (panel) panel.style.display = "block";
+  if (billCard) billCard.style.display = "block";
+  if (cancelArea) cancelArea.style.display = "block";
+  if (rateCard) rateCard.style.display = "block";
 
   const flow = window.CHASO_ORDER_FLOW;
   const info = flow ? flow.getCustomerStageDisplay(order, currentLang, Date.now()) : {
@@ -43,25 +76,6 @@ function renderTrack() {
   if (stEl) stEl.textContent = info.showPreparingLoading ? `⏳ ${info.statusText}` : info.statusText;
   if (tmEl) tmEl.textContent = info.timerText;
 
-  if (cancelArea) {
-    const upiId = (window.CHASO_CONFIG && window.CHASO_CONFIG.upiId) || SHOP.upi;
-    const tipAmt = Number(order.deliveryTip || 0);
-    let html = `<div class="locked-box" style="margin-top:8px"><strong>4-Digit Delivery Code:</strong> <span style="font-size:16px;font-weight:900;color:var(--red)">${info.deliveryCode}</span></div>`;
-    if (tipAmt > 0) {
-      const tipHref = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(SHOP.name + " Delivery Tip")}&am=${tipAmt}&cu=INR`;
-      html += `<div class="locked-box" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>🛵 Delivery Tip: <strong>₹${tipAmt}</strong></span><a class="btn btn-outline btn-sm" href="${tipHref}">Pay Tip via UPI</a></div>`;
-    }
-    if (info.canCancel) {
-      const dict = (window.CHASO_I18N && (window.CHASO_I18N[currentLang] || window.CHASO_I18N.en)) || {};
-      const reasons = dict.cancelReasons || ["Changed my mind"];
-      html += `
-        <select id="custCancelReason" style="margin-top:8px">${reasons.map((r) => `<option value="${r}">${r}</option>`).join("")}</select>
-        <button type="button" class="btn btn-outline" onclick="customerCancelOrder('${order.id}')">Cancel Order</button>
-      `;
-    }
-    cancelArea.innerHTML = html;
-  }
-
   if (billEl) {
     const itemLines = (order.items || []).map((x) => `${x.name} x${x.qty} = ₹${x.subtotal}`).join("\n");
     const tipLine = Number(order.deliveryTip || 0) > 0 ? `Delivery Tip (UPI): ₹${order.deliveryTip}\n` : "";
@@ -70,11 +84,51 @@ function renderTrack() {
     billEl.textContent = `Order #${order.id}\n${itemLines}\n${noteLine}Delivery: ${order.deliveryFee ? `₹${order.deliveryFee}` : "FREE"}\nPackaging: ₹0\n${tipLine}Total: ₹${order.total || 0}\nPayment: ${paidTag}\nStatus: ${info.statusText}`;
   }
 
+  if (cancelArea) {
+    const upiId = (window.CHASO_CONFIG && window.CHASO_CONFIG.upiId) || SHOP.upi;
+    const tipAmt = Number(order.deliveryTip || 0);
+    const totalAmt = Number(order.total || 0);
+    const isPaid = String(order.paymentStatus || "").toUpperCase() === "PAID";
+    let html = `<div class="locked-box" style="margin-top:8px"><strong>4-Digit Delivery Code:</strong> <span style="font-size:16px;font-weight:900;color:var(--red)">${info.deliveryCode}</span></div>`;
+
+    if (totalAmt > 0 && !isPaid) {
+      const payHref = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(SHOP.name)}&am=${totalAmt}&cu=INR`;
+      html += `<div class="card" style="margin-top:10px"><a class="btn btn-green" style="margin:0" href="${payHref}" onclick="markTrackOrderPaid('${order.id}')">Pay ₹${totalAmt} via UPI (Switch COD to Paid)</a></div>`;
+    }
+
+    if (tipAmt > 0) {
+      const tipHref = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(SHOP.name + " Delivery Tip")}&am=${tipAmt}&cu=INR`;
+      html += `<div class="locked-box" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>🛵 Delivery Tip: <strong>₹${tipAmt}</strong></span><a class="btn btn-outline btn-sm" href="${tipHref}">Pay Tip via UPI</a></div>`;
+    }
+
+    if (info.canCancel) {
+      const dict = (window.CHASO_I18N && (window.CHASO_I18N[currentLang] || window.CHASO_I18N.en)) || {};
+      const reasons = dict.cancelReasons || ["Changed my mind"];
+      html += `
+        <div class="card" style="margin-top:10px">
+          <select id="custCancelReason">${reasons.map((r) => `<option value="${r}">${r}</option>`).join("")}</select>
+          <button type="button" class="btn btn-outline" onclick="customerCancelOrder('${order.id}')">Cancel Order</button>
+        </div>
+      `;
+    }
+    cancelArea.innerHTML = html;
+  }
+
   if (window.CHASO_TRACKING_LIVE && typeof window.CHASO_TRACKING_LIVE.renderTrackingPanel === "function") {
     window.CHASO_TRACKING_LIVE.renderTrackingPanel(order, Date.now());
   } else {
     initTrackMap(order, info.showLiveMap);
   }
+}
+
+function markTrackOrderPaid(orderId) {
+  const orders = readJ(K.orders, []);
+  const idx = orders.findIndex((o) => o.id === orderId);
+  if (idx < 0) return;
+  orders[idx].paymentStatus = "PAID";
+  orders[idx].payMode = "UPI";
+  writeJ(K.orders, orders);
+  if (window.syncOrderToCloud) window.syncOrderToCloud(orders[idx]).catch(() => {});
 }
 
 function customerCancelOrder(orderId) {
@@ -92,8 +146,8 @@ function customerCancelOrder(orderId) {
   orders[idx].cancelReason = reason;
   writeJ(K.orders, orders);
   if (window.syncOrderToCloud) window.syncOrderToCloud(orders[idx]).catch(() => {});
-  renderTrack();
-  renderHistory();
+  if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
+  showScreen("history");
 }
 
 function initTrackMap(order, showLiveRider) {
@@ -163,6 +217,7 @@ window.onCloudOrderStatusUpdate = function (cloudOrder) {
   if (idx >= 0) orders[idx] = Object.assign({}, orders[idx], cloudOrder);
   else orders.unshift(cloudOrder);
   writeJ(K.orders, orders);
+  if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
   renderTrack();
   renderHistory();
 };
@@ -171,6 +226,10 @@ window.addEventListener("storage", (e) => {
   if (e.key === "chaso_menu_items_v1") renderMenuCards();
   if (e.key === "chaso_shop_control" || e.key === "chaso_shop_status") {
     applyLiveShopControl(getShopControl());
+  }
+  if (e.key === "chaso_orders_v1") {
+    if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
+    if (document.getElementById("track")?.classList.contains("active")) renderTrack();
   }
 });
 
@@ -189,12 +248,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const found = users.find((u) => normalizePhone(u.phone) === savedPhone);
     if (found) {
       currentUser = found;
+      window.currentUser = found;
       showScreen("menu");
     }
   }
 
+  if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
+
   if (countdownTimer) clearInterval(countdownTimer);
   countdownTimer = setInterval(() => {
+    if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
     if (document.getElementById("track")?.classList.contains("active")) {
       renderTrack();
     }
