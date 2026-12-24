@@ -28,7 +28,7 @@
     #langSelect { width:auto; padding:5px 6px; font-size:11px; border-radius:8px; border:0; background:#fff; color:#1c1917; font-weight:700; }
     .pill { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:var(--red-dark); white-space:nowrap; }
     .tabs { display:none !important; }
-    main { padding:14px; padding-bottom:92px; flex:1; }
+    main { padding:14px; padding-bottom:104px; flex:1; }
     .screen { display:none; } .screen.active { display:block; }
     .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; margin-bottom:12px; }
     .banner { background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; padding:10px 12px; border-radius:12px; font-size:12px; margin-bottom:12px; font-weight:600; }
@@ -59,6 +59,31 @@
     .qty-box { display:inline-flex; align-items:center; gap:6px; margin-top:7px; background:#fff; border:1.5px solid #16a34a; border-radius:10px; padding:2px 6px; }
     .qty-box button { width:26px; height:26px; border-radius:7px; border:0; background:transparent; color:#16a34a; font-weight:900; font-size:16px; cursor:pointer; display:grid; place-items:center; }
     .qty-box span { min-width:44px; text-align:center; font-weight:900; font-size:12px; color:#16a34a; }
+
+    /* Checkout Redesign */
+    .chk-topbar { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--border); border-radius:14px; padding:10px 12px; margin-bottom:10px; }
+    .chk-back-btn { width:34px; height:34px; border-radius:9px; border:1px solid var(--border); background:#faf7f2; font-weight:900; font-size:16px; cursor:pointer; }
+    .delivery-perk-banner { background:#dcfce7; border:1px solid #86efac; color:#166534; border-radius:12px; padding:9px 12px; font-size:12px; font-weight:800; margin-bottom:10px; }
+    .delivery-perk-banner.paid { background:#fff7ed; border-color:#fed7aa; color:#9a3412; }
+    .chk-addr-row { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+    .chk-addr-compact { font-size:12px; color:var(--muted); margin-top:3px; line-height:1.35; }
+    .link-btn { background:none; border:0; color:#c2410c; font-weight:800; font-size:12px; cursor:pointer; padding:0; white-space:nowrap; text-decoration:underline; }
+    .mode-pills { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+    .mode-pill { border:1.5px solid var(--border); background:#faf7f2; color:var(--text); border-radius:10px; padding:9px 10px; font-size:12px; font-weight:800; cursor:pointer; text-align:center; }
+    .mode-pill.active { border-color:var(--green); background:#f0fdf4; color:#166534; }
+    .cart-item-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 0; border-bottom:1px dashed var(--border); }
+    .cart-item-row:last-child { border-bottom:0; }
+    .cart-qty-ctrl { display:inline-flex; align-items:center; border:1.5px solid var(--green); border-radius:9px; background:#fff; }
+    .cart-qty-ctrl button { width:26px; height:28px; border:0; background:transparent; color:var(--green); font-weight:900; font-size:15px; cursor:pointer; }
+    .cart-qty-ctrl span { min-width:24px; text-align:center; font-size:12px; font-weight:900; color:var(--green); }
+    .tip-pills { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+    .tip-chip { border:1.5px solid var(--border); background:#faf7f2; color:var(--text); border-radius:10px; padding:7px 11px; font-size:12px; font-weight:800; cursor:pointer; }
+    .tip-chip.active { border-color:var(--green); background:#dcfce7; color:#166534; }
+    .healthy-badge { background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; border-radius:12px; padding:10px 12px; font-size:12px; font-weight:800; margin-bottom:12px; }
+    .chk-sticky-footer { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); width:calc(100% - 28px); max-width:402px; z-index:35; background:#fff; border:1px solid var(--border); border-radius:16px; padding:8px; box-shadow:0 10px 24px rgba(0,0,0,.25); }
+    .chk-confirm-bar { width:100%; border:0; border-radius:12px; background:linear-gradient(90deg,#16a34a,#15803d); color:#fff; padding:13px 16px; font-weight:900; font-size:13px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
+    .chk-confirm-bar:disabled { opacity:.5; cursor:not-allowed; }
+    .chk-footer-note { text-align:center; font-size:10.5px; color:var(--muted); font-weight:700; margin-top:5px; }
 
     .btn { width:100%; border:0; border-radius:12px; padding:12px; font-weight:800; font-size:14px; cursor:pointer; margin-top:8px; text-decoration:none; display:block; text-align:center; }
     .btn-primary { background:var(--red); color:#fff; } .btn-green { background:var(--green); color:#fff; }
@@ -257,21 +282,68 @@
 
     <!-- 5. CHECKOUT -->
     <section id="checkout" class="screen">
+      <div class="chk-topbar">
+        <button type="button" class="chk-back-btn" onclick="showScreen('menu')" aria-label="Back">←</button>
+        <div>
+          <strong id="chkHeaderTitle" style="font-size:15px;color:#1c1917">Checkout</strong>
+          <div style="font-size:11px;color:var(--muted)">CHASO MOMOS • Padiyur, Tiruppur</div>
+        </div>
+      </div>
+
+      <div class="delivery-perk-banner" id="deliveryPerkBanner">🎉 Free Delivery applied on this order!</div>
+
       <div class="card">
-        <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu')">← Back / Edit Menu</button>
-        <div class="locked-box" style="margin-top:10px">
-          <strong id="chkNamePhone">-</strong>
-          <div id="chkAddrText" style="color:var(--muted);font-size:12px;margin-top:4px">-</div>
-          <small id="distInfo" style="color:var(--red);display:block;margin-top:4px;font-weight:700"></small>
+        <div class="chk-addr-row">
+          <div style="min-width:0;flex:1">
+            <strong id="chkNamePhone" style="font-size:13px">Delivering to: Home</strong>
+            <div id="chkAddrText" class="chk-addr-compact">-</div>
+            <small id="distInfo" style="color:var(--red);display:block;margin-top:3px;font-weight:800"></small>
+          </div>
+          <button type="button" class="link-btn" data-i18n="btnManageAddr" onclick="showScreen('addresses')">Edit / Change</button>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
-          <label style="margin:0" data-i18n="lblSelectAddr">Delivery Address</label>
-          <button type="button" class="btn btn-outline btn-sm" data-i18n="btnManageAddr" onclick="showScreen('addresses')">Change</button>
+        <select id="addrSelect" onchange="onSelectAddress()" style="margin-top:8px;padding:8px;font-size:12px"></select>
+
+        <div class="mode-pills">
+          <button type="button" class="mode-pill active" id="modeDeliveryBtn" onclick="setOrderMode('Delivery')">🏠 Home Delivery</button>
+          <button type="button" class="mode-pill" id="modePickupBtn" onclick="setOrderMode('Pickup')">🛍️ Self Pickup</button>
         </div>
-        <select id="addrSelect" onchange="onSelectAddress()" style="margin-top:6px"></select>
-        <label data-i18n="lblOrderType">Order Type</label>
-        <select id="orderType" onchange="calcSummary()"><option value="Delivery">Home Delivery</option><option value="Pickup">Self Pickup</option></select>
-        <label data-i18n="lblReadyTime">Ready Time (+60 min)</label><input id="readyTime" readonly />
+        <select id="orderType" onchange="calcSummary()" style="display:none"><option value="Delivery">Home Delivery</option><option value="Pickup">Self Pickup</option></select>
+      </div>
+
+      <div class="card">
+        <strong style="font-size:13px">YOUR ORDER ITEMS</strong>
+        <div id="checkoutItemsList" style="margin-top:6px"></div>
+        <label style="margin-top:10px">Add Cooking Instructions / Extra Chutney</label>
+        <input id="cookingInstruction" placeholder="e.g. Send extra spicy momo chutney" />
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:13px">🛵 Tip Your Delivery Partner</strong>
+          <span class="pill" id="tipActiveBadge">₹0</span>
+        </div>
+        <div class="tip-pills">
+          <button type="button" class="tip-chip" data-tip="10" onclick="selectDeliveryTip(10)">₹10</button>
+          <button type="button" class="tip-chip" data-tip="20" onclick="selectDeliveryTip(20)">₹20</button>
+          <button type="button" class="tip-chip" data-tip="30" onclick="selectDeliveryTip(30)">₹30</button>
+          <button type="button" class="tip-chip" data-tip="50" onclick="selectDeliveryTip(50)">₹50</button>
+          <button type="button" class="tip-chip" id="tipAddMoreBtn" onclick="toggleCustomTipInput()">+ Add More</button>
+        </div>
+        <div id="customTipBox" style="display:none;margin-top:8px">
+          <input id="customTipInput" type="number" min="1" placeholder="Enter custom tip amount (₹)" oninput="applyCustomTip(this.value)" />
+        </div>
+        <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <small style="color:var(--muted);font-size:11px">Online tips transfer via UPI (GPay / PhonePe)</small>
+          <a class="btn btn-outline btn-sm" id="tipUpiBtn" href="#" style="display:none">Pay Tip via UPI</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="summary-line">
+          <span>Delivery Timing</span>
+          <strong id="deliveryTimingText">15-25 mins • Ready around --:--</strong>
+        </div>
+        <input id="readyTime" type="hidden" readonly />
         <label data-i18n="lblPayMode">Payment Mode</label>
         <select id="payMode" onchange="toggleUpiBox()"><option value="COD">Cash on Delivery (COD)</option><option value="UPI">UPI (GPay / PhonePe)</option></select>
         <div id="upiBox" style="display:none;font-size:12px;color:var(--muted);margin-top:6px">
@@ -279,12 +351,25 @@
           <a class="btn btn-outline" id="upiPayBtn" href="#">Open UPI App</a>
         </div>
       </div>
+
+      <div class="healthy-badge">🌿 Freshly handmade daily • Healthy & no artificial additives</div>
+
       <div class="card">
+        <strong style="font-size:13px">Bill Details</strong>
         <div class="summary-line"><span data-i18n="lblPlates">Plates</span><strong id="sumPlates">0</strong></div>
-        <div class="summary-line"><span data-i18n="lblItemsTotal">Items Total</span><strong id="sumItems">₹0</strong></div>
-        <div class="summary-line"><span data-i18n="lblDeliveryFee">Delivery Charge</span><strong id="sumDelivery">₹0</strong></div>
+        <div class="summary-line"><span data-i18n="lblItemsTotal">Item Total</span><strong id="sumItems">₹0</strong></div>
+        <div class="summary-line"><span data-i18n="lblDeliveryFee">Delivery Fee</span><strong id="sumDelivery">FREE</strong></div>
+        <div class="summary-line"><span>Restaurant Packaging Fee</span><strong>₹0</strong></div>
+        <div class="summary-line" id="tipBillRow" style="display:none"><span>Delivery Tip (UPI)</span><strong id="sumTip">₹0</strong></div>
         <div class="summary-line total-line"><span data-i18n="lblGrandTotal">Grand Total</span><strong id="sumTotal">₹0</strong></div>
-        <button type="button" class="btn btn-green" id="btnConfirmOrder" data-i18n="btnConfirmOrder" onclick="placeOrder()">Confirm Order & Send to WhatsApp</button>
+      </div>
+
+      <div class="chk-sticky-footer">
+        <button type="button" class="chk-confirm-bar" id="btnConfirmOrder" onclick="placeOrder()">
+          <span data-i18n="btnConfirmOrder">CONFIRM ORDER & SEND TO WHATSAPP</span>
+          <span id="chkCtaTotal">₹0 ➔</span>
+        </button>
+        <div class="chk-footer-note">🔒 100% Secure order • Directly synced with Chandran</div>
       </div>
     </section>
 
