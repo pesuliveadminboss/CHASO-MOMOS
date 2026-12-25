@@ -3,458 +3,458 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chaso Momos - Food Delivery</title>
+  <title>Chaso Momos — Order Web App</title>
+  <link rel="icon" type="image/png" href="./logo.png?v=8" />
+  <link rel="apple-touch-icon" href="./logo.png?v=8" />
+  <meta property="og:title" content="Chaso Momos — Order Web App" />
+  <meta property="og:description" content="Freshly steamed handmade Veg & Chicken Momos — Padiyur, Kangayam Road, Tiruppur." />
+  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=8" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    :root {
-      --bg: #fff8f3;
-      --card: #ffffff;
-      --ink: #1f1b18;
-      --muted: #6b625b;
-      --brand: #d9480f;
-      --brand-dark: #9c2f07;
-      --danger: #dc2626;
-      --ok: #16a34a;
-      --border: #eadfd6;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-    }
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-    }
-    .brand-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .brand-logo-img {
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-    }
-    .brand-title { font-weight: 800; font-size: 18px; color: var(--brand); }
-    .topbar-actions { display: flex; gap: 8px; align-items: center; }
-    .btn {
-      border: none;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-weight: 700;
-      cursor: pointer;
-      background: var(--brand);
-      color: #fff;
-    }
-    .btn.secondary { background: #f1e9e2; color: var(--ink); }
-    .btn.danger { background: var(--danger); color: #fff; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .container { max-width: 720px; margin: 18px auto; padding: 0 14px 48px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-    .field input, .field select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      font-size: 15px;
-    }
-    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .disabled-mode { opacity: 0.45; pointer-events: none; }
-    .error-inline { color: var(--danger); font-size: 13px; font-weight: 700; margin-top: 6px; display: none; }
-    .status-inline { font-size: 13px; font-weight: 700; margin-top: 6px; }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.55);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 900;
-      padding: 16px;
-    }
-    .modal-card {
-      background: var(--card);
-      border-radius: 14px;
-      padding: 18px;
-      max-width: 420px;
-      width: 100%;
-    }
-    .seller-link {
-      font-size: 12px;
-      color: var(--muted);
-      text-decoration: none;
-      padding: 6px 8px;
-    }
+    :root { --red:#8e1616; --red-dark:#5e0c0c; --gold:#f5b82e; --bg:#f6f3ee; --card:#fff; --text:#1c1917; --muted:#6b6560; --green:#16a34a; --border:#e5dfd7; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:#1c1917; display:flex; justify-content:center; min-height:100vh; }
+    .app-shell { width:100%; max-width:430px; background:var(--bg); min-height:100vh; display:flex; flex-direction:column; position:relative; }
+    header { background:var(--red); color:#fff; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; gap:8px; position:sticky; top:0; z-index:20; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+    .brand { display:flex; align-items:center; gap:10px; min-width:0; flex:1; }
+    .drawer-btn { width:38px; height:38px; border-radius:9px; border:1px solid rgba(255,255,255,.4); background:rgba(0,0,0,.18); color:#fff; font-size:20px; font-weight:800; cursor:pointer; display:grid; place-items:center; flex-shrink:0; }
+    .brand-badge { width:48px; height:48px; border-radius:50%; background:var(--gold); color:var(--red-dark); font-weight:900; display:grid; place-items:center; flex-shrink:0; overflow:hidden; padding:0; border:2px solid var(--gold); }
+    .brand-badge img { width:100%; height:100%; object-fit:cover; display:block; }
+    .brand-text { min-width:0; }
+    .brand h1 { margin:0; font-size:18px; letter-spacing:.3px; white-space:nowrap; line-height:1.1; color:#fff; }
+    .shop-status-sub { display:flex; align-items:center; gap:5px; font-size:10.5px; font-weight:700; margin-top:3px; color:#fef3c7; flex-wrap:wrap; line-height:1.2; }
+    .status-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px currentColor; display:inline-block; flex-shrink:0; }
+    .header-right { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+    #langSelect { width:auto; padding:5px 6px; font-size:11px; border-radius:8px; border:0; background:#fff; color:#1c1917; font-weight:700; }
+    .pill { display:inline-block; padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#fef3c7; color:var(--red-dark); white-space:nowrap; }
+    .tabs { display:none !important; }
+    main { padding:14px; padding-bottom:104px; flex:1; }
+    .screen { display:none; } .screen.active { display:block; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px; margin-bottom:12px; }
+    .banner { background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; padding:10px 12px; border-radius:12px; font-size:12px; margin-bottom:12px; font-weight:600; }
+    .shop-lock-banner { display:none; background:#7f1d1d; color:#fff; padding:12px 14px; font-size:12px; font-weight:700; border-bottom:2px solid var(--gold); }
+    .menu-locked { opacity:.45; filter:grayscale(0.55); pointer-events:none; position:relative; }
+    .store-meta-strip { background:#fff; border:1px solid var(--border); border-radius:14px; padding:10px 12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; }
+    .store-rating { background:#16a34a; color:#fff; font-weight:900; padding:3px 8px; border-radius:8px; }
+    .menu-filter-bar { display:flex; gap:7px; overflow-x:auto; padding-bottom:4px; margin-bottom:12px; }
+    .menu-chip { border:1px solid var(--border); background:#fff; color:var(--text); border-radius:999px; padding:6px 12px; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap; }
+    .menu-chip.active { background:#1c1917; color:#fff; border-color:#1c1917; }
+    .menu-row { display:flex; gap:12px; align-items:flex-start; justify-content:space-between; }
+    .menu-left { flex:1; min-width:0; }
+    .menu-right { width:108px; display:flex; flex-direction:column; align-items:center; flex-shrink:0; }
+    .menu-tags-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px; }
+    .diet-mark { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:800; padding:2px 6px; border-radius:6px; border:1.5px solid #16a34a; color:#166534; background:#f0fdf4; }
+    .diet-mark.non-veg { border-color:#dc2626; color:#991b1b; background:#fef2f2; }
+    .diet-dot { width:7px; height:7px; border-radius:50%; background:#16a34a; display:inline-block; }
+    .diet-mark.non-veg .diet-dot { background:#dc2626; }
+    .menu-title { font-size:15px; color:#1c1917; display:block; }
+    .menu-badge { display:inline-block; font-size:10px; font-weight:900; padding:2px 7px; border-radius:6px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; }
+    .menu-price-big { font-size:21px; font-weight:900; color:#1c1917; margin-top:4px; line-height:1.15; }
+    .menu-promo { font-size:11.5px; color:var(--muted); margin-top:4px; line-height:1.35; }
+    .menu-meta-sub { font-size:11px; color:#57534e; font-weight:700; margin-top:4px; }
+    .menu-thumb { width:104px; height:96px; border-radius:14px; background:linear-gradient(135deg,#fde68a,#fca5a5); display:grid; place-items:center; border:1.5px solid var(--border); overflow:hidden; padding:0; }
+    .menu-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+    .qty-box { display:inline-flex; align-items:center; gap:6px; margin-top:7px; background:#fff; border:1.5px solid #16a34a; border-radius:10px; padding:2px 6px; }
+    .qty-box button { width:26px; height:26px; border-radius:7px; border:0; background:transparent; color:#16a34a; font-weight:900; font-size:16px; cursor:pointer; display:grid; place-items:center; }
+    .qty-box span { min-width:44px; text-align:center; font-weight:900; font-size:12px; color:#16a34a; }
+    .chk-topbar { display:flex; align-items:center; gap:10px; background:#fff; border:1px solid var(--border); border-radius:14px; padding:10px 12px; margin-bottom:10px; }
+    .chk-back-btn { width:34px; height:34px; border-radius:9px; border:1px solid var(--border); background:#faf7f2; font-weight:900; font-size:16px; cursor:pointer; }
+    .delivery-perk-banner { background:#dcfce7; border:1px solid #86efac; color:#166534; border-radius:12px; padding:9px 12px; font-size:12px; font-weight:800; margin-bottom:10px; }
+    .delivery-perk-banner.paid { background:#fff7ed; border-color:#fed7aa; color:#9a3412; }
+    .chk-addr-row { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+    .chk-addr-compact { font-size:12px; color:var(--muted); margin-top:3px; line-height:1.35; }
+    .link-btn { background:none; border:0; color:#c2410c; font-weight:800; font-size:12px; cursor:pointer; padding:0; white-space:nowrap; text-decoration:underline; }
+    .mode-pills { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+    .mode-pill { border:1.5px solid var(--border); background:#faf7f2; color:var(--text); border-radius:10px; padding:9px 10px; font-size:12px; font-weight:800; cursor:pointer; text-align:center; }
+    .mode-pill.active { border-color:var(--green); background:#f0fdf4; color:#166534; }
+    .cart-item-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 0; border-bottom:1px dashed var(--border); }
+    .cart-item-row:last-child { border-bottom:0; }
+    .cart-qty-ctrl { display:inline-flex; align-items:center; border:1.5px solid var(--green); border-radius:9px; background:#fff; }
+    .cart-qty-ctrl button { width:26px; height:28px; border:0; background:transparent; color:var(--green); font-weight:900; font-size:15px; cursor:pointer; }
+    .cart-qty-ctrl span { min-width:24px; text-align:center; font-size:12px; font-weight:900; color:var(--green); }
+    .tip-pills { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+    .tip-chip { border:1.5px solid var(--border); background:#faf7f2; color:var(--text); border-radius:10px; padding:7px 11px; font-size:12px; font-weight:800; cursor:pointer; }
+    .tip-chip.active { border-color:var(--green); background:#dcfce7; color:#166534; }
+    .healthy-badge { background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; border-radius:12px; padding:10px 12px; font-size:12px; font-weight:800; margin-bottom:12px; }
+    .chk-sticky-footer { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); width:calc(100% - 28px); max-width:402px; z-index:35; background:#fff; border:1px solid var(--border); border-radius:16px; padding:8px; box-shadow:0 10px 24px rgba(0,0,0,.25); }
+    .chk-confirm-bar { width:100%; border:0; border-radius:12px; background:linear-gradient(90deg,#16a34a,#15803d); color:#fff; padding:13px 16px; font-weight:900; font-size:13px; display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
+    .chk-confirm-bar:disabled { opacity:.5; cursor:not-allowed; }
+    .chk-footer-note { text-align:center; font-size:10.5px; color:var(--muted); font-weight:700; margin-top:5px; }
+    .btn { width:100%; border:0; border-radius:12px; padding:12px; font-weight:800; font-size:14px; cursor:pointer; margin-top:8px; text-decoration:none; display:block; text-align:center; }
+    .btn-primary { background:var(--red); color:#fff; } .btn-green { background:var(--green); color:#fff; }
+    .btn-outline { background:#fff; color:var(--red); border:1.5px solid var(--red); }
+    .btn-sm { padding:6px 10px; font-size:12px; width:auto; margin:0; display:inline-block; }
+    label { display:block; font-size:12px; font-weight:700; margin:8px 0 4px; color:var(--text); }
+    input, select, textarea { width:100%; padding:10px; border-radius:10px; border:1px solid var(--border); font-size:13px; background:#fff; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .summary-line { display:flex; justify-content:space-between; font-size:13px; margin:6px 0; }
+    .total-line { font-weight:900; font-size:15px; border-top:1px dashed var(--border); padding-top:8px; }
+    #map, #regMap { height:200px; border-radius:12px; border:1px solid var(--border); margin:8px 0; }
+    .stars span { font-size:24px; cursor:pointer; color:#d1d5db; } .stars span.active { color:var(--gold); }
+    .addr-card { border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:8px; cursor:pointer; background:#faf7f2; }
+    .addr-card.selected { border-color:var(--red); background:#fff7ed; }
+    .locked-box { background:#faf7f2; border:1px solid var(--border); border-radius:12px; padding:10px; font-size:13px; }
+    .drawer-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:40; }
+    .side-drawer { display:none; position:fixed; top:0; left:0; width:275px; max-width:82vw; height:100vh; background:#fff; z-index:50; padding:16px; box-shadow:4px 0 20px rgba(0,0,0,.25); overflow-y:auto; }
+    .side-drawer button { width:100%; text-align:left; margin-top:8px; }
+    .sticky-cart-bar { display:none; position:fixed; bottom:12px; left:50%; transform:translateX(-50%); width:calc(100% - 28px); max-width:402px; background:linear-gradient(90deg,#f97316,#ea580c); color:#fff; border-radius:14px; padding:13px 16px; z-index:35; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 10px 24px rgba(234,88,12,.45); cursor:pointer; font-weight:900; font-size:13px; }
+    .sticky-cart-left { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+    .sticky-cart-divider { opacity:.65; font-weight:600; }
+    .sticky-cart-cta { display:flex; align-items:center; gap:6px; letter-spacing:.4px; white-space:nowrap; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand-wrap">
-      <img
-        id="header-brand-logo"
-        class="brand-logo-img"
-        src="logo.png"
-        alt="Chaso Momos Logo"
-        onerror="this.style.display='none';"
-      />
-      <div class="brand-title">Chaso Momos</div>
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+<aside class="side-drawer" id="sideDrawer">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <strong style="color:var(--red);font-size:16px">CHASO MOMOS</strong>
+    <button type="button" class="btn btn-outline btn-sm" onclick="toggleDrawer(false)">✕</button>
+  </div>
+  <div class="locked-box" id="drawerUserInfo" style="margin-bottom:10px">Customer</div>
+  <button type="button" class="btn btn-outline" data-i18n="tabMenu" onclick="toggleDrawer(false);showScreen('menu')">Menu</button>
+  <button type="button" class="btn btn-outline" data-i18n="tabCheckout" onclick="toggleDrawer(false);showScreen('checkout')">Checkout</button>
+  <button type="button" class="btn btn-outline" data-i18n="tabTrack" onclick="toggleDrawer(false);showScreen('track')">Track Order</button>
+  <button type="button" class="btn btn-outline" data-i18n="drawerHistory" onclick="toggleDrawer(false);showScreen('history')">Order History</button>
+  <button type="button" class="btn btn-outline" data-i18n="drawerAddresses" onclick="toggleDrawer(false);showScreen('addresses')">Saved Addresses</button>
+  <button type="button" class="btn btn-outline" data-i18n="drawerProfile" onclick="editProfilePrompt()">Profile & Edit</button>
+  <button type="button" class="btn btn-primary" data-i18n="drawerLogout" onclick="toggleDrawer(false);logoutUser()">Logout</button>
+</aside>
+
+<div class="app-shell">
+  <header>
+    <div class="brand">
+      <button type="button" class="drawer-btn" id="drawerBtn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
+      <div class="brand-badge" id="brandLogoBadge">
+        <img src="./logo.png?v=8" alt="Chaso Momos" />
+      </div>
+      <div class="brand-text">
+        <h1>CHASO MOMOS</h1>
+        <div class="shop-status-sub">
+          <span class="status-dot" id="shopStatusDot"></span>
+          <span id="shopStatusText">OPEN • Mon - Sat • 04:00 PM - 07:00 PM</span>
+        </div>
+      </div>
     </div>
-    <div class="topbar-actions">
-      <select id="lang-selector" aria-label="Language">
+    <div class="header-right">
+      <select id="langSelect" onchange="changeLang(this.value)">
         <option value="en" selected>English</option>
         <option value="ta">தமிழ்</option>
+        <option value="hi">हिन्दी</option>
+        <option value="ml">മലയാളം</option>
+        <option value="te">తెలుగు</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="as">অসমীয়া</option>
+        <option value="bn">বাংলা</option>
+        <option value="or">ଓଡ଼ିଆ</option>
+        <option value="mr">मराठी</option>
+        <option value="pa">ਪੰਜਾਬੀ</option>
+        <option value="gu">ગુજરાતી</option>
       </select>
-      <a class="seller-link" href="seller.html?v=108">Seller Portal</a>
     </div>
   </header>
 
-  <main class="container">
-    <!-- Customer Login Screen -->
-    <section data-screen="login" class="card">
-      <h2>Welcome Back!</h2>
-      <div class="field">
-        <label for="login-phone">Phone Number</label>
-        <input id="login-phone" type="tel" maxlength="10" placeholder="10-digit phone number" />
-      </div>
-      <div class="field">
-        <label for="login-pin">4-Digit PIN</label>
-        <input id="login-pin" type="password" maxlength="4" placeholder="4-digit PIN" />
-      </div>
-      <div id="login-error" class="error-inline"></div>
-      <div class="row-actions">
-        <button type="button" class="btn" onclick="handleCustomerLogin()">LOGIN / CONTINUE</button>
-        <button type="button" class="btn secondary" onclick="ChasoShell.showScreen('register')">Register</button>
-        <button type="button" class="btn secondary" onclick="ChasoShell.showScreen('resetPin')">Forgot / Reset PIN?</button>
-        <button type="button" class="btn secondary" onclick="openHelpModal()">Need Help? Contact Us</button>
-      </div>
-    </section>
+  <div class="shop-lock-banner" id="shopLockBanner"></div>
 
-    <!-- Customer Register Screen -->
-    <section data-screen="register" class="card" style="display:none;">
-      <h2>Register</h2>
-      <div id="register-missing-notice" class="status-inline" style="color:var(--brand);display:none;"></div>
-
-      <div id="register-base-fields">
-        <div class="field">
-          <label for="reg-name">Full Name</label>
-          <input id="reg-name" type="text" placeholder="Your name" />
-        </div>
-        <div class="field">
-          <label for="reg-phone">Phone Number</label>
-          <input id="reg-phone" type="tel" maxlength="10" placeholder="10-digit phone number" onblur="onRegisterPhoneBlur()" />
-        </div>
-        <div class="row-actions">
-          <button type="button" class="btn secondary" onclick="fillEnglishGpsAddress()">Use Live GPS &amp; Auto-Fill Address</button>
-        </div>
-        <div class="field">
-          <label for="reg-door">Door / House No.</label>
-          <input id="reg-door" type="text" required />
-        </div>
-        <div class="field">
-          <label for="reg-street">Street / Road</label>
-          <input id="reg-street" type="text" required />
-        </div>
-        <div class="field">
-          <label for="reg-area">Area / Landmark</label>
-          <input id="reg-area" type="text" required />
-        </div>
-        <div class="field">
-          <label for="reg-district">District</label>
-          <input id="reg-district" type="text" required />
-        </div>
-        <div class="field">
-          <label for="reg-pincode">Pincode</label>
-          <input id="reg-pincode" type="text" maxlength="6" required />
-        </div>
-        <div class="field">
-          <label for="reg-pin">4-Digit PIN</label>
-          <input id="reg-pin" type="password" maxlength="4" required />
-        </div>
-        <div class="field">
-          <label for="reg-confirm-pin">Confirm 4-Digit PIN</label>
-          <input id="reg-confirm-pin" type="password" maxlength="4" required />
-        </div>
-      </div>
-
-      <div id="register-security-fields" class="card">
-        <div class="field">
-          <label for="reg-security-question">Security Question</label>
-          <select id="reg-security-question"></select>
-        </div>
-        <div class="field">
-          <label for="reg-security-answer">Security Answer</label>
-          <input id="reg-security-answer" type="text" required />
-        </div>
-        <button id="reg-missing-save-btn" type="button" class="btn" style="display:none;" onclick="handleRegisterSubmit(true)">Continue / Save</button>
-      </div>
-
-      <div class="row-actions">
-        <button id="reg-submit-btn" type="button" class="btn" onclick="handleRegisterSubmit(false)">REGISTER &amp; CONTINUE</button>
-        <button type="button" class="btn secondary" onclick="ChasoShell.showScreen('login')">Back to Login</button>
-      </div>
-    </section>
-
-    <!-- Reset PIN Screen -->
-    <section data-screen="resetPin" class="card" style="display:none;">
-      <h2>Reset Your PIN</h2>
-      <div class="field">
-        <label for="reset-phone-input">Phone Number</label>
-        <input id="reset-phone-input" type="tel" maxlength="10" placeholder="10-digit phone number" />
-        <div class="row-actions">
-          <button type="button" class="btn secondary" onclick="ChasoShell.handleResetVerifyPhone()">Verify</button>
-        </div>
-        <div id="reset-phone-status" class="status-inline"></div>
-        <div id="reset-customer-name" class="status-inline" style="color:var(--ink);"></div>
-      </div>
-
-      <div class="field">
-        <label for="reset-captcha-input">Captcha Verification</label>
-        <div class="row-actions">
-          <strong id="reset-captcha-code" style="padding:10px 14px;background:#f1e9e2;border-radius:8px;letter-spacing:3px;"></strong>
-          <button type="button" class="btn secondary" onclick="ChasoShell.generateCaptcha()">Refresh</button>
-        </div>
-        <input id="reset-captcha-input" type="text" maxlength="4" placeholder="Enter 4-character captcha" />
-      </div>
-
-      <div id="reset-question-box" class="card">
-        <h3>Verify with Security Question</h3>
-        <div id="reset-question-text" class="status-inline"></div>
-        <div class="field">
-          <label for="reset-question-answer">Security Answer</label>
-          <input id="reset-question-answer" type="text" placeholder="Enter answer" />
-        </div>
-        <div class="row-actions">
-          <button type="button" class="btn" onclick="ChasoShell.handleResetConfirmChallenge('question')">Confirm</button>
-          <button type="button" class="btn secondary" onclick="ChasoShell.cancelResetMode()">Cancel</button>
-        </div>
-      </div>
-
-      <div id="reset-oldpin-box" class="card">
-        <h3>Verify with Old PIN</h3>
-        <div class="field">
-          <label for="reset-old-pin">Old 4-Digit PIN</label>
-          <input id="reset-old-pin" type="password" maxlength="4" placeholder="Enter old PIN" />
-        </div>
-        <div class="row-actions">
-          <button type="button" class="btn" onclick="ChasoShell.handleResetConfirmChallenge('old_pin')">Confirm</button>
-          <button type="button" class="btn secondary" onclick="ChasoShell.cancelResetMode()">Cancel</button>
-        </div>
-      </div>
-
-      <div id="reset-challenge-error" class="error-inline"></div>
-
-      <div class="card">
-        <h3>Set New PIN</h3>
-        <div class="field">
-          <label for="reset-new-pin">New PIN</label>
-          <input id="reset-new-pin" type="password" maxlength="4" disabled />
-        </div>
-        <div class="field">
-          <label for="reset-confirm-new-pin">Confirm New PIN</label>
-          <input id="reset-confirm-new-pin" type="password" maxlength="4" disabled />
-        </div>
-        <button id="reset-save-new-pin-btn" type="button" class="btn" disabled onclick="ChasoShell.handleSaveNewPin()">Confirm New PIN</button>
-      </div>
-
-      <div class="row-actions">
-        <button type="button" class="btn secondary" onclick="ChasoShell.showScreen('login')">Back to Login</button>
-        <button type="button" class="btn secondary" onclick="openHelpModal()">Need Help? Contact Us</button>
-      </div>
-    </section>
-
-    <!-- Customer App Home -->
-    <section data-screen="customerApp" class="card" style="display:none;">
-      <h2>Chaso Momos Menu</h2>
-      <p>Customer session active. Use Need Help? Contact Us for support.</p>
-      <div class="row-actions">
-        <button type="button" class="btn secondary" onclick="openHelpModal()">Need Help? Contact Us</button>
-        <button type="button" class="btn danger" onclick="ChasoCore.clearCustomerSession(); ChasoShell.showScreen('login');">Logout</button>
-      </div>
-    </section>
-  </main>
-
-  <!-- Modal -->
-  <div id="app-modal-backdrop" class="modal-backdrop">
-    <div class="modal-card">
-      <h3 id="app-modal-title">Notice</h3>
-      <p id="app-modal-body"></p>
-      <div id="app-modal-actions" class="row-actions"></div>
-    </div>
+  <div class="tabs" id="appTabs">
+    <button class="active" data-i18n="tabMenu" onclick="showScreen('menu',this)">Menu</button>
+    <button data-i18n="tabCheckout" onclick="showScreen('checkout',this)">Checkout</button>
+    <button data-i18n="tabTrack" onclick="showScreen('track',this)">Track</button>
+    <button data-i18n="tabHistory" onclick="showScreen('history',this)">History</button>
+    <button data-i18n="tabAddresses" onclick="showScreen('addresses',this)">Address</button>
+    <button data-i18n="tabLogout" onclick="logoutUser()">Logout</button>
   </div>
 
-  <script src="i18n-data.js?v=108"></script>
-  <script src="app-splash.js?v=108"></script>
-  <script src="app-core.js?v=108"></script>
-  <script src="app-checkout.js?v=108"></script>
-  <script src="app-shell.js?v=108"></script>
-  <script>
-    (function () {
-      function populateRegisterQuestions() {
-        const sel = document.getElementById("reg-security-question");
-        if (!sel || !window.ChasoI18n) return;
-        const qs = window.ChasoI18n.getSecurityQuestions();
-        sel.innerHTML = "";
-        qs.forEach(function (q, i) {
-          const opt = document.createElement("option");
-          opt.value = String(i);
-          opt.textContent = q;
-          sel.appendChild(opt);
-        });
-      }
+  <main>
+    <section id="login" class="screen active">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong data-i18n="loginTitle">Customer Login</strong>
+          <button type="button" class="btn btn-outline btn-sm" data-i18n="btnRegister" onclick="openRegister()">Register</button>
+        </div>
+        <label data-i18n="lblNameOrPhone">Name or Phone Number</label>
+        <input id="loginId" placeholder="Enter Name or Phone Number" />
+        <label data-i18n="lblPin">PIN</label>
+        <input id="loginPin" type="password" placeholder="Enter PIN" />
+        <button type="button" class="btn btn-primary" data-i18n="btnLoginContinue" onclick="loginUser()">Login / Continue</button>
+        <button type="button" class="btn btn-outline" data-i18n="btnSaveWa" onclick="saveLinkToWhatsApp()">Save Link to WhatsApp</button>
+        <a class="btn btn-outline" id="callSupportBtn" href="tel:6381528154" data-i18n="btnCallSeller">Call Seller (CHANDRAN)</a>
+      </div>
+    </section>
 
-      window.showModal = function (title, body, actions) {
-        const backdrop = document.getElementById("app-modal-backdrop");
-        const titleEl = document.getElementById("app-modal-title");
-        const bodyEl = document.getElementById("app-modal-body");
-        const actEl = document.getElementById("app-modal-actions");
-        if (!backdrop || !titleEl || !bodyEl || !actEl) return;
-        titleEl.textContent = title;
-        bodyEl.textContent = body;
-        actEl.innerHTML = "";
-        (actions || []).forEach(function (a) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = a.className || "btn";
-          btn.textContent = a.label;
-          btn.onclick = function () {
-            backdrop.style.display = "none";
-            if (typeof a.onClick === "function") a.onClick();
-          };
-          actEl.appendChild(btn);
-        });
-        backdrop.style.display = "flex";
+    <section id="register" class="screen">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong data-i18n="regTitle">New Customer Register</strong>
+          <button type="button" class="btn btn-outline btn-sm" data-i18n="btnBackLogin" onclick="openLogin()">Login</button>
+        </div>
+        <label data-i18n="lblFullName">Full Name</label>
+        <input id="regName" placeholder="Your Name" />
+        <label data-i18n="lblPhone">Phone Number</label>
+        <input id="regPhone" type="tel" placeholder="10-digit Phone Number" />
+        <button type="button" class="btn btn-outline" data-i18n="btnLiveGpsFill" onclick="fetchRegGPSAndAddress()">Use Live GPS & Auto-Fill Address</button>
+        <div id="regMap"></div>
+        <div class="grid-2">
+          <div><label data-i18n="lblHouseNo">House / Building No.</label><input id="regHouse" placeholder="Door / House No." /></div>
+          <div><label data-i18n="lblStreet">Street / Road</label><input id="regStreet" placeholder="Street / Road" /></div>
+        </div>
+        <label data-i18n="lblArea">Area / Landmark</label>
+        <input id="regArea" placeholder="Area / Landmark" />
+        <div class="grid-2">
+          <div><label data-i18n="lblDistrict">District</label><input id="regDistrict" placeholder="District" /></div>
+          <div><label data-i18n="lblPincode">Pincode</label><input id="regPincode" type="tel" placeholder="6-digit Pincode" /></div>
+        </div>
+        <input id="regLat" type="hidden" />
+        <input id="regLng" type="hidden" />
+        <div class="grid-2">
+          <div><label data-i18n="lblPin">PIN</label><input id="regPin" type="password" placeholder="4+ digit PIN" /></div>
+          <div><label data-i18n="lblConfirmPin">Confirm PIN</label><input id="regPin2" type="password" placeholder="Re-enter PIN" /></div>
+        </div>
+        <button type="button" class="btn btn-green" data-i18n="btnContinue" onclick="registerUser()">Continue</button>
+      </div>
+    </section>
+
+    <section id="menu" class="screen">
+      <div class="store-meta-strip">
+        <div>
+          <strong style="color:#1c1917;font-size:13px">Padiyur, Kangayam Road</strong>
+          <div style="color:var(--muted);font-size:11px">15-25 min • 0-5 km Free Delivery</div>
+        </div>
+        <span class="store-rating">★ 4.8 (300+)</span>
+      </div>
+      <div class="banner" data-i18n="menuBanner">Freshly steamed handmade momos. 0-5 km Free; 5-10 km: 1 plate Rs 25, 2+ Free; 10-20 km: Double fee.</div>
+      <div class="menu-filter-bar" id="menuFilterBar">
+        <button type="button" class="menu-chip active" data-filter="ALL" onclick="setMenuFilter('ALL',this)">All</button>
+        <button type="button" class="menu-chip" data-filter="VEG" onclick="setMenuFilter('VEG',this)">Veg</button>
+        <button type="button" class="menu-chip" data-filter="NON_VEG" onclick="setMenuFilter('NON_VEG',this)">Non-Veg</button>
+        <button type="button" class="menu-chip" data-filter="BESTSELLER" onclick="setMenuFilter('BESTSELLER',this)">Best Seller</button>
+      </div>
+      <div id="menuItemsWrap"></div>
+      <div class="sticky-cart-bar" id="stickyCartBar" onclick="goCheckout()">
+        <div class="sticky-cart-left">
+          <span>🛒</span>
+          <span id="stickyCartCountAmt">1 ITEM ADDED • ₹70</span>
+        </div>
+        <span class="sticky-cart-divider">|</span>
+        <div class="sticky-cart-cta">
+          <span>VIEW CART</span>
+          <span>➔</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="addresses" class="screen">
+      <div class="card">
+        <strong data-i18n="savedAddrTitle">Saved Delivery Addresses</strong>
+        <div id="savedAddrList" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <strong data-i18n="addAddrTitle">Add New Address</strong>
+        <select id="addrType" style="margin-top:6px"><option value="Home">Home</option><option value="Work">Work</option><option value="Other">Other</option></select>
+        <div class="grid-2">
+          <div><label data-i18n="lblHouseNo">House / Building No.</label><input id="addrHouse" /></div>
+          <div><label data-i18n="lblStreet">Street / Road</label><input id="addrStreet" /></div>
+        </div>
+        <label data-i18n="lblArea">Area / Landmark</label><input id="addrArea" />
+        <div class="grid-2">
+          <div><label data-i18n="lblDistrict">District</label><input id="addrDistrict" /></div>
+          <div><label data-i18n="lblPincode">Pincode</label><input id="addrPincode" type="tel" /></div>
+        </div>
+        <input id="addrLat" type="hidden" /><input id="addrLng" type="hidden" />
+        <button type="button" class="btn btn-outline" data-i18n="btnLiveGpsFill" onclick="fetchAddrTabGPS()">Use Live GPS & Auto-Fill Address</button>
+        <button type="button" class="btn btn-primary" data-i18n="btnSaveAddr" onclick="saveNewAddress()">Save Address</button>
+      </div>
+    </section>
+
+    <section id="checkout" class="screen">
+      <div class="chk-topbar">
+        <button type="button" class="chk-back-btn" onclick="showScreen('menu')" aria-label="Back">←</button>
+        <div>
+          <strong id="chkHeaderTitle" style="font-size:15px;color:#1c1917">Checkout</strong>
+          <div style="font-size:11px;color:var(--muted)">CHASO MOMOS • Padiyur, Tiruppur</div>
+        </div>
+      </div>
+      <div class="delivery-perk-banner" id="deliveryPerkBanner">🎉 Free Delivery applied on this order!</div>
+      <div class="card">
+        <div class="chk-addr-row">
+          <div style="min-width:0;flex:1">
+            <strong id="chkNamePhone" style="font-size:13px">Delivering to: Home</strong>
+            <div id="chkAddrText" class="chk-addr-compact">-</div>
+            <small id="distInfo" style="color:var(--red);display:block;margin-top:3px;font-weight:800"></small>
+          </div>
+          <button type="button" class="link-btn" data-i18n="btnManageAddr" onclick="showScreen('addresses')">Edit / Change</button>
+        </div>
+        <select id="addrSelect" onchange="onSelectAddress()" style="margin-top:8px;padding:8px;font-size:12px"></select>
+        <div class="mode-pills">
+          <button type="button" class="mode-pill active" id="modeDeliveryBtn" onclick="setOrderMode('Delivery')">🏠 Home Delivery</button>
+          <button type="button" class="mode-pill" id="modePickupBtn" onclick="setOrderMode('Pickup')">🛍️ Self Pickup</button>
+        </div>
+        <select id="orderType" onchange="calcSummary()" style="display:none"><option value="Delivery">Home Delivery</option><option value="Pickup">Self Pickup</option></select>
+      </div>
+      <div class="card">
+        <strong style="font-size:13px">YOUR ORDER ITEMS</strong>
+        <div id="checkoutItemsList" style="margin-top:6px"></div>
+        <label style="margin-top:10px">Add Cooking Instructions / Extra Chutney</label>
+        <input id="cookingInstruction" placeholder="e.g. Send extra spicy momo chutney" />
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:13px">🛵 Tip Your Delivery Partner</strong>
+          <span class="pill" id="tipActiveBadge">₹0</span>
+        </div>
+        <div class="tip-pills">
+          <button type="button" class="tip-chip" data-tip="10" onclick="selectDeliveryTip(10)">₹10</button>
+          <button type="button" class="tip-chip" data-tip="20" onclick="selectDeliveryTip(20)">₹20</button>
+          <button type="button" class="tip-chip" data-tip="30" onclick="selectDeliveryTip(30)">₹30</button>
+          <button type="button" class="tip-chip" data-tip="50" onclick="selectDeliveryTip(50)">₹50</button>
+          <button type="button" class="tip-chip" id="tipAddMoreBtn" onclick="toggleCustomTipInput()">+ Add More</button>
+        </div>
+        <div id="customTipBox" style="display:none;margin-top:8px">
+          <input id="customTipInput" type="number" min="1" placeholder="Enter custom tip amount (₹)" oninput="applyCustomTip(this.value)" />
+        </div>
+        <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <small style="color:var(--muted);font-size:11px">Online tips transfer via UPI (GPay / PhonePe)</small>
+          <a class="btn btn-outline btn-sm" id="tipUpiBtn" href="#" style="display:none">Pay Tip via UPI</a>
+        </div>
+      </div>
+      <div class="card">
+        <div class="summary-line"><span>Delivery Timing</span><strong id="deliveryTimingText">15-25 mins • Ready around --:--</strong></div>
+        <input id="readyTime" type="hidden" readonly />
+        <label data-i18n="lblPayMode">Payment Mode</label>
+        <select id="payMode" onchange="toggleUpiBox()"><option value="COD">Cash on Delivery (COD)</option><option value="UPI">UPI (GPay / PhonePe)</option></select>
+        <div id="upiBox" style="display:none;font-size:12px;color:var(--muted);margin-top:6px">
+          UPI ID: <strong id="upiDisplay"></strong>
+          <a class="btn btn-outline" id="upiPayBtn" href="#">Open UPI App</a>
+        </div>
+      </div>
+      <div class="healthy-badge">🌿 Freshly handmade daily • Healthy & no artificial additives</div>
+      <div class="card">
+        <strong style="font-size:13px">Bill Details</strong>
+        <div class="summary-line"><span data-i18n="lblPlates">Plates</span><strong id="sumPlates">0</strong></div>
+        <div class="summary-line"><span data-i18n="lblItemsTotal">Item Total</span><strong id="sumItems">₹0</strong></div>
+        <div class="summary-line"><span data-i18n="lblDeliveryFee">Delivery Fee</span><strong id="sumDelivery">FREE</strong></div>
+        <div class="summary-line"><span>Restaurant Packaging Fee</span><strong>₹0</strong></div>
+        <div class="summary-line" id="tipBillRow" style="display:none"><span>Delivery Tip (UPI)</span><strong id="sumTip">₹0</strong></div>
+        <div class="summary-line total-line"><span data-i18n="lblGrandTotal">Grand Total</span><strong id="sumTotal">₹0</strong></div>
+      </div>
+      <div class="chk-sticky-footer">
+        <button type="button" class="chk-confirm-bar" id="btnConfirmOrder" onclick="placeOrder()">
+          <span data-i18n="btnConfirmOrder">CONFIRM ORDER & SEND TO WHATSAPP</span>
+          <span id="chkCtaTotal">₹0 ➔</span>
+        </button>
+        <div class="chk-footer-note">🔒 100% Secure order • Directly synced with Chandran</div>
+      </div>
+    </section>
+
+    <section id="track" class="screen">
+      <div class="card">
+        <button type="button" class="btn btn-outline" data-i18n="btnBackMenu" onclick="showScreen('menu')">← Back to Menu</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><strong id="trackOrderId">No Active Order</strong><span class="pill" id="trackStatus">Idle</span></div>
+        <div id="trackTimer" style="font-size:12px;color:var(--muted);margin:6px 0"></div>
+        <div id="map"></div><div id="cancelArea"></div>
+      </div>
+      <div class="card"><strong data-i18n="billTitle">Order Bill / Receipt</strong><pre id="billText" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Place an order to view bill.</pre></div>
+      <div class="card">
+        <strong data-i18n="rateTitle">Rate Chaso Momos</strong>
+        <div class="stars" id="starBox"><span onclick="setRating(1)">★</span><span onclick="setRating(2)">★</span><span onclick="setRating(3)">★</span><span onclick="setRating(4)">★</span><span onclick="setRating(5)">★</span></div>
+        <textarea id="reviewComment" rows="2" placeholder="Write your feedback..."></textarea>
+        <button type="button" class="btn btn-outline" data-i18n="btnSubmitRating" onclick="saveReview()">Submit Rating</button>
+      </div>
+    </section>
+
+    <section id="history" class="screen">
+      <div id="historyList"></div>
+      <div class="card" id="historyDetail"><small style="color:var(--muted)">Tap any order above to view details.</small></div>
+    </section>
+  </main>
+</div>
+
+<script src="./config.js"></script>
+<script src="./i18n-data.js"></script>
+<script src="./order-flow.js"></script>
+<script src="./seller-ops.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="./app.js"></script>
+<script>
+  function toggleDrawer(open) {
+    const backdrop = document.getElementById("drawerBackdrop");
+    const drawer = document.getElementById("sideDrawer");
+    const display = open ? "block" : "none";
+    if (backdrop) backdrop.style.display = display;
+    if (drawer) drawer.style.display = display;
+    if (open) {
+      const info = document.getElementById("drawerUserInfo");
+      const chk = document.getElementById("chkNamePhone");
+      if (info && chk) info.textContent = chk.textContent || "Customer";
+    }
+  }
+  function editProfilePrompt() {
+    toggleDrawer(false);
+    const current = (document.getElementById("chkNamePhone")?.textContent || "").split("•");
+    const name = prompt("Update Name:", (current[0] || "").trim());
+    if (name === null) return;
+    const phone = prompt("Update Phone:", (current[1] || "").trim());
+    if (phone === null) return;
+    if (window.updateChasoProfile && window.updateChasoProfile(name, phone)) {
+      alert("Profile updated!");
+    }
+  }
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  try {
+    const cfg = window.CHASO_CONFIG?.firebase;
+    if (cfg && cfg.apiKey && !cfg.apiKey.startsWith("PASTE_")) {
+      const app = initializeApp(cfg);
+      const db = getFirestore(app);
+
+      window.syncOrderToCloud = async (order) => {
+        if (!order || !order.id) return;
+        await setDoc(doc(db, "orders", String(order.id)), order, { merge: true });
       };
 
-      window.openHelpModal = function () {
-        window.showModal(
-          "Need Help? Contact Us",
-          "Choose how you want to reach Chaso Momos support.",
-          [
-            {
-              label: "Chat Us",
-              className: "btn",
-              onClick: function () {
-                ChasoShell.appendCustomerMessage("Customer opened Chat Us from Help.");
-                window.location.href = "seller.html?page=supportInbox&v=108";
-              }
-            },
-            { label: "Close", className: "btn secondary" }
-          ]
-        );
+      window.syncUserToCloud = async (userObj) => {
+        if (!userObj || !userObj.phone) return;
+        await setDoc(doc(db, "users", String(userObj.phone)), userObj, { merge: true });
       };
 
-      window.onRegisterPhoneBlur = async function () {
-        const phoneEl = document.getElementById("reg-phone");
-        const notice = document.getElementById("register-missing-notice");
-        const baseFields = document.getElementById("register-base-fields");
-        const missingBtn = document.getElementById("reg-missing-save-btn");
-        const submitBtn = document.getElementById("reg-submit-btn");
-        if (!phoneEl || !window.ChasoCore) return;
+      window.fetchUserFromCloud = async (phone) => {
+        const snap = await getDoc(doc(db, "users", String(phone)));
+        return snap.exists() ? snap.data() : null;
+      };
 
-        const info = await window.ChasoCore.inspectRegistrationPhone(phoneEl.value);
-        if (info.status === "missing_security_question") {
-          if (notice) {
-            notice.textContent = window.ChasoI18n.t("missingQuestionNotice");
-            notice.style.display = "block";
+      onSnapshot(doc(db, "shopStatus", "chaso"), (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data();
+        localStorage.setItem("chaso_shop_control", JSON.stringify(d));
+        localStorage.setItem("chaso_shop_status", JSON.stringify(d));
+        if (window.applyLiveShopControl) window.applyLiveShopControl(d);
+      }, (err) => console.warn("Firestore sync notice:", err.message));
+
+      onSnapshot(doc(db, "shopMenu", "chaso"), (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data();
+        if (Array.isArray(d.items) && d.items.length) {
+          localStorage.setItem("chaso_menu_items_v1", JSON.stringify(d.items));
+          if (typeof renderMenuCards === "function") renderMenuCards();
+        }
+      }, (err) => console.warn("Menu sync notice:", err.message));
+
+      onSnapshot(collection(db, "orders"), (snap) => {
+        snap.docChanges().forEach((chg) => {
+          if (chg.type === "added" || chg.type === "modified") {
+            const data = chg.doc.data();
+            if (data && data.id && window.onCloudOrderStatusUpdate) {
+              window.onCloudOrderStatusUpdate(data);
+            }
           }
-          if (baseFields) baseFields.classList.add("disabled-mode");
-          if (missingBtn) missingBtn.style.display = "inline-block";
-          if (submitBtn) submitBtn.style.display = "none";
-        } else {
-          if (notice) notice.style.display = "none";
-          if (baseFields) baseFields.classList.remove("disabled-mode");
-          if (missingBtn) missingBtn.style.display = "none";
-          if (submitBtn) submitBtn.style.display = "inline-block";
-        }
-      };
-
-      window.handleRegisterSubmit = async function () {
-        const payload = {
-          name: document.getElementById("reg-name").value,
-          phone: document.getElementById("reg-phone").value,
-          doorNo: document.getElementById("reg-door").value,
-          street: document.getElementById("reg-street").value,
-          area: document.getElementById("reg-area").value,
-          district: document.getElementById("reg-district").value,
-          pincode: document.getElementById("reg-pincode").value,
-          pin: document.getElementById("reg-pin").value,
-          confirmPin: document.getElementById("reg-confirm-pin").value,
-          securityQuestionIndex: Number(document.getElementById("reg-security-question").value),
-          securityAnswer: document.getElementById("reg-security-answer").value
-        };
-        const res = await window.ChasoCore.registerCustomer(payload);
-        if (!res.ok && res.code === "ALREADY_EXISTS") {
-          window.showModal(
-            "Already Exists / Already a User",
-            res.message,
-            [
-              {
-                label: "Go to Login Page",
-                className: "btn",
-                onClick: function () { ChasoShell.showScreen("login"); }
-              }
-            ]
-          );
-          return;
-        }
-        if (!res.ok) {
-          alert(res.message);
-          return;
-        }
-        ChasoShell.showScreen("customerApp");
-      };
-
-      window.handleCustomerLogin = function () {
-        const phone = document.getElementById("login-phone").value;
-        const pin = document.getElementById("login-pin").value;
-        const errEl = document.getElementById("login-error");
-        const res = window.ChasoCore.loginCustomer(phone, pin);
-        if (!res.ok) {
-          if (errEl) {
-            errEl.textContent = res.message;
-            errEl.style.display = "block";
-          }
-          return;
-        }
-        if (errEl) errEl.style.display = "none";
-        ChasoShell.showScreen("customerApp");
-      };
-
-      window.fillEnglishGpsAddress = function () {
-        document.getElementById("reg-door").value = "12A";
-        document.getElementById("reg-street").value = "Kangayam Road";
-        document.getElementById("reg-area").value = "Padiyur";
-        document.getElementById("reg-district").value = "Tiruppur";
-        document.getElementById("reg-pincode").value = "638701";
-      };
-
-      document.getElementById("lang-selector").addEventListener("change", function (e) {
-        window.ChasoI18n.setLang(e.target.value);
-        populateRegisterQuestions();
-      });
-
-      populateRegisterQuestions();
-      window.ChasoShell.init();
-    })();
-  </script>
+        });
+      }, (err) => console.warn("Orders sync notice:", err.message));
+    }
+  } catch (e) {
+    console.warn("Firebase init skipped:", e.message);
+  }
+</script>
 </body>
 </html>
