@@ -1,14 +1,17 @@
 // Chaso Momos - Shell, Reset PIN Flow, Seller Drawer, Pages, Inbox & Alerts
-// Version: v107
+// Version: v108-unified
 
 (function (global) {
   "use strict";
 
   const STORAGE_KEYS = {
     shopState: "chaso_shop_state_v107",
+    legacyShopCtrl: "chaso_shop_control",
     supportThreads: "chaso_support_threads_v107",
     alertConfig: "chaso_seller_alert_v107",
-    salesTarget: "chaso_sales_target_v107"
+    salesTarget: "chaso_sales_target_v107",
+    legacyOrders: "chaso_orders_v1",
+    v107Orders: "chaso_orders_v107"
   };
 
   const PUBLIC_SCREENS = ["splash", "login", "register", "resetPin", "customerApp", "sellerLogin", "sellerApp"];
@@ -62,10 +65,22 @@
       const raw = localStorage.getItem(STORAGE_KEYS.shopState);
       if (raw) return JSON.parse(raw);
     } catch (_) {}
+    try {
+      const legacyRaw = localStorage.getItem(STORAGE_KEYS.legacyShopCtrl);
+      if (legacyRaw) {
+        const c = JSON.parse(legacyRaw);
+        return {
+          isOpen: String(c.mode || "OPEN").toUpperCase() === "OPEN",
+          openTime: c.openTime || "16:00",
+          closeTime: c.closeTime || "19:00",
+          pauseReason: c.leaveMsg || ""
+        };
+      }
+    } catch (_) {}
     return {
       isOpen: true,
       openTime: "16:00",
-      closeTime: "22:00",
+      closeTime: "19:00",
       pauseReason: ""
     };
   }
@@ -169,7 +184,7 @@
     const cfg = getAlertConfig();
     if (!cfg.enabled) return;
     await playDingSound();
-    await speakOrderVoice("You have a new order coming");
+    await speakOrderVoice(tr("sellerAlert.voiceText", "You have a new order coming"));
   }
 
   function loadSupportThreads() {
@@ -470,10 +485,44 @@
     showScreen("sellerLogin");
   }
 
+  function getMergedTodayOrders() {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const startMs = startOfDay.getTime();
+    const map = new Map();
+
+    [STORAGE_KEYS.legacyOrders, STORAGE_KEYS.v107Orders].forEach(function (key) {
+      try {
+        const raw = localStorage.getItem(key);
+        const list = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(list)) {
+          list.forEach(function (o) {
+            if (!o || !o.id) return;
+            const ts = typeof o.createdAt === "number" ? o.createdAt : Date.parse(o.createdAt || "") || 0;
+            if (ts >= startMs && String(o.status || "").toUpperCase() !== "CANCELLED") {
+              map.set(String(o.id), Object.assign({}, map.get(String(o.id)) || {}, o, { _ts: ts }));
+            }
+          });
+        }
+      } catch (_) {}
+    });
+
+    return Array.from(map.values());
+  }
+
   function renderIncomeSummary() {
-    const summary = global.ChasoCheckout && typeof global.ChasoCheckout.getTodaySummary === "function"
-      ? global.ChasoCheckout.getTodaySummary()
-      : { todayOrders: 0, totalSales: 0 };
+    let summary = { todayOrders: 0, totalSales: 0 };
+    if (global.ChasoCheckout && typeof global.ChasoCheckout.getTodaySummary === "function") {
+      summary = global.ChasoCheckout.getTodaySummary();
+    }
+    const merged = getMergedTodayOrders();
+    if (merged.length > 0) {
+      summary = {
+        todayOrders: merged.length,
+        totalSales: merged.reduce(function (s, o) { return s + (Number(o.total) || 0); }, 0)
+      };
+    }
+
     const target = getSalesTarget();
     const remaining = Math.max(0, target - summary.totalSales);
 
@@ -647,7 +696,7 @@
   }
 
   global.ChasoShell = {
-    version: "v107",
+    version: "v108-unified",
     init: initShell,
     showScreen: showScreen,
     generateCaptcha: generateCaptcha,
