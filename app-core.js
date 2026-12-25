@@ -1,15 +1,15 @@
 // Chaso Momos - Core Auth, Duplicate Guard, Security & Session Module
-// Version: v107
+// Version: v108
 
 (function (global) {
   "use strict";
 
   const STORAGE_KEYS = {
-    users: "chaso_users_v107",
-    customerSession: "chaso_customer_session_v107",
-    sellerSession: "chaso_seller_session_v107",
-    sellerProfile: "chaso_seller_profile_v107",
-    attemptTracker: "chaso_auth_attempts_v107"
+    users: "chaso_users_v108",
+    customerSession: "chaso_customer_session_v108",
+    sellerSession: "chaso_seller_session_v108",
+    sellerProfile: "chaso_seller_profile_v108",
+    attemptTracker: "chaso_auth_attempts_v108"
   };
 
   const MAX_FAILED_ATTEMPTS = 5;
@@ -469,7 +469,7 @@
   }
 
   global.ChasoCore = {
-    version: "v107",
+    version: "v108",
     normalizePhone: normalizePhone,
     simpleHash: simpleHash,
     inspectRegistrationPhone: inspectRegistrationPhone,
