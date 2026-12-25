@@ -520,6 +520,7 @@
   <script>
     (function () {
       const MENU_KEY = "chaso_seller_menu_v107";
+      let loginJustSucceededAt = 0;
 
       function loadMenuItems() {
         try {
@@ -685,7 +686,8 @@
       }
 
       window.handleSellerLogin = function () {
-        const pass = document.getElementById("seller-login-password").value;
+        const passInput = document.getElementById("seller-login-password");
+        const pass = passInput ? passInput.value : "";
         const errEl = document.getElementById("seller-login-error");
         const res = ChasoCore.verifySellerPassword(pass);
         if (!res.ok) {
@@ -695,7 +697,11 @@
           }
           return;
         }
-        if (errEl) errEl.style.display = "none";
+        loginJustSucceededAt = Date.now();
+        if (errEl) {
+          errEl.textContent = "";
+          errEl.style.display = "none";
+        }
         syncSellerDpBadge();
         ChasoShell.showScreen("sellerApp");
         ChasoShell.setSellerPage("shopTiming");
@@ -790,9 +796,12 @@
         reader.readAsDataURL(file);
       };
 
-      window.addEventListener("pageshow", function () {
+      window.addEventListener("pageshow", function (event) {
+        if (event.persisted && (Date.now() - loginJustSucceededAt) < 1500) return;
         if (!ChasoCore.isSellerAuthenticated()) {
           ChasoShell.showScreen("sellerLogin");
+        } else {
+          ChasoShell.showScreen("sellerApp");
         }
       });
 
