@@ -5,39 +5,49 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chaso Momos — Seller Dashboard</title>
   <link rel="icon" type="image/png" href="./logo.png?v=8" />
-  <link rel="stylesheet" href="./seller-styles.css" />
+  <link rel="stylesheet" href="./seller-styles.css?v=108" />
   <style>
-    .seller-topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:#fff; border-bottom:1px solid #eadfd6; position:sticky; top:0; z-index:60; }
+    .seller-topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:#fff; border-bottom:1px solid #eadfd6; position:sticky; top:0; z-index:60; border-radius:14px; margin-bottom:12px; }
     .seller-drawer-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:70; }
-    .seller-drawer { display:none; position:fixed; top:0; left:0; width:280px; max-width:85vw; height:100vh; background:#fff; z-index:80; padding:14px; overflow-y:auto; box-shadow:4px 0 20px rgba(0,0,0,.25); }
-    .seller-drawer.open { display:block; }
-    .seller-drawer-btn { width:100%; text-align:left; margin-top:8px; padding:10px 12px; border-radius:10px; border:1px solid #eadfd6; background:#fff8f3; font-weight:700; cursor:pointer; }
+    .seller-drawer { display:none; position:fixed; top:0; left:0; width:280px; max-width:85vw; height:100vh; background:#fff; z-index:80; padding:14px; overflow-y:auto; box-shadow:4px 0 20px rgba(0,0,0,.25); flex-direction:column; }
+    .seller-drawer.open { display:flex; }
+    .seller-drawer-btn { width:100%; text-align:left; margin-top:8px; padding:11px 12px; border-radius:10px; border:1px solid #eadfd6; background:#fff8f3; font-weight:700; cursor:pointer; }
     .seller-drawer-btn.active { background:#8e1616; color:#fff; border-color:#8e1616; }
-    .dp-badge { width:40px; height:40px; border-radius:50%; border:2px solid #8e1616; background:#ffe8cc; color:#5e0c0c; font-weight:900; display:inline-grid; place-items:center; overflow:hidden; cursor:pointer; padding:0; }
+    .seller-drawer-footer { margin-top:auto; padding-top:14px; border-top:1px solid #eadfd6; }
+    .seller-logout-anim { width:100%; padding:12px; border-radius:12px; border:0; background:linear-gradient(90deg,#dc2626,#991b1b); color:#fff; font-weight:900; font-size:14px; cursor:pointer; transition:transform 0.2s ease, box-shadow 0.2s ease; box-shadow:0 6px 16px rgba(220,38,38,0.28); }
+    .seller-logout-anim:hover { transform:translateY(-1px); box-shadow:0 10px 22px rgba(220,38,38,0.38); }
+    .seller-logout-anim:active { transform:scale(0.97); }
+    .dp-badge { width:40px; height:40px; border-radius:50%; border:2px solid #8e1616; background:#ffe8cc; color:#5e0c0c; font-weight:900; display:inline-grid; place-items:center; overflow:hidden; cursor:pointer; padding:0; flex-shrink:0; }
     .dp-badge img { width:100%; height:100%; object-fit:cover; }
   </style>
 </head>
 <body>
 <div class="seller-drawer-backdrop" id="sellerDrawerBackdrop" onclick="toggleSellerDrawer(false)"></div>
 <aside class="seller-drawer" id="sellerDrawer">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-    <strong style="color:#8e1616">CHASO SELLER MENU</strong>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #eadfd6">
+    <div style="display:flex;align-items:center;gap:8px">
+      <img src="./logo.png?v=8" alt="Chaso Momos" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid #f5b82e" />
+      <strong style="color:#8e1616">CHASO SELLER</strong>
+    </div>
     <button type="button" class="btn btn-outline" style="width:auto;padding:6px 10px" onclick="toggleSellerDrawer(false)">✕</button>
   </div>
   <button type="button" class="seller-drawer-btn active" data-tab="all" onclick="switchSellerSection('all',this)">All Dashboard</button>
-  <button type="button" class="seller-drawer-btn" data-tab="shop" onclick="switchSellerSection('shop',this)">Shop Timing & Control</button>
-  <button type="button" class="seller-drawer-btn" data-tab="summary" onclick="switchSellerSection('summary',this)">Income & Expenses Summary</button>
+  <button type="button" class="seller-drawer-btn" data-tab="shop" onclick="switchSellerSection('shop',this)">Shop Timing &amp; Control</button>
+  <button type="button" class="seller-drawer-btn" data-tab="summary" onclick="switchSellerSection('summary',this)">Income &amp; Expenses Summary</button>
   <button type="button" class="seller-drawer-btn" data-tab="menu" onclick="switchSellerSection('menu',this)">Menu Items Edit</button>
-  <button type="button" class="seller-drawer-btn" data-tab="gps" onclick="switchSellerSection('gps',this)">Stall Address & GPS</button>
-  <button type="button" class="seller-drawer-btn" data-tab="orders" onclick="switchSellerSection('orders',this)">Orders & Filter</button>
-  <button type="button" class="seller-drawer-btn" data-tab="sync" onclick="switchSellerSection('sync',this)">Backup / JSON & CSV</button>
-  <button type="button" class="seller-drawer-btn" style="background:#fee2e2;color:#dc2626" onclick="logoutSeller()">Logout</button>
+  <button type="button" class="seller-drawer-btn" data-tab="gps" onclick="switchSellerSection('gps',this)">Stall Address &amp; GPS</button>
+  <button type="button" class="seller-drawer-btn" data-tab="orders" onclick="switchSellerSection('orders',this)">Orders &amp; Filter</button>
+  <button type="button" class="seller-drawer-btn" data-tab="sync" onclick="switchSellerSection('sync',this)">Backup / JSON &amp; CSV</button>
+  <div class="seller-drawer-footer">
+    <button type="button" class="seller-logout-anim" onclick="logoutSeller()">Logout</button>
+  </div>
 </aside>
 
 <div class="shell">
   <header class="seller-topbar">
     <div class="hdr-brand" style="display:flex;align-items:center;gap:8px">
       <button type="button" class="btn btn-outline" style="width:auto;padding:6px 10px" onclick="toggleSellerDrawer(true)">☰</button>
+      <img src="./logo.png?v=8" alt="Chaso Momos Logo" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #f5b82e;flex-shrink:0" />
       <button type="button" class="dp-badge" id="sellerDpBtn" onclick="document.getElementById('sellerDpInput').click()" title="Change DP">CM</button>
       <input type="file" id="sellerDpInput" accept="image/*" style="display:none" onchange="handleSellerDpUpload(this)" />
       <div>
@@ -64,7 +74,7 @@
   <div id="dash" style="display:none">
     <div class="card" data-section="shop">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <strong>Shop Status & Timing (12-hr AM/PM)</strong>
+        <strong>Shop Status &amp; Timing (12-hr AM/PM)</strong>
         <span class="pill" id="liveStatusPill">OPEN</span>
       </div>
       <div class="note">Padiyur, Kangayam Rd</div>
@@ -124,12 +134,12 @@
         <div class="stat"><small>Total Expenses</small><strong id="totalExpensesVal">₹0</strong></div>
       </div>
       <div class="card" style="background:#faf7f2;margin-top:10px">
-        <strong>Today's Investment & Expenses (Materials & Fuel)</strong>
+        <strong>Today's Investment &amp; Expenses (Materials &amp; Fuel)</strong>
         <div class="grid" style="margin-top:6px">
           <div><label>Materials (₹)</label><input id="expenseMaterialsInput" type="number" min="0" value="0" /></div>
           <div><label>Fuel (₹)</label><input id="expenseFuelInput" type="number" min="0" value="0" /></div>
         </div>
-        <button type="button" class="btn btn-green btn-full" style="margin-top:8px" onclick="saveDailyExpenses()">Confirm Investment & Expenses</button>
+        <button type="button" class="btn btn-green btn-full" style="margin-top:8px" onclick="saveDailyExpenses()">Confirm Investment &amp; Expenses</button>
         <div class="profit-box">Remaining Net Profit: <span id="remainingNetProfitVal">₹0</span></div>
       </div>
       <div class="card" style="background:#faf7f2;margin-top:10px">
@@ -143,7 +153,7 @@
           <div><label>Target (Momos)</label><input id="dailyTargetInput" type="number" value="250" min="1" /></div>
           <div><label>Per-Piece Rate (₹)</label><input id="perPieceRateInput" type="number" value="14" min="0" /></div>
         </div>
-        <button type="button" class="btn btn-outline btn-full" style="margin-top:8px" onclick="saveDailyTarget()">Save Target & Rate</button>
+        <button type="button" class="btn btn-outline btn-full" style="margin-top:8px" onclick="saveDailyTarget()">Save Target &amp; Rate</button>
         <div id="itemBreakdownList" style="margin-top:8px"></div>
       </div>
       <div class="card" style="background:#faf7f2;margin-top:10px">
@@ -185,7 +195,7 @@
     </div>
 
     <div class="card" data-section="gps">
-      <strong>Stall Address & GPS</strong>
+      <strong>Stall Address &amp; GPS</strong>
       <label>Shop Address</label>
       <input id="stallAddrInput" placeholder="Padiyur, Kangayam Road, Tiruppur" />
       <div class="grid" style="margin-top:6px">
@@ -217,19 +227,23 @@
       <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
         <button class="btn btn-outline" onclick="exportOrders()">Export JSON</button>
         <button class="btn btn-outline" onclick="exportCsvOrders()">Export CSV</button>
-        <button class="btn btn-green" onclick="importOrders()">Import & Merge</button>
+        <button class="btn btn-green" onclick="importOrders()">Import &amp; Merge</button>
       </div>
     </div>
   </div>
 </div>
 
-<script src="./config.js"></script>
-<script src="./i18n-data.js"></script>
-<script src="./delivery-engine.js"></script>
-<script src="./seller-live-config.js"></script>
-<script src="./order-flow.js"></script>
-<script src="./seller-ops.js"></script>
-<script src="./seller-app.js"></script>
+<script src="./config.js?v=108"></script>
+<script src="./i18n-data.js?v=108"></script>
+<script src="./delivery-engine.js?v=108"></script>
+<script src="./seller-live-config.js?v=108"></script>
+<script src="./order-flow.js?v=108"></script>
+<script src="./seller-ops.js?v=108"></script>
+<script src="./app-core.js?v=108"></script>
+<script src="./app-splash.js?v=108"></script>
+<script src="./app-shell.js?v=108"></script>
+<script src="./seller-app.js?v=108"></script>
+<script src="./seller-customer-dp.js?v=108"></script>
 <script>
   function toggleSellerDrawer(open) {
     document.getElementById("sellerDrawer")?.classList.toggle("open", !!open);
@@ -258,6 +272,10 @@
     reader.readAsDataURL(file);
   }
   function triggerOrderDingVoice() {
+    if (window.ChasoShell && typeof window.ChasoShell.triggerNewOrderAlert === "function") {
+      window.ChasoShell.triggerNewOrderAlert();
+      return;
+    }
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
@@ -290,6 +308,15 @@
     if (window.CHASO_SELLER_LIVE_CONFIG) {
       window.CHASO_SELLER_LIVE_CONFIG.renderLiveConfigCard("sellerLiveConfigPanel");
     }
+    if (window.ChasoSplash) {
+      window.ChasoSplash.init({
+        onGetStarted: function () {
+          if (localStorage.getItem("chaso_seller_unlocked_v1") === "1" && typeof showDashboard === "function") {
+            showDashboard();
+          }
+        }
+      });
+    }
   });
 </script>
 <script type="module">
@@ -319,7 +346,7 @@
         snap.forEach((docSnap) => list.push(docSnap.data()));
         if (window.onCloudOrdersUpdate) window.onCloudOrdersUpdate(list);
       }, (err) => console.warn("Orders sync:", err.message));
-      }
+    }
   } catch (e) {
     console.warn("Firebase init skipped:", e.message);
   }
