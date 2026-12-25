@@ -1,5 +1,5 @@
 // Chaso Momos - Festival Splash / Intro Screen Module
-// Version: v108
+// Version: v108-unified
 
 (function (global) {
   "use strict";
@@ -12,7 +12,8 @@
     "splash.png",
     "splash.jpg",
     "assets/splash.png",
-    "assets/splash.jpg"
+    "assets/splash.jpg",
+    "logo.png"
   ];
 
   function getSplashImageUrl() {
@@ -60,7 +61,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: flex-end;
-        background: radial-gradient(circle at 50% 25%, #5c120d 0%, #240605 70%, #120202 100%);
+        background: radial-gradient(circle at 50% 25%, #8e1616 0%, #5c120d 45%, #240605 80%, #120202 100%);
         overflow: hidden;
         transition: opacity 0.25s ease, visibility 0.25s ease;
       }
@@ -81,19 +82,27 @@
         position: relative;
         z-index: 2;
         width: 100%;
-        padding: 28px 20px 36px;
-        background: linear-gradient(to top, rgba(18, 2, 2, 0.92) 0%, rgba(18, 2, 2, 0.55) 60%, transparent 100%);
+        padding: 32px 20px 40px;
+        background: linear-gradient(to top, rgba(18, 2, 2, 0.94) 0%, rgba(142, 22, 22, 0.45) 55%, transparent 100%);
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 12px;
+        text-align: center;
+      }
+      .chaso-splash-brand {
+        color: #f5b82e;
+        font-size: 26px;
+        font-weight: 900;
+        letter-spacing: 1px;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
       }
       .chaso-splash-cta {
         width: min(360px, 90vw);
         height: 54px;
         border: none;
         border-radius: 999px;
-        background: linear-gradient(90deg, #ff8c00 0%, #ffb300 50%, #ff6f00 100%);
+        background: linear-gradient(90deg, #ff6f00 0%, #ff9800 50%, #ffb300 100%);
         color: #ffffff;
         font-size: 18px;
         font-weight: 800;
@@ -106,7 +115,7 @@
         transform: scale(0.98);
       }
       .chaso-splash-sub {
-        color: rgba(255, 240, 220, 0.85);
+        color: rgba(255, 240, 220, 0.9);
         font-size: 12px;
         letter-spacing: 2px;
         text-transform: uppercase;
@@ -148,6 +157,10 @@
       const scrim = document.createElement("div");
       scrim.className = "chaso-splash-scrim";
 
+      const brand = document.createElement("div");
+      brand.id = "chaso-splash-brand";
+      brand.className = "chaso-splash-brand";
+
       const btn = document.createElement("button");
       btn.id = "chaso-splash-get-started";
       btn.type = "button";
@@ -157,6 +170,7 @@
       sub.id = "chaso-splash-tagline";
       sub.className = "chaso-splash-sub";
 
+      scrim.appendChild(brand);
       scrim.appendChild(btn);
       scrim.appendChild(sub);
       overlay.appendChild(img);
@@ -172,8 +186,10 @@
     }
 
     const labels = getLabels();
+    const brandEl = document.getElementById("chaso-splash-brand");
     const btnEl = document.getElementById("chaso-splash-get-started");
     const subEl = document.getElementById("chaso-splash-tagline");
+    if (brandEl) brandEl.textContent = labels.brandName;
     if (btnEl) btnEl.textContent = labels.cta;
     if (subEl) subEl.textContent = labels.tagline;
 
@@ -210,7 +226,7 @@
   }
 
   global.ChasoSplash = {
-    version: "v108",
+    version: "v108-unified",
     init: initSplash,
     show: showSplash,
     hide: hideSplash,
