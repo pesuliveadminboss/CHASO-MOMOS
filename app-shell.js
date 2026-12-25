@@ -14,15 +14,15 @@
   const PUBLIC_SCREENS = ["splash", "login", "register", "resetPin", "customerApp", "sellerLogin", "sellerApp"];
 
   const SELLER_ROW_ORDER = [
-    { key: "shopTiming", labelKey: "sellerRows.shopTiming" },
-    { key: "ordersTrack", labelKey: "sellerRows.ordersTrack" },
-    { key: "menuEdit", labelKey: "sellerRows.menuEdit" },
-    { key: "deliveryRules", labelKey: "sellerRows.deliveryRules" },
-    { key: "incomeSummary", labelKey: "sellerRows.incomeSummary" },
-    { key: "orderHistory", labelKey: "sellerRows.orderHistory" },
-    { key: "supportInbox", labelKey: "sellerRows.supportInbox" },
-    { key: "profileEdit", labelKey: "sellerRows.profileEdit" },
-    { key: "logout", labelKey: "sellerRows.logout" }
+    { key: "shopTiming", labelKey: "sellerRows.shopTiming", fallback: "Shop Timing & Control" },
+    { key: "ordersTrack", labelKey: "sellerRows.ordersTrack", fallback: "Orders & Track" },
+    { key: "menuEdit", labelKey: "sellerRows.menuEdit", fallback: "Menu Items Edit" },
+    { key: "deliveryRules", labelKey: "sellerRows.deliveryRules", fallback: "Delivery Rules" },
+    { key: "incomeSummary", labelKey: "sellerRows.incomeSummary", fallback: "Income Summary" },
+    { key: "orderHistory", labelKey: "sellerRows.orderHistory", fallback: "Order History" },
+    { key: "supportInbox", labelKey: "sellerRows.supportInbox", fallback: "Support Inbox" },
+    { key: "profileEdit", labelKey: "sellerRows.profileEdit", fallback: "Profile & Security Edit" },
+    { key: "logout", labelKey: "sellerRows.logout", fallback: "Logout" }
   ];
 
   const state = {
@@ -36,10 +36,12 @@
   };
 
   function tr(key, fallback) {
-    if (global.ChasoI18n && typeof global.ChasoI18n.t === "function") {
-      const val = global.ChasoI18n.t(key);
-      if (val && val !== key) return val;
-    }
+    try {
+      if (global.ChasoI18n && typeof global.ChasoI18n.t === "function") {
+        const val = global.ChasoI18n.t(key);
+        if (typeof val === "string" && val.trim() && val !== key) return val;
+      }
+    } catch (_) {}
     return fallback || key;
   }
 
@@ -426,6 +428,7 @@
     const drawer = document.getElementById("seller-side-drawer");
     const backdrop = document.getElementById("seller-drawer-backdrop");
     const shouldOpen = open !== false;
+    if (shouldOpen) renderSellerRowList();
     if (drawer) drawer.classList.toggle("open", shouldOpen);
     if (backdrop) backdrop.style.display = shouldOpen ? "block" : "none";
   }
@@ -451,7 +454,7 @@
     const activeRow = SELLER_ROW_ORDER.find(function (r) { return r.key === pageKey; });
     const titleEl = document.getElementById("seller-active-page-title");
     if (titleEl && activeRow) {
-      titleEl.textContent = tr(activeRow.labelKey, activeRow.key);
+      titleEl.textContent = tr(activeRow.labelKey, activeRow.fallback);
     }
 
     if (pageKey === "incomeSummary") renderIncomeSummary();
@@ -606,7 +609,8 @@
       btn.type = "button";
       btn.className = "seller-drawer-row";
       btn.setAttribute("data-seller-row", item.key);
-      btn.textContent = tr(item.labelKey, item.key);
+      if (state.sellerPage === item.key) btn.classList.add("active");
+      btn.textContent = tr(item.labelKey, item.fallback);
       btn.onclick = function () {
         setSellerPage(item.key);
       };
