@@ -1,13 +1,16 @@
 // Chaso Momos - Core Auth, Duplicate Guard, Security & Session Module
-// Version: v108
+// Version: v108-unified
 
 (function (global) {
   "use strict";
 
   const STORAGE_KEYS = {
     users: "chaso_users_v108",
+    legacyUsers: "chaso_users_v1",
     customerSession: "chaso_customer_session_v108",
+    legacySession: "chaso_session_v1",
     sellerSession: "chaso_seller_session_v108",
+    legacySellerUnlock: "chaso_seller_unlocked_v1",
     sellerProfile: "chaso_seller_profile_v108",
     attemptTracker: "chaso_auth_attempts_v108"
   };
@@ -18,7 +21,9 @@
   let memorySellerAuth = false;
 
   function normalizePhone(phone) {
-    return String(phone || "").replace(/\D/g, "").slice(-10);
+    const digits = String(phone || "").replace(/\D/g, "");
+    if (digits.length > 10 && digits.startsWith("91")) return digits.slice(-10);
+    return digits.slice(-10);
   }
 
   function normalizeText(val) {
@@ -35,9 +40,9 @@
     return (hash >>> 0).toString(16);
   }
 
-  function loadUsers() {
+  function readArray(key) {
     try {
-      const raw = localStorage.getItem(STORAGE_KEYS.users);
+      const raw = localStorage.getItem(key);
       const parsed = raw ? JSON.parse(raw) : [];
       return Array.isArray(parsed) ? parsed : [];
     } catch (_) {
@@ -45,9 +50,49 @@
     }
   }
 
+  function loadUsers() {
+    const v108Users = readArray(STORAGE_KEYS.users);
+    const v1Users = readArray(STORAGE_KEYS.legacyUsers);
+    const mergedMap = new Map();
+
+    v1Users.forEach(function (u) {
+      const p = normalizePhone(u && u.phone);
+      if (p.length === 10) {
+        mergedMap.set(p, Object.assign({ phone: p }, u));
+      }
+    });
+
+    v108Users.forEach(function (u) {
+      const p = normalizePhone(u && u.phone);
+      if (p.length === 10) {
+        const prev = mergedMap.get(p) || {};
+        mergedMap.set(p, Object.assign({}, prev, u, { phone: p }));
+      }
+    });
+
+    return Array.from(mergedMap.values());
+  }
+
   function saveUsers(users) {
+    const list = Array.isArray(users) ? users : [];
     try {
-      localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
+      localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(list));
+    } catch (_) {}
+    try {
+      const existingV1 = readArray(STORAGE_KEYS.legacyUsers);
+      const byPhone = new Map();
+      existingV1.forEach(function (u) {
+        const p = normalizePhone(u && u.phone);
+        if (p.length === 10) byPhone.set(p, u);
+      });
+      list.forEach(function (u) {
+        const p = normalizePhone(u && u.phone);
+        if (p.length === 10) {
+          const prev = byPhone.get(p) || {};
+          byPhone.set(p, Object.assign({}, prev, u, { phone: p }));
+        }
+      });
+      localStorage.setItem(STORAGE_KEYS.legacyUsers, JSON.stringify(Array.from(byPhone.values())));
     } catch (_) {}
   }
 
@@ -68,6 +113,14 @@
   async function findUserInCloud(phone) {
     const normalized = normalizePhone(phone);
     if (normalized.length !== 10) return null;
+
+    if (typeof global.fetchUserFromCloud === "function") {
+      try {
+        const u = await global.fetchUserFromCloud(normalized);
+        if (u && u.phone) return Object.assign({ phone: normalized }, u);
+      } catch (_) {}
+    }
+
     const db = getFirestoreDb();
     if (!db) return null;
     try {
@@ -81,8 +134,15 @@
   }
 
   async function syncUserToCloud(userRecord) {
-    const normalized = normalizePhone(userRecord.phone);
+    const normalized = normalizePhone(userRecord && userRecord.phone);
     if (normalized.length !== 10) return false;
+
+    if (typeof global.syncUserToCloud === "function") {
+      try {
+        await global.syncUserToCloud(Object.assign({}, userRecord, { phone: normalized }));
+      } catch (_) {}
+    }
+
     const db = getFirestoreDb();
     if (!db) return false;
     try {
@@ -243,17 +303,27 @@
     if (!name || !doorNo || !street || !area || !district || pincode.length !== 6) {
       return { ok: false, code: "INVALID_ADDRESS", message: "Please complete all address fields including 6-digit pincode." };
     }
-    if (pin.length !== 4 || pin !== confirmPin) {
+    if (pin.length < 4 || pin !== confirmPin) {
       return { ok: false, code: "INVALID_PIN", message: "Please enter and confirm a matching 4-digit PIN." };
     }
     if (!Number.isInteger(qIdx) || qIdx < 0 || qIdx > 4 || !ans) {
       return { ok: false, code: "INVALID_SECURITY", message: "Please select a security question and provide an answer." };
     }
 
+    const legacyAddr = {
+      type: "Home",
+      house: doorNo,
+      street: street,
+      area: area,
+      district: district,
+      pincode: pincode
+    };
+
     const newUser = {
       phone: phone,
       name: name,
       address: { doorNo: doorNo, street: street, area: area, district: district, pincode: pincode },
+      addresses: [legacyAddr],
       pinHash: simpleHash(phone + ":pin:" + pin),
       securityQuestionIndex: qIdx,
       securityAnswerHash: simpleHash(phone + ":" + qIdx + ":" + ans),
@@ -272,7 +342,7 @@
   function loginCustomer(phone, pin) {
     const normalized = normalizePhone(phone);
     const cleanPin = String(pin || "").replace(/\D/g, "");
-    if (normalized.length !== 10 || cleanPin.length !== 4) {
+    if (normalized.length !== 10 || cleanPin.length < 4) {
       return { ok: false, code: "INVALID_INPUT", message: "Enter valid 10-digit phone and 4-digit PIN." };
     }
     const lockInfo = isLocked("cust_login_" + normalized);
@@ -284,7 +354,9 @@
       recordFailedAttempt("cust_login_" + normalized);
       return { ok: false, code: "NOT_REGISTERED", message: "Number Not Registered." };
     }
-    if (user.pinHash !== simpleHash(normalized + ":pin:" + cleanPin)) {
+    const hashMatches = Boolean(user.pinHash) && user.pinHash === simpleHash(normalized + ":pin:" + cleanPin);
+    const legacyMatches = !user.pinHash && String(user.pin || "") === cleanPin;
+    if (!hashMatches && !legacyMatches) {
       recordFailedAttempt("cust_login_" + normalized);
       return { ok: false, code: "WRONG_PIN", message: "Wrong PIN." };
     }
@@ -338,8 +410,11 @@
     }
 
     if (mode === "old_pin") {
-      const givenHash = simpleHash(normalized + ":pin:" + String(value || "").replace(/\D/g, ""));
-      if (user.pinHash && givenHash === user.pinHash) {
+      const cleanOld = String(value || "").replace(/\D/g, "");
+      const givenHash = simpleHash(normalized + ":pin:" + cleanOld);
+      const okHash = Boolean(user.pinHash) && givenHash === user.pinHash;
+      const okLegacy = !user.pinHash && String(user.pin || "") === cleanOld;
+      if (okHash || okLegacy) {
         clearAttemptState("reset_" + normalized);
         return { ok: true, code: "OLD_PIN_OK" };
       }
@@ -354,7 +429,7 @@
     const normalized = normalizePhone(phone);
     const pin = String(newPin || "").replace(/\D/g, "");
     const confirm = String(confirmPin || "").replace(/\D/g, "");
-    if (pin.length !== 4 || pin !== confirm) {
+    if (pin.length < 4 || pin !== confirm) {
       return { ok: false, code: "PIN_MISMATCH", message: "New PIN and Confirm New PIN must match (4 digits)." };
     }
     const users = loadUsers();
@@ -369,26 +444,36 @@
   }
 
   function setCustomerSession(user) {
+    const normalized = normalizePhone(user && user.phone);
     try {
       sessionStorage.setItem(
         STORAGE_KEYS.customerSession,
-        JSON.stringify({ phone: normalizePhone(user.phone), name: user.name || "Customer", loggedInAt: Date.now() })
+        JSON.stringify({ phone: normalized, name: (user && user.name) || "Customer", loggedInAt: Date.now() })
       );
+    } catch (_) {}
+    try {
+      localStorage.setItem(STORAGE_KEYS.legacySession, normalized);
     } catch (_) {}
   }
 
   function getCustomerSession() {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEYS.customerSession);
-      return raw ? JSON.parse(raw) : null;
-    } catch (_) {
-      return null;
-    }
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    try {
+      const legacy = normalizePhone(localStorage.getItem(STORAGE_KEYS.legacySession));
+      if (legacy) return { phone: legacy, name: "Customer", loggedInAt: 0 };
+    } catch (_) {}
+    return null;
   }
 
   function clearCustomerSession() {
     try {
       sessionStorage.removeItem(STORAGE_KEYS.customerSession);
+    } catch (_) {}
+    try {
+      localStorage.removeItem(STORAGE_KEYS.legacySession);
     } catch (_) {}
   }
 
@@ -397,12 +482,13 @@
       const raw = localStorage.getItem(STORAGE_KEYS.sellerProfile);
       if (raw) return JSON.parse(raw);
     } catch (_) {}
+    const cfgPin = (global.CHASO_CONFIG && global.CHASO_CONFIG.sellerPin) || "7237";
     return {
       name: "Chaso Momos Seller",
-      phone: "",
+      phone: "6381528154",
       alternateNumbers: [],
       avatarUrl: "",
-      passwordHash: simpleHash("seller:7237"),
+      passwordHash: simpleHash("seller:" + cfgPin),
       securityQuestionIndex: 0,
       securityAnswerHash: ""
     };
@@ -427,6 +513,10 @@
       if (authed) localStorage.setItem(STORAGE_KEYS.sellerSession, payload);
       else localStorage.removeItem(STORAGE_KEYS.sellerSession);
     } catch (_) {}
+    try {
+      if (authed) localStorage.setItem(STORAGE_KEYS.legacySellerUnlock, "1");
+      else localStorage.removeItem(STORAGE_KEYS.legacySellerUnlock);
+    } catch (_) {}
   }
 
   function verifySellerPassword(password) {
@@ -440,9 +530,10 @@
     }
     const profile = getSellerProfile();
     const entered = String(password || "").trim();
+    const cfgPin = String((global.CHASO_CONFIG && global.CHASO_CONFIG.sellerPin) || "7237");
     const givenHash = simpleHash("seller:" + entered);
-    const expectedHash = profile.passwordHash || simpleHash("seller:7237");
-    if (givenHash === expectedHash || entered === "7237") {
+    const expectedHash = profile.passwordHash || simpleHash("seller:" + cfgPin);
+    if (givenHash === expectedHash || entered === cfgPin) {
       clearAttemptState("seller_login");
       writeSellerAuthFlag(true);
       return { ok: true };
@@ -461,6 +552,9 @@
       const rawLocal = localStorage.getItem(STORAGE_KEYS.sellerSession);
       if (rawLocal && JSON.parse(rawLocal).authenticated) return true;
     } catch (_) {}
+    try {
+      if (localStorage.getItem(STORAGE_KEYS.legacySellerUnlock) === "1") return true;
+    } catch (_) {}
     return false;
   }
 
@@ -469,9 +563,11 @@
   }
 
   global.ChasoCore = {
-    version: "v108",
+    version: "v108-unified",
     normalizePhone: normalizePhone,
     simpleHash: simpleHash,
+    loadUsers: loadUsers,
+    saveUsers: saveUsers,
     inspectRegistrationPhone: inspectRegistrationPhone,
     registerCustomer: registerCustomer,
     loginCustomer: loginCustomer,
