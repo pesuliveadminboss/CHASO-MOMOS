@@ -11,7 +11,7 @@
     salesTarget: "chaso_sales_target_v107"
   };
 
-  const PUBLIC_SCREENS = ["splash", "login", "register", "resetPin"];
+  const PUBLIC_SCREENS = ["splash", "login", "register", "resetPin", "customerApp", "sellerLogin", "sellerApp"];
 
   const SELLER_ROW_ORDER = [
     { key: "shopTiming", labelKey: "sellerRows.shopTiming" },
@@ -29,7 +29,7 @@
     currentScreen: "splash",
     sellerPage: "shopTiming",
     resetVerifiedPhone: "",
-    resetChallengeMode: null, // "question" | "old_pin" | null
+    resetChallengeMode: null,
     resetChallengePassed: false,
     captchaCode: "",
     activeThreadId: "thread_default"
@@ -118,7 +118,7 @@
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(1046.5, ctx.currentTime); // C6 ding
+      osc.frequency.setValueAtTime(1046.5, ctx.currentTime);
       gain.gain.setValueAtTime(0.001, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.65);
@@ -163,7 +163,6 @@
     }
   }
 
-  // Exact sequence requested: 1) Ding sound -> 2) "You have a new order coming"
   async function triggerNewOrderAlert() {
     const cfg = getAlertConfig();
     if (!cfg.enabled) return;
@@ -262,10 +261,7 @@
   }
 
   function showScreen(screenName) {
-    const target = PUBLIC_SCREENS.indexOf(screenName) >= 0 || screenName === "customerApp" || screenName === "sellerApp"
-      ? screenName
-      : "login";
-
+    const target = PUBLIC_SCREENS.indexOf(screenName) >= 0 ? screenName : "login";
     if (target === "sellerApp" && (!global.ChasoCore || !global.ChasoCore.isSellerAuthenticated())) {
       state.currentScreen = "sellerLogin";
     } else {
@@ -275,8 +271,7 @@
     const sections = document.querySelectorAll("[data-screen]");
     sections.forEach(function (sec) {
       const name = sec.getAttribute("data-screen");
-      const active = name === state.currentScreen;
-      sec.style.display = active ? "block" : "none";
+      sec.style.display = name === state.currentScreen ? "block" : "none";
     });
 
     if (state.currentScreen === "resetPin") {
@@ -307,10 +302,7 @@
 
     if (nameEl) nameEl.textContent = "";
     if (qWrap) qWrap.textContent = "";
-    if (errEl) {
-      errEl.textContent = "";
-      errEl.style.display = "none";
-    }
+    if (errEl) { errEl.textContent = ""; errEl.style.display = "none"; }
     if (qBox) qBox.classList.remove("disabled-mode");
     if (pinBox) pinBox.classList.remove("disabled-mode");
     if (qAns) { qAns.value = ""; qAns.disabled = false; }
@@ -342,25 +334,7 @@
   }
 
   function cancelResetMode() {
-    state.resetChallengeMode = null;
-    state.resetChallengePassed = false;
-    const qBox = document.getElementById("reset-question-box");
-    const pinBox = document.getElementById("reset-oldpin-box");
-    const qAns = document.getElementById("reset-question-answer");
-    const oldPin = document.getElementById("reset-old-pin");
-    const errEl = document.getElementById("reset-challenge-error");
-    const newPin = document.getElementById("reset-new-pin");
-    const confirmPin = document.getElementById("reset-confirm-new-pin");
-    const newPinBtn = document.getElementById("reset-save-new-pin-btn");
-
-    if (qBox) qBox.classList.remove("disabled-mode");
-    if (pinBox) pinBox.classList.remove("disabled-mode");
-    if (qAns) { qAns.value = ""; qAns.disabled = false; }
-    if (oldPin) { oldPin.value = ""; oldPin.disabled = false; }
-    if (errEl) { errEl.textContent = ""; errEl.style.display = "none"; }
-    if (newPin) { newPin.value = ""; newPin.disabled = true; }
-    if (confirmPin) { confirmPin.value = ""; confirmPin.disabled = true; }
-    if (newPinBtn) newPinBtn.disabled = true;
+    resetPinFlowState();
   }
 
   function showResetError(message) {
@@ -376,9 +350,7 @@
     const badge = document.getElementById("reset-phone-status");
     const nameEl = document.getElementById("reset-customer-name");
     const qText = document.getElementById("reset-question-text");
-    const phone = input ? input.value : "";
-
-    const res = await global.ChasoCore.verifyCustomerForReset(phone);
+    const res = await global.ChasoCore.verifyCustomerForReset(input ? input.value : "");
     if (!res.found) {
       state.resetVerifiedPhone = "";
       if (badge) {
@@ -388,18 +360,14 @@
       if (nameEl) nameEl.textContent = "";
       return;
     }
-
     state.resetVerifiedPhone = res.phone;
     if (badge) {
       badge.textContent = tr("registeredCustomerBadge", "Registered Customer");
       badge.style.color = "#16a34a";
     }
     if (nameEl) nameEl.textContent = res.name;
-
     const questions = global.ChasoI18n ? global.ChasoI18n.getSecurityQuestions() : [];
-    if (qText) {
-      qText.textContent = questions[res.securityQuestionIndex] || questions[0] || "Security Question";
-    }
+    if (qText) qText.textContent = questions[res.securityQuestionIndex] || questions[0] || "Security Question";
   }
 
   function handleResetConfirmChallenge(mode) {
@@ -413,24 +381,19 @@
       showResetError(tr("numberNotRegisteredError", "Number Not Registered"));
       return;
     }
-
     setResetMode(mode);
     const valEl = mode === "question"
       ? document.getElementById("reset-question-answer")
       : document.getElementById("reset-old-pin");
-    const val = valEl ? valEl.value : "";
-
-    const check = global.ChasoCore.verifyResetChallenge(state.resetVerifiedPhone, mode, val);
+    const check = global.ChasoCore.verifyResetChallenge(state.resetVerifiedPhone, mode, valEl ? valEl.value : "");
     if (!check.ok) {
       state.resetChallengePassed = false;
       showResetError(check.message || (mode === "question" ? "Wrong Answer" : "Wrong PIN"));
       return;
     }
-
     state.resetChallengePassed = true;
     const errEl = document.getElementById("reset-challenge-error");
     if (errEl) { errEl.textContent = ""; errEl.style.display = "none"; }
-
     const newPin = document.getElementById("reset-new-pin");
     const confirmPin = document.getElementById("reset-confirm-new-pin");
     const newPinBtn = document.getElementById("reset-save-new-pin-btn");
@@ -484,6 +447,12 @@
     rows.forEach(function (row) {
       row.classList.toggle("active", row.getAttribute("data-seller-row") === pageKey);
     });
+
+    const activeRow = SELLER_ROW_ORDER.find(function (r) { return r.key === pageKey; });
+    const titleEl = document.getElementById("seller-active-page-title");
+    if (titleEl && activeRow) {
+      titleEl.textContent = tr(activeRow.labelKey, activeRow.key);
+    }
 
     if (pageKey === "incomeSummary") renderIncomeSummary();
     if (pageKey === "supportInbox") renderSupportInbox();
@@ -551,7 +520,7 @@
         const opt = document.createElement("option");
         opt.value = String(idx);
         opt.textContent = q;
-     if (idx === Number(profile.securityQuestionIndex || 0)) opt.selected = true;
+        if (idx === Number(profile.securityQuestionIndex || 0)) opt.selected = true;
         qSelect.appendChild(opt);
       });
     }
@@ -651,14 +620,26 @@
     renderIncomeSummary();
     renderSupportInbox();
 
+    const isSellerPage = Boolean(document.querySelector('[data-screen="sellerLogin"]'));
     if (global.ChasoSplash && typeof global.ChasoSplash.init === "function") {
       global.ChasoSplash.init({
         onGetStarted: function () {
-          showScreen("login");
+          if (isSellerPage) {
+            if (global.ChasoCore && global.ChasoCore.isSellerAuthenticated()) {
+              showScreen("sellerApp");
+              setSellerPage("shopTiming");
+            } else {
+              showScreen("sellerLogin");
+            }
+          } else {
+            showScreen("login");
+          }
         }
       });
     }
-    showScreen("login");
+    if (!isSellerPage) {
+      showScreen("login");
+    }
   }
 
   global.ChasoShell = {
