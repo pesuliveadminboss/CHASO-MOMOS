@@ -1,82 +1,42 @@
-// Chaso Momos - Internationalization & Security/App Copy Data (Default: English)
-// Version: v107
+// Chaso Momos - Internationalization & Copy Module (English Default + Tamil)
+// Version: v108
 
 (function (global) {
   "use strict";
 
+  const STORAGE_KEY = "chaso_lang_v108";
+
   const SECURITY_QUESTIONS = {
     en: [
-      "What is your favorite food?",
-      "What is your birth place / hometown?",
-      "What was the name of your school?",
+      "What is your favorite momo filling?",
       "What is your childhood nickname?",
-      "What is your favorite color?"
+      "What is your first school name?",
+      "What is your mother's maiden name?",
+      "What is your favorite festival?"
     ],
     ta: [
-      "உங்களுக்கு மிகவும் பிடித்த உணவு எது?",
-      "உங்கள் சொந்த ஊர் / பிறந்த இடம் எது?",
-      "நீங்கள் படித்த பள்ளியின் பெயர் என்ன?",
-      "உங்கள் குழந்தைப் பருவ செல்லப்பெயர் என்ன?",
-      "உங்களுக்கு மிகவும் பிடித்த நிறம் எது?"
+      "உங்களுக்குப் பிடித்த மோமோஸ் ஃபில்லிங் எது?",
+      "உங்கள் சிறு வயது செல்லப் பெயர் என்ன?",
+      "நீங்கள் படித்த முதல் பள்ளியின் பெயர் என்ன?",
+      "உங்கள் தாயின் பிறந்த வீட்டுப் பெயர் என்ன?",
+      "உங்களுக்குப் பிடித்த பண்டிகை எது?"
     ]
   };
 
-  const I18N_DATA = {
+  const DICTIONARY = {
     en: {
       brandName: "Chaso Momos",
-      langLabel: "Language",
-      splashGetStarted: "GET STARTED",
       splashTagline: "FOOD • DELIVERY • DELICIOUS",
-
-      // Auth & Registration
-      loginTitle: "Welcome Back!",
-      loginBtn: "LOGIN / CONTINUE",
-      forgotPinBtn: "Forgot / Reset PIN?",
-      needHelpBtn: "Need Help? Contact Us",
-      registerBtn: "Register",
-      registerContinueBtn: "REGISTER & CONTINUE",
-      saveMissingQuestionBtn: "Continue / Save",
-      alreadyExistsTitle: "Already Exists / Already a User",
-      alreadyExistsMsg: "This phone number or security detail is already registered. Please go to the Login Page.",
-      goToLoginBtn: "Go to Login Page",
-      missingQuestionNotice: "Your account is missing a security question. Only the security question section is enabled so you can save and lock it.",
-
-      // Address & GPS
-      useLiveGpsBtn: "Use Live GPS & Auto-Fill Address",
-      doorNoLabel: "Door / House No.",
-      streetLabel: "Street / Road",
-      areaLabel: "Area / Landmark",
-      districtLabel: "District",
-      pincodeLabel: "Pincode",
-      securityQuestionLabel: "Security Question",
-      securityAnswerLabel: "Security Answer",
-      pinLabel: "4-Digit PIN",
-      confirmPinLabel: "Confirm 4-Digit PIN",
-
-      // Reset PIN Flow
-      resetPinTitle: "Reset Your PIN",
-      verifyPhoneBtn: "Verify",
-      registeredCustomerBadge: "Registered Customer",
+      splashGetStarted: "GET STARTED",
+      alreadyExistsMsg: "Already Exists / Already a User. Please go to the Login Page.",
+      missingQuestionNotice: "Security question is missing for this account. Select a question and answer to lock it.",
       numberNotRegisteredError: "Number Not Registered",
-      captchaLabel: "Captcha Verification",
-      refreshCaptchaBtn: "Refresh",
-      verifyByQuestionTitle: "Verify with Security Question",
-      verifyByOldPinTitle: "Verify with Old PIN",
-      confirmBtn: "Confirm",
-      cancelBtn: "Cancel",
-      wrongAnswerError: "Wrong Answer",
-      wrongPinError: "Wrong PIN",
+      registeredCustomerBadge: "Registered Customer",
       wrongCaptchaError: "Wrong Captcha",
-      newPinLabel: "New PIN",
-      confirmNewPinLabel: "Confirm New PIN",
       resetSuccessMsg: "PIN updated successfully.",
-      attemptLockedError: "Too many failed attempts. Please wait before trying again.",
-
-      // Seller App Navigation & Pages
-      sellerLoginTitle: "Seller Direct Login",
-      sellerPasswordLabel: "Seller Password",
-      sellerLoginBtn: "LOGIN",
-      sellerDrawerTitle: "Seller Menu",
+      sellerAlert: {
+        voiceText: "You have a new order coming"
+      },
       sellerRows: {
         shopTiming: "Shop Timing & Control",
         ordersTrack: "Orders & Track",
@@ -88,99 +48,33 @@
         profileEdit: "Profile & Security Edit",
         logout: "Logout"
       },
-      incomeSummary: {
-        title: "Income Summary",
-        todayOrders: "Orders Today",
-        targetSales: "Sales Target",
-        totalSales: "Total Sales",
-        remainingTarget: "Remaining to Target"
-      },
-      sellerProfile: {
-        nameLabel: "Name",
-        phoneLabel: "Phone Number",
-        alternateNumberLabel: "Alternate Number",
-        addNumberBtn: "+ Add Number",
-        newPasswordLabel: "New Password",
-        confirmPasswordLabel: "Confirm Password",
-        saveProfileBtn: "Save Profile & Security"
-      },
       supportInbox: {
-        title: "Support Inbox",
-        replyPlaceholder: "Type your reply...",
-        sendBtn: "Send",
-        btnHelp: "Help",
-        btnContact: "Contact Us",
-        btnChatUs: "Chat Us",
         autoReplyMsg: "Thanks for contacting Chaso Momos support. Please choose an option below.",
-        quickQuestions: [
-          "Is my order being prepared?",
-          "Do you need extra chutney?",
-          "Is payment confirmed?",
-          "Can I change delivery instructions?",
-          "Is the shop open right now?",
-          "Do you want a callback?"
-        ],
         yesBtn: "Yes",
-        noBtn: "No"
-      },
-      sellerAlert: {
-        voiceText: "You have a new order coming",
-        toggleLabel: "New Order Voice & Ding Alert",
-        testBtn: "Test Alert"
+        noBtn: "No",
+        quickQuestions: [
+          "Did you receive hot momos?",
+          "Is the delivery address correct?",
+          "Do you need extra chutney?",
+          "Did the rider reach on time?",
+          "Do you want to reschedule delivery?",
+          "Is your issue resolved?"
+        ]
       }
     },
-
     ta: {
-      brandName: "Chaso Momos",
-      langLabel: "மொழி",
-      splashGetStarted: "GET STARTED",
-      splashTagline: "FOOD • DELIVERY • DELICIOUS",
-
-      loginTitle: "மீண்டும் வருக!",
-      loginBtn: "LOGIN / CONTINUE",
-      forgotPinBtn: "Forgot / Reset PIN?",
-      needHelpBtn: "Need Help? Contact Us",
-      registerBtn: "Register",
-      registerContinueBtn: "REGISTER & CONTINUE",
-      saveMissingQuestionBtn: "Continue / Save",
-      alreadyExistsTitle: "Already Exists / Already a User",
-      alreadyExistsMsg: "இந்த எண் அல்லது விவரம் ஏற்கனவே பதிவு செய்யப்பட்டுள்ளது. Login Page-க்கு செல்லவும்.",
-      goToLoginBtn: "Go to Login Page",
-      missingQuestionNotice: "உங்கள் கணக்கில் பாதுகாப்பு கேள்வி இல்லை. அதை மட்டும் பூர்த்தி செய்து சேமிக்கவும்.",
-
-      useLiveGpsBtn: "Use Live GPS & Auto-Fill Address",
-      doorNoLabel: "Door / House No.",
-      streetLabel: "Street / Road",
-      areaLabel: "Area / Landmark",
-      districtLabel: "District",
-      pincodeLabel: "Pincode",
-      securityQuestionLabel: "Security Question",
-      securityAnswerLabel: "Security Answer",
-      pinLabel: "4-Digit PIN",
-      confirmPinLabel: "Confirm 4-Digit PIN",
-
-      resetPinTitle: "Reset Your PIN",
-      verifyPhoneBtn: "Verify",
-      registeredCustomerBadge: "Registered Customer",
-      numberNotRegisteredError: "Number Not Registered",
-      captchaLabel: "Captcha Verification",
-      refreshCaptchaBtn: "Refresh",
-      verifyByQuestionTitle: "Verify with Security Question",
-      verifyByOldPinTitle: "Verify with Old PIN",
-      confirmBtn: "Confirm",
-      cancelBtn: "Cancel",
-      wrongAnswerError: "Wrong Answer",
-      wrongPinError: "Wrong PIN",
-      wrongCaptchaError: "Wrong Captcha",
-      newPinLabel: "New PIN",
-      confirmNewPinLabel: "Confirm New PIN",
+      brandName: "சாசா மோமோஸ்",
+      splashTagline: "உணவு • டெலிவரி • சுவையானது",
+      splashGetStarted: "தொடங்கவும்",
+      alreadyExistsMsg: "ஏற்கனவே பதிவு செய்யப்பட்டுள்ளது. தயவுசெய்து லாகின் பக்கத்திற்குச் செல்லவும்.",
+      missingQuestionNotice: "இந்தக் கணக்கிற்கு பாதுகாப்புக் கேள்வி இல்லை. ஒரு கேள்வியைத் தேர்ந்தெடுத்து பதிலை லாக் செய்யவும்.",
+      numberNotRegisteredError: "எண் பதிவு செய்யப்படவில்லை",
+      registeredCustomerBadge: "பதிவு செய்யப்பட்ட வாடிக்கையாளர்",
+      wrongCaptchaError: "தவறான கேப்ட்சா",
       resetSuccessMsg: "PIN வெற்றிகரமாக மாற்றப்பட்டது.",
-      attemptLockedError: "அதிக தவறான முயற்சிகள். சற்று கழித்து முயற்சிக்கவும்.",
-
-      sellerLoginTitle: "Seller Direct Login",
-      sellerPasswordLabel: "Seller Password",
-      sellerLoginBtn: "LOGIN",
-      sellerDrawerTitle: "Seller Menu",
+      sellerAlert: {
+        voiceText: "You have a new order coming"
+      },
       sellerRows: {
         shopTiming: "Shop Timing & Control",
         ordersTrack: "Orders & Track",
@@ -192,101 +86,74 @@
         profileEdit: "Profile & Security Edit",
         logout: "Logout"
       },
-      incomeSummary: {
-        title: "Income Summary",
-        todayOrders: "Orders Today",
-        targetSales: "Sales Target",
-        totalSales: "Total Sales",
-        remainingTarget: "Remaining to Target"
-      },
-      sellerProfile: {
-        nameLabel: "Name",
-        phoneLabel: "Phone Number",
-        alternateNumberLabel: "Alternate Number",
-        addNumberBtn: "+ Add Number",
-        newPasswordLabel: "New Password",
-        confirmPasswordLabel: "Confirm Password",
-        saveProfileBtn: "Save Profile & Security"
-      },
       supportInbox: {
-        title: "Support Inbox",
-        replyPlaceholder: "பதில் எழுதவும்...",
-        sendBtn: "Send",
-        btnHelp: "Help",
-        btnContact: "Contact Us",
-        btnChatUs: "Chat Us",
-        autoReplyMsg: "Chaso Momos ஆதரவுக்கு நன்றி. கீழே உள்ள கேள்வியைத் தேர்ந்தெடுக்கவும்.",
+        autoReplyMsg: "சாசா மோமோஸ் சப்போர்ட்டை தொடர்பு கொண்டதற்கு நன்றி. கீழே உள்ள விருப்பத்தைத் தேர்ந்தெடுக்கவும்.",
+        yesBtn: "ஆம்",
+        noBtn: "இல்லை",
         quickQuestions: [
-          "Is my order being prepared?",
-          "Do you need extra chutney?",
-          "Is payment confirmed?",
-          "Can I change delivery instructions?",
-          "Is the shop open right now?",
-          "Do you want a callback?"
-        ],
-        yesBtn: "Yes",
-        noBtn: "No"
-      },
-      sellerAlert: {
-        voiceText: "You have a new order coming",
-        toggleLabel: "New Order Voice & Ding Alert",
-        testBtn: "Test Alert"
+          "சூடான மோமோஸ் கிடைத்ததா?",
+          "டெலிவரி முகவரி சரியாக உள்ளதா?",
+          "கூடுதல் சட்னி வேண்டுமா?",
+          "டெலிவரி சரியான நேரத்தில் வந்ததா?",
+          "டெலிவரி நேரத்தை மாற்ற வேண்டுமா?",
+          "உங்கள் பிரச்சனை தீர்க்கப்பட்டதா?"
+        ]
       }
     }
   };
 
-  function getLang() {
+  let currentLang = "en";
+
+  function loadLang() {
     try {
-      const saved = localStorage.getItem("chaso_lang");
-      return saved === "ta" ? "ta" : "en";
-    } catch (_) {
-      return "en";
-    }
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === "ta" || saved === "en") {
+        currentLang = saved;
+      }
+    } catch (_) {}
+    return currentLang;
   }
 
   function setLang(lang) {
-    const normalized = lang === "ta" ? "ta" : "en";
+    currentLang = lang === "ta" ? "ta" : "en";
     try {
-      localStorage.setItem("chaso_lang", normalized);
+      localStorage.setItem(STORAGE_KEY, currentLang);
     } catch (_) {}
-    return normalized;
-  }
-
-  function t(path, langOverride) {
-    const lang = langOverride === "ta" || langOverride === "en" ? langOverride : getLang();
-    const parts = String(path || "").split(".");
-    let cur = I18N_DATA[lang] || I18N_DATA.en;
-    for (let i = 0; i < parts.length; i++) {
-      if (!cur || typeof cur !== "object" || !(parts[i] in cur)) {
-        cur = null;
-        break;
-      }
-      cur = cur[parts[i]];
+    if (document.documentElement) {
+      document.documentElement.lang = currentLang;
     }
-    if (cur !== null && cur !== undefined) return cur;
-
-    let fallback = I18N_DATA.en;
-    for (let i = 0; i < parts.length; i++) {
-      if (!fallback || typeof fallback !== "object" || !(parts[i] in fallback)) {
-        return path;
-      }
-      fallback = fallback[parts[i]];
-    }
-    return fallback;
+    return currentLang;
   }
 
-  function getSecurityQuestions(langOverride) {
-    const lang = langOverride === "ta" || langOverride === "en" ? langOverride : getLang();
-    return (SECURITY_QUESTIONS[lang] || SECURITY_QUESTIONS.en).slice();
+  function getLang() {
+    return currentLang;
   }
+
+  function getByPath(obj, path) {
+    if (!obj || !path) return undefined;
+    return path.split(".").reduce(function (acc, part) {
+      return acc && acc[part] !== undefined ? acc[part] : undefined;
+    }, obj);
+  }
+
+  function t(key) {
+    const primary = getByPath(DICTIONARY[currentLang], key);
+    if (primary !== undefined) return primary;
+    const fallback = getByPath(DICTIONARY.en, key);
+    if (fallback !== undefined) return fallback;
+    return key;
+  }
+
+  function getSecurityQuestions() {
+    return SECURITY_QUESTIONS[currentLang] || SECURITY_QUESTIONS.en;
+  }
+
+  loadLang();
 
   global.ChasoI18n = {
-    version: "v107",
-    defaultLang: "en",
-    data: I18N_DATA,
-    securityQuestions: SECURITY_QUESTIONS,
-    getLang: getLang,
+    version: "v108",
     setLang: setLang,
+    getLang: getLang,
     t: t,
     getSecurityQuestions: getSecurityQuestions
   };
