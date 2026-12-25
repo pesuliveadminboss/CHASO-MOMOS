@@ -3,837 +3,326 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chaso Momos - Seller Portal</title>
+  <title>Chaso Momos — Seller Dashboard</title>
+  <link rel="icon" type="image/png" href="./logo.png?v=8" />
+  <link rel="stylesheet" href="./seller-styles.css" />
   <style>
-    :root {
-      --bg: #fff8f3;
-      --card: #ffffff;
-      --ink: #1f1b18;
-      --muted: #6b625b;
-      --brand: #d9480f;
-      --brand-dark: #9c2f07;
-      --accent: #f59f00;
-      --danger: #dc2626;
-      --ok: #16a34a;
-      --border: #eadfd6;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-    }
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 60;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 12px 14px;
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-    }
-    .brand-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-    .brand-logo-img {
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-    .brand-title {
-      font-weight: 800;
-      font-size: 16px;
-      color: var(--brand);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .topbar-actions {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      flex-shrink: 0;
-    }
-    .btn {
-      border: none;
-      border-radius: 10px;
-      padding: 9px 12px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      background: var(--brand);
-      color: #fff;
-    }
-    .btn.secondary { background: #f1e9e2; color: var(--ink); }
-    .btn.danger { background: var(--danger); color: #fff; }
-    .btn.ok { background: var(--ok); color: #fff; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .container { max-width: 780px; margin: 16px auto; padding: 0 14px 64px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
-    .field input, .field select, .field textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      font-size: 15px;
-      background: #fff;
-    }
-    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-    .error-inline { color: var(--danger); font-size: 13px; font-weight: 700; margin-top: 6px; display: none; }
-    .status-inline { font-size: 13px; font-weight: 700; margin-top: 8px; }
-    .seller-shell-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .dp-round {
-      width: 46px;
-      height: 46px;
-      border-radius: 999px;
-      border: 2px solid var(--brand);
-      background: #ffe8cc;
-      color: var(--brand-dark);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 14px;
-      cursor: pointer;
-      overflow: hidden;
-      padding: 0;
-    }
-    .dp-round img { width: 100%; height: 100%; object-fit: cover; }
-    .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.45);
-      z-index: 700;
-      display: none;
-    }
-    .seller-drawer {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: min(320px, 86vw);
-      height: 100vh;
-      background: var(--card);
-      z-index: 750;
-      transform: translateX(-100%);
-      transition: transform 0.25s ease;
-      padding: 16px;
-      overflow-y: auto;
-      border-right: 1px solid var(--border);
-    }
-    .seller-drawer.open { transform: translateX(0); }
-    .drawer-brand-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding-bottom: 12px;
-      margin-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-    }
-    .seller-drawer-row {
-      width: 100%;
-      text-align: left;
-      padding: 12px 14px;
-      margin-bottom: 8px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--ink);
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .seller-drawer-row.active {
-      background: var(--brand);
-      color: #fff;
-      border-color: var(--brand);
-    }
-    .seller-drawer-row[data-seller-row="logout"] {
-      background: #fee2e2;
-      color: var(--danger);
-      border-color: #fecaca;
-      margin-top: 12px;
-    }
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .summary-box {
-      padding: 14px;
-      border-radius: 12px;
-      background: #fff4ea;
-      border: 1px solid var(--border);
-    }
-    .summary-box strong { display: block; font-size: 20px; margin-top: 4px; color: var(--brand-dark); }
-    .inbox-msg {
-      padding: 10px 12px;
-      border-radius: 10px;
-      margin-bottom: 8px;
-      background: #f8f4f0;
-      font-size: 14px;
-      border-left: 3px solid var(--brand);
-    }
-    .extra-number-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: #f1e9e2;
-      font-size: 13px;
-      font-weight: 700;
-      margin: 4px 6px 4px 0;
-    }
-    .menu-item-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      margin-bottom: 8px;
-      background: var(--bg);
-    }
-    .quick-q-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
-      margin-top: 12px;
-    }
+    .seller-topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:#fff; border-bottom:1px solid #eadfd6; position:sticky; top:0; z-index:60; }
+    .seller-drawer-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:70; }
+    .seller-drawer { display:none; position:fixed; top:0; left:0; width:280px; max-width:85vw; height:100vh; background:#fff; z-index:80; padding:14px; overflow-y:auto; box-shadow:4px 0 20px rgba(0,0,0,.25); }
+    .seller-drawer.open { display:block; }
+    .seller-drawer-btn { width:100%; text-align:left; margin-top:8px; padding:10px 12px; border-radius:10px; border:1px solid #eadfd6; background:#fff8f3; font-weight:700; cursor:pointer; }
+    .seller-drawer-btn.active { background:#8e1616; color:#fff; border-color:#8e1616; }
+    .dp-badge { width:40px; height:40px; border-radius:50%; border:2px solid #8e1616; background:#ffe8cc; color:#5e0c0c; font-weight:900; display:inline-grid; place-items:center; overflow:hidden; cursor:pointer; padding:0; }
+    .dp-badge img { width:100%; height:100%; object-fit:cover; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand-wrap">
-      <img
-        id="seller-header-logo"
-        class="brand-logo-img"
-        src="logo.png"
-        alt="Chaso Momos Logo"
-        onerror="this.style.display='none';"
-      />
-      <div class="brand-title">Chaso Momos Seller</div>
+<div class="seller-drawer-backdrop" id="sellerDrawerBackdrop" onclick="toggleSellerDrawer(false)"></div>
+<aside class="seller-drawer" id="sellerDrawer">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+    <strong style="color:#8e1616">CHASO SELLER MENU</strong>
+    <button type="button" class="btn btn-outline" style="width:auto;padding:6px 10px" onclick="toggleSellerDrawer(false)">✕</button>
+  </div>
+  <button type="button" class="seller-drawer-btn active" data-tab="all" onclick="switchSellerSection('all',this)">All Dashboard</button>
+  <button type="button" class="seller-drawer-btn" data-tab="shop" onclick="switchSellerSection('shop',this)">Shop Timing & Control</button>
+  <button type="button" class="seller-drawer-btn" data-tab="summary" onclick="switchSellerSection('summary',this)">Income & Expenses Summary</button>
+  <button type="button" class="seller-drawer-btn" data-tab="menu" onclick="switchSellerSection('menu',this)">Menu Items Edit</button>
+  <button type="button" class="seller-drawer-btn" data-tab="gps" onclick="switchSellerSection('gps',this)">Stall Address & GPS</button>
+  <button type="button" class="seller-drawer-btn" data-tab="orders" onclick="switchSellerSection('orders',this)">Orders & Filter</button>
+  <button type="button" class="seller-drawer-btn" data-tab="sync" onclick="switchSellerSection('sync',this)">Backup / JSON & CSV</button>
+  <button type="button" class="seller-drawer-btn" style="background:#fee2e2;color:#dc2626" onclick="logoutSeller()">Logout</button>
+</aside>
+
+<div class="shell">
+  <header class="seller-topbar">
+    <div class="hdr-brand" style="display:flex;align-items:center;gap:8px">
+      <button type="button" class="btn btn-outline" style="width:auto;padding:6px 10px" onclick="toggleSellerDrawer(true)">☰</button>
+      <button type="button" class="dp-badge" id="sellerDpBtn" onclick="document.getElementById('sellerDpInput').click()" title="Change DP">CM</button>
+      <input type="file" id="sellerDpInput" accept="image/*" style="display:none" onchange="handleSellerDpUpload(this)" />
+      <div>
+        <strong style="font-size:15px">CHASO MOMOS</strong>
+        <div style="font-size:11px;opacity:.92" id="sellerSub">Seller Dashboard • Locked</div>
+      </div>
     </div>
-    <div class="topbar-actions">
-      <select id="seller-lang-selector" aria-label="Language">
-        <option value="en" selected>English</option>
-        <option value="ta">தமிழ்</option>
-      </select>
+    <div style="display:flex;gap:6px;align-items:center">
+      <span class="pill" id="sellerInboxBadge">₹ 0</span>
+      <button type="button" class="btn btn-outline" style="width:auto;padding:6px 10px" onclick="triggerOrderDingVoice()">Test Alert</button>
+      <button class="btn btn-outline" id="lockBtn" style="display:none;width:auto;padding:6px 10px" onclick="logoutSeller()">Lock</button>
     </div>
   </header>
 
-  <main class="container">
-    <!-- Seller Direct Password Login (No Register) -->
-    <section data-screen="sellerLogin" class="card">
-      <h2>Seller Direct Login</h2>
-      <p style="color:var(--muted);font-size:14px;">Enter your seller password to access the Chaso Momos Seller Portal.</p>
-      <div class="field">
-        <label for="seller-login-password">Seller Password</label>
-        <input id="seller-login-password" type="password" placeholder="Enter seller password" autocomplete="current-password" />
-      </div>
-      <div id="seller-login-error" class="error-inline"></div>
-      <div class="row-actions">
-        <button type="button" class="btn" onclick="handleSellerLogin()">LOGIN</button>
-      </div>
-    </section>
+  <div class="card" id="lockBox">
+    <strong>Seller Login</strong>
+    <label>Phone Number</label>
+    <input id="sellerPhoneInput" type="tel" placeholder="Enter seller phone" />
+    <label>PIN</label>
+    <input id="sellerPinInput" type="password" placeholder="Enter PIN (7237)" />
+    <button class="btn btn-red btn-full" style="margin-top:10px" onclick="unlockSeller()">Login</button>
+  </div>
 
-    <!-- Seller App Shell -->
-    <section data-screen="sellerApp" style="display:none;">
-      <div class="card seller-shell-header">
-        <div class="row-actions" style="margin-top:0;">
-          <button type="button" class="btn secondary" aria-label="Open Seller Menu" onclick="ChasoShell.openSellerDrawer(true)">☰</button>
-          <button
-            type="button"
-            id="seller-dp-btn"
-            class="dp-round"
-            title="Profile &amp; Security Edit"
-            onclick="ChasoShell.setSellerPage('profileEdit')"
-          >CM</button>
-          <div>
-            <div id="seller-display-name" style="font-weight:800;font-size:16px;">Chaso Momos Seller</div>
-            <div id="seller-active-page-title" style="font-size:12px;color:var(--muted);">Shop Timing &amp; Control</div>
-          </div>
-        </div>
-        <div class="row-actions" style="margin-top:0;">
-          <button type="button" class="btn secondary" onclick="ChasoShell.setSellerPage('supportInbox')">
-            <span id="seller-inbox-badge">₹ 0</span>
-          </button>
-          <button type="button" class="btn secondary" onclick="ChasoShell.triggerNewOrderAlert()">Test Alert</button>
-        </div>
+  <div id="dash" style="display:none">
+    <div class="card" data-section="shop">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Shop Status & Timing (12-hr AM/PM)</strong>
+        <span class="pill" id="liveStatusPill">OPEN</span>
       </div>
-
-      <!-- Page 1: Shop Timing & Control -->
-      <div data-seller-page="shopTiming" class="card">
-        <h2>Shop Timing &amp; Control</h2>
-        <div class="row-actions">
-          <button type="button" class="btn ok" onclick="toggleShopOpen(true)">OPEN SHOP</button>
-          <button type="button" class="btn danger" onclick="toggleShopOpen(false)">CLOSE SHOP</button>
-        </div>
-        <div id="shop-status-label" class="status-inline"></div>
-        <div class="summary-grid">
-          <div class="field">
-            <label for="shop-open-time">Opening Time (12-hr / 24-hr)</label>
-            <input id="shop-open-time" type="time" value="16:00" />
-          </div>
-          <div class="field">
-            <label for="shop-close-time">Closing Time (12-hr / 24-hr)</label>
-            <input id="shop-close-time" type="time" value="22:00" />
-          </div>
-        </div>
-        <div class="field">
-          <label for="shop-pause-reason">Pause / Holiday Note (Optional)</label>
-          <input id="shop-pause-reason" type="text" placeholder="e.g., Heavy rain / Festival prep" />
-        </div>
-        <div class="field">
-          <label>
-            <input id="seller-alert-toggle" type="checkbox" checked onchange="toggleSellerAlert(this.checked)" />
-            New Order Voice &amp; Ding Alert (Ding → "You have a new order coming")
-          </label>
-        </div>
-        <div class="row-actions">
-          <button type="button" class="btn" onclick="saveShopTimingForm()">Save Timing &amp; Control</button>
-        </div>
+      <div class="note">Padiyur, Kangayam Rd</div>
+      <div id="opt-OPEN" class="status-opt" onclick="selectStatusMode('OPEN')"><span>● OPEN NOW</span><span>✓</span></div>
+      <div id="opt-CLOSED" class="status-opt" onclick="selectStatusMode('CLOSED')"><span>● CLOSED FOR TODAY</span><span>✓</span></div>
+      <div id="opt-LEAVE" class="status-opt" onclick="selectStatusMode('LEAVE')"><span>● ON LEAVE / HOLIDAY</span><span>✓</span></div>
+      <label>Operating Days (Shown in App)</label>
+      <input id="shopDaysInput" value="Mon - Sat" onchange="calcHours()" placeholder="e.g. Mon - Sat or Mon - Fri" />
+      <label>Open Time (12-hr)</label>
+      <div class="time-row">
+        <select id="openHour12" onchange="syncTimeFrom12Hr()"><option value="1">01</option><option value="2">02</option><option value="3">03</option><option value="4" selected>04</option><option value="5">05</option><option value="6">06</option><option value="7">07</option><option value="8">08</option><option value="9">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select>
+        <select id="openMin12" onchange="syncTimeFrom12Hr()"><option value="00" selected>00</option><option value="15">15</option><option value="30">30</option><option value="45">45</option></select>
+        <select id="openAmPm" onchange="syncTimeFrom12Hr()"><option value="AM">AM</option><option value="PM" selected>PM</option></select>
       </div>
-
-      <!-- Page 2: Orders & Track -->
-      <div data-seller-page="ordersTrack" class="card" style="display:none;">
-        <h2>Orders &amp; Track</h2>
-        <p style="color:var(--muted);font-size:14px;">Live orders, status updates, and delivery tracking.</p>
-        <div id="seller-live-orders-list">No active orders yet.</div>
-        <div class="row-actions">
-          <button type="button" class="btn" onclick="simulateTestOrder()">Simulate New Order (Ding + Voice)</button>
-        </div>
+      <label>Close Time (12-hr)</label>
+      <div class="time-row">
+        <select id="closeHour12" onchange="syncTimeFrom12Hr()"><option value="1">01</option><option value="2">02</option><option value="3">03</option><option value="4">04</option><option value="5">05</option><option value="6">06</option><option value="7" selected>07</option><option value="8">08</option><option value="9">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select>
+        <select id="closeMin12" onchange="syncTimeFrom12Hr()"><option value="00" selected>00</option><option value="15">15</option><option value="30">30</option><option value="45">45</option></select>
+        <select id="closeAmPm" onchange="syncTimeFrom12Hr()"><option value="AM">AM</option><option value="PM" selected>PM</option></select>
       </div>
-
-      <!-- Page 3: Menu Items Edit -->
-      <div data-seller-page="menuEdit" class="card" style="display:none;">
-        <h2>Menu Items Edit</h2>
-        <p style="color:var(--muted);font-size:14px;">Manage Veg, Non-Veg, Best Seller, and Combo items with price, plate count, and stock.</p>
-        <div id="seller-menu-items-list"></div>
-        <div class="summary-grid">
-          <div class="field">
-            <label for="menu-item-name">Item Name</label>
-            <input id="menu-item-name" type="text" placeholder="Steamed Chicken Momos" />
-          </div>
-          <div class="field">
-            <label for="menu-item-category">Category</label>
-            <select id="menu-item-category">
-              <option value="Non-Veg">Non-Veg</option>
-              <option value="Veg">Veg</option>
-              <option value="Best Seller">Best Seller</option>
-              <option value="Combo">Combo</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="menu-item-price">Price (₹)</label>
-            <input id="menu-item-price" type="number" min="1" value="120" />
-          </div>
-          <div class="field">
-            <label for="menu-item-plate-count">Pieces Per Plate</label>
-            <input id="menu-item-plate-count" type="number" min="1" value="6" />
-          </div>
-        </div>
-        <div class="row-actions">
-          <button type="button" class="btn" onclick="addMenuItem()">Add / Save Menu Item</button>
-        </div>
-      </div>
-
-      <!-- Page 4: Delivery Rules -->
-      <div data-seller-page="deliveryRules" class="card" style="display:none;">
-        <h2>Delivery Rules</h2>
-        <p style="color:var(--muted);font-size:14px;">0-5 km FREE | 5-10 km: ₹10/km | 10-20 km: ₹15/km | Max 20 km radius.</p>
-        <div class="summary-grid">
-          <div class="field">
-            <label for="rule-free-km">Free Delivery Radius (km)</label>
-            <input id="rule-free-km" type="number" min="0" value="5" />
-          </div>
-          <div class="field">
-            <label for="rule-max-km">Max Delivery Radius (km)</label>
-            <input id="rule-max-km" type="number" min="1" value="20" />
-          </div>
-          <div class="field">
-            <label for="rule-mid-rate">5–10 km Rate (₹/km)</label>
-            <input id="rule-mid-rate" type="number" min="0" value="10" />
-          </div>
-          <div class="field">
-            <label for="rule-far-rate">10–20 km Rate (₹/km)</label>
-            <input id="rule-far-rate" type="number" min="0" value="15" />
-          </div>
-        </div>
-        <div class="field">
-          <label for="rule-ticker-text">Delivery Ticker Banner</label>
-          <input id="rule-ticker-text" type="text" />
-        </div>
-        <div class="row-actions">
-          <button type="button" class="btn" onclick="saveDeliveryRulesForm()">Save Delivery Rules</button>
-        </div>
-      </div>
-
-      <!-- Page 5: Income Summary -->
-      <div data-seller-page="incomeSummary" class="card" style="display:none;">
-        <h2>Income Summary</h2>
-        <div class="summary-grid">
-          <div class="summary-box">
-            <div>Orders Today</div>
-            <strong id="income-today-orders">0</strong>
-          </div>
-          <div class="summary-box">
-            <div>Sales Target</div>
-            <strong id="income-target-sales">₹5000</strong>
-          </div>
-          <div class="summary-box">
-            <div>Total Sales</div>
-            <strong id="income-total-sales">₹0</strong>
-          </div>
-          <div class="summary-box">
-            <div>Remaining to Target</div>
-            <strong id="income-remaining-target">₹5000</strong>
-          </div>
-        </div>
-        <div class="field" style="margin-top:14px;">
-          <label for="sales-target-input">Update Daily Sales Target (₹)</label>
-          <input id="sales-target-input" type="number" min="0" value="5000" />
-        </div>
-        <div class="row-actions">
-          <button type="button" class="btn" onclick="saveSalesTargetForm()">Update Target</button>
-        </div>
-      </div>
-
-      <!-- Page 6: Order History -->
-      <div data-seller-page="orderHistory" class="card" style="display:none;">
-        <h2>Order History</h2>
-        <div id="seller-history-list">Completed and cancelled orders appear here.</div>
-      </div>
-
-      <!-- Page 7: Support Inbox -->
-      <div data-seller-page="supportInbox" class="card" style="display:none;">
-        <h2>Support Inbox</h2>
-        <div class="row-actions">
-          <button type="button" class="btn secondary" onclick="ChasoShell.setSellerPage('supportInbox')">Help</button>
-          <button type="button" class="btn secondary" onclick="ChasoShell.setSellerPage('supportInbox')">Contact Us</button>
-          <button type="button" class="btn" onclick="ChasoShell.setSellerPage('supportInbox')">Chat Us</button>
-        </div>
-        <div id="seller-inbox-messages" style="margin-top:12px;"></div>
-        <div class="field">
-          <label for="seller-reply-input">Manual Reply</label>
-          <input id="seller-reply-input" type="text" placeholder="Type your reply..." />
-          <div class="row-actions">
-            <button type="button" class="btn" onclick="sendSellerReply()">Send</button>
-          </div>
-        </div>
-        <h3>Quick Yes / No Questions</h3>
-        <div id="seller-quick-questions" class="quick-q-grid"></div>
-      </div>
-
-      <!-- Page 8: Profile & Security Edit -->
-      <div data-seller-page="profileEdit" class="card" style="display:none;">
-        <h2>Profile &amp; Security Edit</h2>
-        <div class="field">
-          <label for="seller-dp-file">Profile Photo (DP)</label>
-          <input id="seller-dp-file" type="file" accept="image/*" onchange="handleSellerDpUpload(event)" />
-        </div>
-        <div class="field">
-          <label for="seller-profile-name">Name</label>
-          <input id="seller-profile-name" type="text" />
-        </div>
-        <div class="field">
-          <label for="seller-profile-phone">Phone Number</label>
-          <input id="seller-profile-phone" type="tel" maxlength="10" />
-        </div>
-        <div class="field">
-          <label for="seller-profile-alt-phone">Alternate Number</label>
-          <input id="seller-profile-alt-phone" type="tel" maxlength="10" />
-        </div>
-        <div id="seller-extra-numbers-list" class="field"></div>
-        <div class="row-actions">
-          <button type="button" class="btn secondary" onclick="ChasoShell.addSellerExtraNumber()">+ Add Number</button>
-        </div>
-        <div class="field" style="margin-top:14px;">
-          <label for="seller-security-question">Security Question (5 Questions)</label>
-          <select id="seller-security-question"></select>
-        </div>
-        <div class="field">
-          <label for="seller-security-answer">Security Answer</label>
-          <input id="seller-security-answer" type="text" placeholder="Answer to reset password without old password" />
-        </div>
-        <div class="field">
-          <label for="seller-new-password">New Password</label>
-          <input id="seller-new-password" type="password" placeholder="Enter new password" />
-        </div>
-        <div class="field">
-          <label for="seller-confirm-password">Confirm Password</label>
-          <input id="seller-confirm-password" type="password" placeholder="Confirm new password" />
-        </div>
-        <div class="row-actions">
-          <button type="button" class="btn" onclick="ChasoShell.saveSellerProfileAndSecurity()">Save Profile &amp; Security</button>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Seller Side Drawer -->
-  <div id="seller-drawer-backdrop" class="drawer-backdrop" onclick="ChasoShell.openSellerDrawer(false)"></div>
-  <aside id="seller-side-drawer" class="seller-drawer" aria-label="Seller Menu">
-    <div class="drawer-brand-box">
-      <img
-        src="logo.png"
-        alt="Chaso Momos Logo"
-        class="brand-logo-img"
-        onerror="this.style.display='none';"
-      />
-      <div style="font-weight:800;font-size:17px;color:var(--brand);">Chaso Momos</div>
+      <input id="openTime" type="hidden" value="16:00" />
+      <input id="closeTime" type="hidden" value="19:00" />
+      <div class="note" id="hoursText">Mon - Sat • 04:00 PM - 07:00 PM (3.0 hrs)</div>
+      <label class="check-row"><input id="pickupOnlyToggle" type="checkbox" /><span>Pickup only (pause delivery during rain/peak)</span></label>
+      <label>Leave / Status Message for Customers</label>
+      <textarea id="leaveMsgInput" rows="2" placeholder="e.g. On leave till Friday. Reopening 04:00 PM."></textarea>
+      <button class="btn btn-green btn-full" style="margin-top:8px" onclick="saveShopStatus()">Update Shop Status</button>
+      <div class="note" id="statusSavedNote"></div>
     </div>
-    <div id="seller-drawer-rows"></div>
-  </aside>
 
-  <script src="i18n-data.js?v=107"></script>
-  <script src="app-splash.js?v=107"></script>
-  <script src="app-core.js?v=107"></script>
-  <script src="app-checkout.js?v=107"></script>
-  <script src="app-shell.js?v=107"></script>
-  <script>
-    (function () {
-      const MENU_KEY = "chaso_seller_menu_v107";
-      let loginJustSucceededAt = 0;
+    <div id="sellerLiveConfigPanel" data-section="shop"></div>
 
-      function loadMenuItems() {
-        try {
-          const raw = localStorage.getItem(MENU_KEY);
-          const parsed = raw ? JSON.parse(raw) : null;
-          if (Array.isArray(parsed) && parsed.length) return parsed;
-        } catch (_) {}
-        return [
-          { name: "Steamed Chicken Momos", category: "Non-Veg", price: 120, plateCount: 6, inStock: true },
-          { name: "Steamed Veg Momos", category: "Veg", price: 100, plateCount: 6, inStock: true }
-        ];
+    <div class="card" data-section="summary">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Seller Dashboard Summary</strong>
+        <span class="pill" id="activeDateBadge">Today</span>
+      </div>
+      <div class="filter-row">
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('YESTERDAY')">Yesterday</button>
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('TODAY')">Today</button>
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('TOMORROW')">Tomorrow</button>
+        <input type="date" style="width:auto;padding:6px 8px;font-size:12px" onchange="setOrderFilterDate(this.value)" />
+      </div>
+      <div class="card" style="background:#faf7f2;margin-top:10px">
+        <div class="filter-row" style="margin-top:0">
+          <button type="button" class="btn btn-outline" onclick="setPeriodMode('MONTHLY')">Monthly</button>
+          <button type="button" class="btn btn-outline" onclick="setPeriodMode('WEEKLY')">Weekly</button>
+        </div>
+        <div class="note">One Month Total Income</div>
+        <strong style="font-size:20px" id="periodIncomeVal">₹0</strong>
+        <div class="note" id="periodDaysList">No data</div>
+      </div>
+      <div class="grid">
+        <div class="stat"><small>Your Income (Gross)</small><strong id="yourIncomeVal">₹0</strong></div>
+        <div class="stat"><small>Total Momos Sold</small><strong id="totalMomosSoldVal">0 Momos</strong></div>
+        <div class="stat"><small>Bike Delivery Fees</small><strong id="bikeDeliveryFeeVal">₹0</strong></div>
+        <div class="stat"><small>Total Expenses</small><strong id="totalExpensesVal">₹0</strong></div>
+      </div>
+      <div class="card" style="background:#faf7f2;margin-top:10px">
+        <strong>Today's Investment & Expenses (Materials & Fuel)</strong>
+        <div class="grid" style="margin-top:6px">
+          <div><label>Materials (₹)</label><input id="expenseMaterialsInput" type="number" min="0" value="0" /></div>
+          <div><label>Fuel (₹)</label><input id="expenseFuelInput" type="number" min="0" value="0" /></div>
+        </div>
+        <button type="button" class="btn btn-green btn-full" style="margin-top:8px" onclick="saveDailyExpenses()">Confirm Investment & Expenses</button>
+        <div class="profit-box">Remaining Net Profit: <span id="remainingNetProfitVal">₹0</span></div>
+      </div>
+      <div class="card" style="background:#faf7f2;margin-top:10px">
+        <div style="text-align:center">
+          <small style="color:var(--muted);font-weight:700">Today's Target</small>
+          <div><strong id="todayTargetText">0 / 250 Momos (0%)</strong></div>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="targetProgressBar"></div></div>
+        <div class="note" id="rateCalcText">₹14 / pc → 0 × ₹14 = ₹0</div>
+        <div class="grid" style="margin-top:8px;align-items:end">
+          <div><label>Target (Momos)</label><input id="dailyTargetInput" type="number" value="250" min="1" /></div>
+          <div><label>Per-Piece Rate (₹)</label><input id="perPieceRateInput" type="number" value="14" min="0" /></div>
+        </div>
+        <button type="button" class="btn btn-outline btn-full" style="margin-top:8px" onclick="saveDailyTarget()">Save Target & Rate</button>
+        <div id="itemBreakdownList" style="margin-top:8px"></div>
+      </div>
+      <div class="card" style="background:#faf7f2;margin-top:10px">
+        <strong>Time-Wise Shift Log</strong>
+        <div id="shiftLogBox" style="margin-top:6px"></div>
+      </div>
+      <div class="pay-strip">
+        <span>Cash Collected: <strong id="cashCollectedVal">₹0</strong></span>
+        <span>UPI Collected: <strong id="upiCollectedVal">₹0</strong></span>
+      </div>
+      <div class="grid" style="margin-top:10px">
+        <button type="button" class="btn btn-outline" onclick="downloadSellerPdfReport()">Download Daily PDF Report</button>
+        <button type="button" class="btn btn-green" onclick="sendSummaryToChandranWhatsApp()">Send Summary to Chandran</button>
+      </div>
+    </div>
+
+    <div class="card" data-section="menu">
+      <strong>100% Editable Menu Editor</strong>
+      <div class="grid" style="margin-top:6px">
+        <div><label>Item Name</label><input id="newMenuName" oninput="autoFillMenuPhotoPreview()" placeholder="e.g. Steamed Chicken Momos" /></div>
+        <div>
+          <label>Type (Veg / Non-Veg / Combo)</label>
+          <select id="newMenuType" onchange="autoFillMenuPhotoPreview()">
+            <option value="VEG" selected>Veg</option>
+            <option value="NON_VEG">Non-Veg</option>
+            <option value="COMBO">Veg + Non-Veg Combo</option>
+          </select>
+        </div>
+        <div><label>Pieces (Type count)</label><input id="newMenuPieces" type="number" min="1" value="10" placeholder="Enter momos count" /></div>
+        <div><label>Price (₹)</label><input id="newMenuPrice" type="number" value="70" /></div>
+      </div>
+      <label class="check-row"><input id="newMenuBestseller" type="checkbox" /><span>Mark as Best Seller</span></label>
+      <label>Photo URL / Path (Auto-mapped by name if empty)</label>
+      <input id="newMenuPhoto" value="./momos-1.png" placeholder="./momos-1.png" />
+      <label>Upload Photo from Phone (Edit / New Item)</label>
+      <input id="newMenuPhotoFile" type="file" accept="image/*" onchange="handleMenuPhotoUpload(this)" />
+      <button type="button" class="btn btn-green btn-full" id="menuSaveBtn" style="margin-top:8px" onclick="addOrUpdateMenuItem()">Add / Save Menu Item</button>
+      <div id="dynamicMenuList"></div>
+    </div>
+
+    <div class="card" data-section="gps">
+      <strong>Stall Address & GPS</strong>
+      <label>Shop Address</label>
+      <input id="stallAddrInput" placeholder="Padiyur, Kangayam Road, Tiruppur" />
+      <div class="grid" style="margin-top:6px">
+        <input id="stallLatInput" placeholder="Latitude" />
+        <input id="stallLngInput" placeholder="Longitude" />
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-outline" onclick="fetchStallGPS()">Use GPS</button>
+        <button class="btn btn-green" onclick="saveStallSetup()">Save Stall</button>
+      </div>
+    </div>
+
+    <div class="card" data-section="orders">
+      <strong>Orders Filter (Default: All)</strong>
+      <div class="filter-row">
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('ALL')">All</button>
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('TODAY')">Today</button>
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('YESTERDAY')">Yesterday</button>
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('CONFIRMED_DELIVERED')">Confirmed/Delivered</button>
+        <button type="button" class="btn btn-outline" onclick="setOrderFilterMode('CANCELLED')">Cancelled</button>
+      </div>
+    </div>
+
+    <div id="ordersList" data-section="orders"></div>
+
+    <div class="card" data-section="sync">
+      <strong>Orders Sync (JSON / CSV)</strong>
+      <textarea id="jsonBox" rows="3" placeholder="Paste orders JSON from customer device to merge"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button class="btn btn-outline" onclick="exportOrders()">Export JSON</button>
+        <button class="btn btn-outline" onclick="exportCsvOrders()">Export CSV</button>
+        <button class="btn btn-green" onclick="importOrders()">Import & Merge</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="./config.js"></script>
+<script src="./i18n-data.js"></script>
+<script src="./delivery-engine.js"></script>
+<script src="./seller-live-config.js"></script>
+<script src="./order-flow.js"></script>
+<script src="./seller-ops.js"></script>
+<script src="./seller-app.js"></script>
+<script>
+  function toggleSellerDrawer(open) {
+    document.getElementById("sellerDrawer")?.classList.toggle("open", !!open);
+    const bd = document.getElementById("sellerDrawerBackdrop");
+    if (bd) bd.style.display = open ? "block" : "none";
+  }
+  function switchSellerSection(sectionKey, btnEl) {
+    document.querySelectorAll(".seller-drawer-btn").forEach((b) => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+    document.querySelectorAll("#dash [data-section]").forEach((el) => {
+      const key = el.getAttribute("data-section");
+      el.style.display = (sectionKey === "all" || key === sectionKey) ? "block" : "none";
+    });
+    toggleSellerDrawer(false);
+  }
+  function handleSellerDpUpload(input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      localStorage.setItem("chaso_seller_dp_v1", dataUrl);
+      const btn = document.getElementById("sellerDpBtn");
+      if (btn) btn.innerHTML = `<img src="${dataUrl}" alt="DP" />`;
+    };
+    reader.readAsDataURL(file);
+  }
+  function triggerOrderDingVoice() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = 1046.5;
+        gain.gain.value = 0.2;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, 450);
       }
-
-      function saveMenuItems(items) {
-        try { localStorage.setItem(MENU_KEY, JSON.stringify(items)); } catch (_) {}
+    } catch (_) {}
+    try {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance("You have a new order coming");
+        u.lang = "en-US";
+        window.speechSynthesis.speak(u);
       }
+    } catch (_) {}
+  }
+  window.addEventListener("DOMContentLoaded", function () {
+    const dp = localStorage.getItem("chaso_seller_dp_v1");
+    if (dp) {
+      const btn = document.getElementById("sellerDpBtn");
+      if (btn) btn.innerHTML = `<img src="${dp}" alt="DP" />`;
+    }
+    if (window.CHASO_SELLER_LIVE_CONFIG) {
+      window.CHASO_SELLER_LIVE_CONFIG.renderLiveConfigCard("sellerLiveConfigPanel");
+    }
+  });
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, doc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-      function renderMenuItems() {
-        const wrap = document.getElementById("seller-menu-items-list");
-        if (!wrap) return;
-        const items = loadMenuItems();
-        wrap.innerHTML = "";
-        items.forEach(function (item, idx) {
-          const row = document.createElement("div");
-          row.className = "menu-item-row";
-          const info = document.createElement("div");
-          info.innerHTML =
-            "<strong>" + item.name + "</strong><br>" +
-            "<span style='font-size:12px;color:var(--muted);'>" +
-            item.category + " • ₹" + item.price + " • " + item.plateCount + " pcs/plate</span>";
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = item.inStock ? "btn ok" : "btn secondary";
-          btn.textContent = item.inStock ? "In Stock" : "Out";
-          btn.addEventListener("click", function () {
-            items[idx].inStock = !items[idx].inStock;
-            saveMenuItems(items);
-            renderMenuItems();
-          });
-          row.appendChild(info);
-          row.appendChild(btn);
-          wrap.appendChild(row);
-        });
+  try {
+    const cfg = window.CHASO_CONFIG?.firebase;
+    if (cfg && cfg.apiKey && !cfg.apiKey.startsWith("PASTE_")) {
+      const app = initializeApp(cfg);
+      const db = getFirestore(app);
+      window.syncShopStatusToCloud = async (ctrl) => setDoc(doc(db, "shopStatus", "chaso"), ctrl, { merge: true });
+      window.syncMenuToCloud = async (items) => setDoc(doc(db, "shopMenu", "chaso"), { items, updatedAt: new Date().toISOString() }, { merge: true });
+      window.syncOrderStatusToCloud = async (order) => {
+        if (!order || !order.id) return;
+        const payload = { status: order.status };
+        if (order.cancelReason) payload.cancelReason = order.cancelReason;
+        if (order.pickedUpAt) payload.pickedUpAt = order.pickedUpAt;
+        if (order.deliveredAt) payload.deliveredAt = order.deliveredAt;
+        await setDoc(doc(db, "orders", String(order.id)), payload, { merge: true });
+      };
+      onSnapshot(doc(db, "shopStatus", "chaso"), (snap) => {
+        if (snap.exists() && window.onCloudShopStatusUpdate) window.onCloudShopStatusUpdate(snap.data());
+      }, (err) => console.warn("Shop status sync:", err.message));
+      onSnapshot(collection(db, "orders"), (snap) => {
+        const list = [];
+        snap.forEach((docSnap) => list.push(docSnap.data()));
+        if (window.onCloudOrdersUpdate) window.onCloudOrdersUpdate(list);
+      }, (err) => console.warn("Orders sync:", err.message));
       }
-
-      function populateQuickQuestions() {
-        const wrap = document.getElementById("seller-quick-questions");
-        if (!wrap || !window.ChasoI18n) return;
-        const qs = window.ChasoI18n.t("supportInbox.quickQuestions") || [];
-        const yesLabel = window.ChasoI18n.t("supportInbox.yesBtn") || "Yes";
-        const noLabel = window.ChasoI18n.t("supportInbox.noBtn") || "No";
-        wrap.innerHTML = "";
-        qs.forEach(function (q) {
-          const card = document.createElement("div");
-          card.className = "card";
-          card.style.padding = "10px";
-          card.style.marginBottom = "0";
-          const title = document.createElement("div");
-          title.style.fontWeight = "700";
-          title.style.marginBottom = "6px";
-          title.textContent = q;
-
-          const row = document.createElement("div");
-          row.className = "row-actions";
-          row.style.marginTop = "0";
-
-          const yesBtn = document.createElement("button");
-          yesBtn.type = "button";
-          yesBtn.className = "btn secondary";
-          yesBtn.textContent = yesLabel;
-          yesBtn.addEventListener("click", function () {
-            ChasoShell.answerQuickQuestion(q, "Yes");
-          });
-
-          const noBtn = document.createElement("button");
-          noBtn.type = "button";
-          noBtn.className = "btn secondary";
-          noBtn.textContent = noLabel;
-          noBtn.addEventListener("click", function () {
-            ChasoShell.answerQuickQuestion(q, "No");
-          });
-
-          row.appendChild(yesBtn);
-          row.appendChild(noBtn);
-          card.appendChild(title);
-          card.appendChild(row);
-          wrap.appendChild(card);
-        });
-      }
-
-      function hydrateShopAndRulesForms() {
-        const shop = ChasoShell.getShopState();
-        const openInp = document.getElementById("shop-open-time");
-        const closeInp = document.getElementById("shop-close-time");
-        const reasonInp = document.getElementById("shop-pause-reason");
-        const statusEl = document.getElementById("shop-status-label");
-        if (openInp) openInp.value = shop.openTime || "16:00";
-        if (closeInp) closeInp.value = shop.closeTime || "22:00";
-        if (reasonInp) reasonInp.value = shop.pauseReason || "";
-        if (statusEl) {
-          statusEl.textContent = shop.isOpen ? "Shop Status: OPEN" : "Shop Status: CLOSED";
-          statusEl.style.color = shop.isOpen ? "var(--ok)" : "var(--danger)";
-        }
-
-        const alertCfg = ChasoShell.getAlertConfig();
-        const alertToggle = document.getElementById("seller-alert-toggle");
-        if (alertToggle) alertToggle.checked = Boolean(alertCfg.enabled);
-
-        const rules = ChasoCheckout.getDeliveryRules();
-        const freeKm = document.getElementById("rule-free-km");
-        const maxKm = document.getElementById("rule-max-km");
-        const midRate = document.getElementById("rule-mid-rate");
-        const farRate = document.getElementById("rule-far-rate");
-        const ticker = document.getElementById("rule-ticker-text");
-        if (freeKm) freeKm.value = rules.freeRadiusKm;
-        if (maxKm) maxKm.value = rules.maxRadiusKm;
-        if (midRate) midRate.value = rules.midRatePerKm;
-        if (farRate) farRate.value = rules.farRatePerKm;
-        if (ticker) ticker.value = rules.tickerText;
-
-        const targetInp = document.getElementById("sales-target-input");
-        if (targetInp) targetInp.value = String(ChasoShell.getSalesTarget());
-      }
-
-      function renderOrdersAndHistory() {
-        const orders = ChasoCheckout.loadOrders();
-        const liveEl = document.getElementById("seller-live-orders-list");
-        const histEl = document.getElementById("seller-history-list");
-        if (!orders.length) {
-          if (liveEl) liveEl.textContent = "No active orders yet.";
-          if (histEl) histEl.textContent = "Completed and cancelled orders appear here.";
-          return;
-        }
-        if (liveEl) {
-          liveEl.innerHTML = orders
-            .filter(function (o) { return o.status === "NEW" || o.status === "PREPARING"; })
-            .map(function (o) {
-              return "<div class='inbox-msg'><strong>" + o.id + "</strong> — ₹" + o.total + " (" + o.status + ")</div>";
-            })
-            .join("") || "No active orders yet.";
-        }
-        if (histEl) {
-          histEl.innerHTML = orders
-            .map(function (o) {
-              return "<div class='inbox-msg'><strong>" + o.id + "</strong> — ₹" + o.total + " • " + o.status + "</div>";
-            })
-            .join("");
-        }
-      }
-
-      function syncSellerDpBadge() {
-        const profile = ChasoCore.getSellerProfile();
-        const dpBtn = document.getElementById("seller-dp-btn");
-        const nameEl = document.getElementById("seller-display-name");
-        if (nameEl) nameEl.textContent = profile.name || "Chaso Momos Seller";
-        if (dpBtn) {
-          if (profile.avatarUrl) {
-            dpBtn.innerHTML = "<img src='" + profile.avatarUrl + "' alt='Seller DP' />";
-          } else {
-            dpBtn.textContent = "CM";
-          }
-        }
-      }
-
-      window.handleSellerLogin = function () {
-        const passInput = document.getElementById("seller-login-password");
-        const pass = passInput ? passInput.value : "";
-        const errEl = document.getElementById("seller-login-error");
-        const res = ChasoCore.verifySellerPassword(pass);
-        if (!res.ok) {
-          if (errEl) {
-            errEl.textContent = res.message;
-            errEl.style.display = "block";
-          }
-          return;
-        }
-        loginJustSucceededAt = Date.now();
-        if (errEl) {
-          errEl.textContent = "";
-          errEl.style.display = "none";
-        }
-        syncSellerDpBadge();
-        ChasoShell.showScreen("sellerApp");
-        ChasoShell.setSellerPage("shopTiming");
-      };
-
-      window.toggleShopOpen = function (isOpen) {
-        const st = ChasoShell.saveShopState({ isOpen: isOpen });
-        const el = document.getElementById("shop-status-label");
-        if (el) {
-          el.textContent = st.isOpen ? "Shop Status: OPEN" : "Shop Status: CLOSED";
-          el.style.color = st.isOpen ? "var(--ok)" : "var(--danger)";
-        }
-      };
-
-      window.saveShopTimingForm = function () {
-        ChasoShell.saveShopState({
-          openTime: document.getElementById("shop-open-time").value,
-          closeTime: document.getElementById("shop-close-time").value,
-          pauseReason: document.getElementById("shop-pause-reason").value
-        });
-        alert("Shop timing & control saved.");
-      };
-
-      window.toggleSellerAlert = function (enabled) {
-        ChasoShell.setAlertConfig(enabled);
-      };
-
-      window.addMenuItem = function () {
-        const name = String(document.getElementById("menu-item-name").value || "").trim();
-        const category = document.getElementById("menu-item-category").value;
-        const price = Number(document.getElementById("menu-item-price").value) || 0;
-        const plateCount = Number(document.getElementById("menu-item-plate-count").value) || 6;
-        if (!name || price <= 0) {
-          alert("Enter item name and valid price.");
-          return;
-        }
-        const items = loadMenuItems();
-        items.unshift({ name: name, category: category, price: price, plateCount: plateCount, inStock: true });
-        saveMenuItems(items);
-        document.getElementById("menu-item-name").value = "";
-        renderMenuItems();
-      };
-
-      window.saveDeliveryRulesForm = function () {
-        ChasoCheckout.saveDeliveryRules({
-          freeRadiusKm: Number(document.getElementById("rule-free-km").value) || 5,
-          maxRadiusKm: Number(document.getElementById("rule-max-km").value) || 20,
-          midRatePerKm: Number(document.getElementById("rule-mid-rate").value) || 10,
-          farRatePerKm: Number(document.getElementById("rule-far-rate").value) || 15,
-          tickerText: document.getElementById("rule-ticker-text").value
-        });
-        alert("Delivery rules saved.");
-      };
-
-      window.saveSalesTargetForm = function () {
-        const val = Number(document.getElementById("sales-target-input").value) || 0;
-        ChasoShell.setSalesTarget(val);
-        ChasoShell.setSellerPage("incomeSummary");
-      };
-
-      window.simulateTestOrder = function () {
-        ChasoCheckout.createOrder({
-          customerName: "Test Customer",
-          customerPhone: "9876543210",
-          items: [{ name: "Steamed Chicken Momos", price: 120, qty: 2 }],
-          subtotal: 240,
-          deliveryFee: 0,
-          total: 240,
-          distanceKm: 2
-        });
-        renderOrdersAndHistory();
-        ChasoShell.setSellerPage("incomeSummary");
-      };
-
-      window.sendSellerReply = function () {
-        const inp = document.getElementById("seller-reply-input");
-        if (!inp) return;
-        ChasoShell.appendSellerReply(inp.value);
-        inp.value = "";
-      };
-
-      window.handleSellerDpUpload = function (event) {
-        const file = event && event.target && event.target.files && event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function () {
-          const profile = ChasoCore.getSellerProfile();
-          profile.avatarUrl = String(reader.result || "");
-          ChasoCore.saveSellerProfile(profile);
-          syncSellerDpBadge();
-        };
-        reader.readAsDataURL(file);
-      };
-
-      window.addEventListener("pageshow", function (event) {
-        if (event.persisted && (Date.now() - loginJustSucceededAt) < 1500) return;
-        if (!ChasoCore.isSellerAuthenticated()) {
-          ChasoShell.showScreen("sellerLogin");
-        } else {
-          ChasoShell.showScreen("sellerApp");
-        }
-      });
-
-      document.getElementById("seller-lang-selector").addEventListener("change", function (e) {
-        ChasoI18n.setLang(e.target.value);
-        populateQuickQuestions();
-      });
-
-      populateQuickQuestions();
-      renderMenuItems();
-      renderOrdersAndHistory();
-      hydrateShopAndRulesForms();
-      syncSellerDpBadge();
-
-      ChasoSplash.init({
-        onGetStarted: function () {
-          if (ChasoCore.isSellerAuthenticated()) {
-            ChasoShell.showScreen("sellerApp");
-            ChasoShell.setSellerPage("shopTiming");
-          } else {
-            ChasoShell.showScreen("sellerLogin");
-          }
-        }
-      });
-
-      if (ChasoCore.isSellerAuthenticated()) {
-        ChasoShell.showScreen("sellerApp");
-        ChasoShell.setSellerPage("shopTiming");
-      } else {
-        ChasoShell.showScreen("sellerLogin");
-      }
-    })();
-  </script>
+  } catch (e) {
+    console.warn("Firebase init skipped:", e.message);
+  }
+</script>
 </body>
 </html>
