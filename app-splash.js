@@ -1,11 +1,11 @@
 // Chaso Momos - Festival Splash / Intro Screen Module
-// Version: v107
+// Version: v108
 
 (function (global) {
   "use strict";
 
   const STORAGE_KEYS = {
-    imageUrl: "chaso_splash_image_v107"
+    imageUrl: "chaso_splash_image_v108"
   };
 
   const IMAGE_CANDIDATES = [
@@ -48,9 +48,9 @@
   }
 
   function ensureStyles() {
-    if (document.getElementById("chaso-splash-styles-v107")) return;
+    if (document.getElementById("chaso-splash-styles-v108")) return;
     const style = document.createElement("style");
-    style.id = "chaso-splash-styles-v107";
+    style.id = "chaso-splash-styles-v108";
     style.textContent = `
       #chaso-splash-overlay {
         position: fixed;
@@ -210,7 +210,7 @@
   }
 
   global.ChasoSplash = {
-    version: "v107",
+    version: "v108",
     init: initSplash,
     show: showSplash,
     hide: hideSplash,
