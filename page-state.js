@@ -37,6 +37,19 @@
     return "menu";
   }
 
+  function syncUiState(screenId) {
+    const isLogin = screenId === "login";
+    if (global.document && global.document.body) {
+      global.document.body.classList.toggle("login-active", isLogin);
+    }
+    if (typeof global.syncLoginHeaderState === "function") {
+      global.syncLoginHeaderState();
+    }
+    if (typeof global.syncGlobalTicker === "function") {
+      global.syncGlobalTicker();
+    }
+  }
+
   function persistScreen(screenId, pushHistory) {
     const target = normalizeScreenId(screenId);
     if (!target) return;
@@ -55,6 +68,7 @@
         global.location.hash = desiredHash;
       }
     }
+    syncUiState(target);
   }
 
   function wrapShowScreen() {
@@ -66,6 +80,8 @@
       original.call(this, normalized, tabBtn);
       if (!isApplyingPopState) {
         persistScreen(normalized, true);
+      } else {
+        syncUiState(normalized);
       }
     };
     wrapped.__chasoPageStateWrapped = true;
@@ -102,6 +118,7 @@
       global.showScreen(target);
       isApplyingPopState = false;
     }
+    syncUiState(target);
   });
 
   global.addEventListener("hashchange", () => {
@@ -110,6 +127,7 @@
     isApplyingPopState = true;
     global.showScreen(target);
     isApplyingPopState = false;
+    syncUiState(target);
   });
 
   global.addEventListener("DOMContentLoaded", () => {
@@ -126,3 +144,4 @@
     restoreAfterAuthCheck
   };
 })(window);
+
