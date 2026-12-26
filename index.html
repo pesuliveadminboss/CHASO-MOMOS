@@ -86,7 +86,7 @@
   </header>
 
   <div class="chaso-ticker-bar" id="chasoTickerBar">
-    <div class="chaso-ticker-text" id="chasoTickerText">🎉 0-5 km FREE Delivery • 5-10 km: ₹10/km • 10-20 km: ₹15/km • Max 20 km radius</div>
+    <div class="chaso-ticker-text" id="chasoTickerText">0-5 km FREE • 5-10 km ₹10/km • 10-20 km ₹15/km • Max 20 km</div>
   </div>
 
   <div class="shop-lock-banner" id="shopLockBanner"></div>
@@ -103,19 +103,37 @@
   <main>
     <!-- 1. LOGIN SCREEN -->
     <section id="login" class="screen active">
-      <div class="card">
+      <div class="login-hero-card">
+        <img
+          id="loginHeroImg"
+          class="login-hero-img"
+          src="./momos-1.png"
+          alt="Fresh Handmade Steamed Momos"
+          onerror="this.onerror=null;this.src='./logo.png?v=8';"
+        />
+        <div class="login-hero-badge" data-i18n="loginHeroBadge">Fresh Handmade Daily • 100% Steamed</div>
+      </div>
+      <div class="card login-card-polish">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <strong data-i18n="loginTitle">Customer Login</strong>
           <button type="button" class="btn btn-outline btn-sm" data-i18n="btnRegister" onclick="openRegister()">Register</button>
         </div>
         <label data-i18n="lblNameOrPhone">Name or Phone Number</label>
-        <input id="loginId" placeholder="Enter Name or Phone Number" />
+        <div class="input-icon-wrap">
+          <span class="input-icon">👤</span>
+          <input id="loginId" placeholder="Enter Name or Phone Number" />
+        </div>
         <label data-i18n="lblPin">PIN</label>
-        <input id="loginPin" type="password" placeholder="Enter PIN" />
-        <button type="button" class="btn btn-primary" data-i18n="btnLoginContinue" onclick="loginUser()">Login / Continue</button>
+        <div class="input-icon-wrap">
+          <span class="input-icon">🔒</span>
+          <input id="loginPin" type="password" placeholder="Enter PIN" />
+          <button type="button" class="eye-toggle-btn" id="loginPinEyeBtn" aria-label="Toggle PIN visibility" onclick="toggleLoginPinVisibility()">👁</button>
+        </div>
+        <button type="button" class="btn btn-primary" data-i18n="btnLoginContinue" onclick="loginUser()">Login / Continue →</button>
         <button type="button" class="btn btn-outline" onclick="openResetPinModal()">Forgot / Reset PIN?</button>
         <button type="button" class="btn btn-outline" data-i18n="btnSaveWa" onclick="saveLinkToWhatsApp()">Save Link to WhatsApp</button>
-        <a class="btn btn-outline" id="callSupportBtn" href="tel:6381528154" data-i18n="btnCallSeller">Call Seller (CHANDRAN)</a>
+        <a class="btn btn-outline" id="callSupportBtn" href="tel:6381528154" data-i18n="btnCallSeller">Call Seller (CHASO MOMOS)</a>
+        <div class="login-footer-sync" data-i18n="loginSyncedFooter">Directly synced with CHASO MOMOS • Fast Delivery</div>
       </div>
     </section>
 
@@ -165,7 +183,7 @@
         </div>
         <span class="store-rating" id="storeRatingBadge">★ 4.8</span>
       </div>
-      <div class="banner" data-i18n="menuBanner">Freshly steamed handmade momos. 0-5 km Free; 5-10 km tier rates; 10-20 km tier rates; Max 20 km radius.</div>
+      <div class="banner" data-i18n="menuBanner">Freshly steamed handmade momos. 0-5 km Free; 5-10 km ₹10/km; 10-20 km ₹15/km; Max 20 km radius.</div>
       <div class="menu-filter-bar" id="menuFilterBar">
         <button type="button" class="menu-chip active" data-filter="ALL" onclick="setMenuFilter('ALL',this)">All</button>
         <button type="button" class="menu-chip" data-filter="VEG" onclick="setMenuFilter('VEG',this)">Veg</button>
@@ -287,7 +305,7 @@
           <span data-i18n="btnConfirmOrder">CONFIRM ORDER &amp; SEND TO WHATSAPP</span>
           <span id="chkCtaTotal">₹0 ➔</span>
         </button>
-        <div class="chk-footer-note">🔒 100% Secure order • Directly synced with Chandran</div>
+        <div class="chk-footer-note" data-i18n="loginSyncedFooter">Directly synced with CHASO MOMOS • Fast Delivery</div>
       </div>
     </section>
 
@@ -404,6 +422,18 @@
 <script src="./app-orders.js?v=108"></script>
 <script src="./page-state.js?v=108"></script>
 <script>
+  function syncLoginHeaderState() {
+    const loginActive = Boolean(document.getElementById("login")?.classList.contains("active"));
+    document.body.classList.toggle("login-active", loginActive);
+  }
+  function toggleLoginPinVisibility() {
+    const inp = document.getElementById("loginPin");
+    const btn = document.getElementById("loginPinEyeBtn");
+    if (!inp) return;
+    const isPwd = inp.type === "password";
+    inp.type = isPwd ? "text" : "password";
+    if (btn) btn.textContent = isPwd ? "🙈" : "👁";
+  }
   function syncTrackDrawerVisibility() {
     const btn = document.getElementById("drawerTrackBtn");
     if (!btn) return;
@@ -498,6 +528,7 @@
     populateRegSecurityQuestions();
     syncTrackDrawerVisibility();
     syncCustomerDpUi();
+    syncLoginHeaderState();
     const tickerEl = document.getElementById("chasoTickerText");
     if (tickerEl && window.CHASO_DELIVERY_ENGINE) {
       tickerEl.textContent = window.CHASO_DELIVERY_ENGINE.buildTickerText();
@@ -507,6 +538,7 @@
         onGetStarted: function () {
           if (currentUser) showScreen("menu");
           else showScreen("login");
+          syncLoginHeaderState();
         }
       });
     }
