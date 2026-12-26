@@ -177,7 +177,7 @@
 
   function buildTickerText() {
     const r = getDeliveryRules();
-    return `🎉 0-${r.freeRadiusKm} km FREE Delivery • ${r.freeRadiusKm}-${r.midRadiusKm} km: ₹${r.midRatePerKm}/km • ${r.midRadiusKm}-${r.maxRadiusKm} km: ₹${r.farRatePerKm}/km • ₹${r.largeOrderThreshold}+ ஆர்டருக்கு ₹${r.largeOrderRatePerKm}/km • Max ${r.maxRadiusKm} km radius`;
+    return `0-${r.freeRadiusKm} km FREE • ${r.freeRadiusKm}-${r.midRadiusKm} km ₹${r.midRatePerKm}/km • ${r.midRadiusKm}-${r.maxRadiusKm} km ₹${r.farRatePerKm}/km • Max ${r.maxRadiusKm} km`;
   }
 
   global.CHASO_DELIVERY_ENGINE = {
@@ -193,4 +193,3 @@
     buildTickerText
   };
 })(window);
-
