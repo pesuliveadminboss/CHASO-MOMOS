@@ -9,9 +9,13 @@ let activeMenuFilter = "ALL";
 let selectedAddrIdx = 0;
 let activeOrderId = null;
 let ratingVal = 0;
-let map, regMap, riderMarker, routeLine;
+let map, regMap, regPinMarker, regMapTileLayer, riderMarker, routeLine;
+let regMapMode = "normal";
+let regPendingCoords = null;
 let countdownTimer = null;
 let riderSimTimer = null;
+
+const AUTH_LOCKED_SCREENS = new Set(["menu", "checkout", "track", "history", "addresses"]);
 
 const K = {
   users: "chaso_users_v1",
@@ -276,32 +280,56 @@ function changeQty(id, delta) {
   }
 }
 
+function clearLoginFormInputs() {
+  const idEl = document.getElementById("loginId");
+  const pinEl = document.getElementById("loginPin");
+  if (idEl) idEl.value = "";
+  if (pinEl) {
+    pinEl.value = "";
+    pinEl.type = "password";
+  }
+  const eyeBtn = document.getElementById("loginPinEyeBtn");
+  if (eyeBtn) eyeBtn.textContent = "👁";
+}
+
 function showScreen(id, tabBtn) {
+  const sessionPhone = normalizePhone(localStorage.getItem(K.session));
+  const loggedIn = Boolean(currentUser || sessionPhone);
+  let targetId = id || "login";
+
+  if (AUTH_LOCKED_SCREENS.has(targetId) && !loggedIn) {
+    targetId = "login";
+    if (typeof toggleDrawer === "function") toggleDrawer(false);
+  }
+
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
-  const target = document.getElementById(id);
+  const target = document.getElementById(targetId);
   if (target) target.classList.add("active");
 
-  document.body.classList.toggle("login-active", id === "login");
+  document.body.classList.toggle("login-active", targetId === "login");
   if (typeof syncLoginHeaderState === "function") syncLoginHeaderState();
 
   const tabs = document.getElementById("appTabs");
   const drawerBtn = document.getElementById("drawerBtn");
-  const loggedIn = !!currentUser;
   if (tabs) tabs.style.display = "none";
   if (drawerBtn) drawerBtn.style.display = loggedIn ? "grid" : "none";
 
   document.querySelectorAll("#appTabs button").forEach((b) => b.classList.remove("active"));
   if (tabBtn) tabBtn.classList.add("active");
 
+  if (loggedIn && window.ChasoShell && typeof window.ChasoShell.resetIdleTimer === "function") {
+    window.ChasoShell.resetIdleTimer();
+  }
+
   updateStickyCartBar();
-  if (id === "checkout") renderCheckout();
-  if (id === "track") renderTrack();
-  if (id === "history") renderHistory();
-  if (id === "addresses") renderAddresses();
+  if (targetId === "checkout") renderCheckout();
+  if (targetId === "track") renderTrack();
+  if (targetId === "history") renderHistory();
+  if (targetId === "addresses") renderAddresses();
 }
 
 function openRegister() { showScreen("register"); initRegMap(); }
-function openLogin() { showScreen("login"); }
+function openLogin() { clearLoginFormInputs(); showScreen("login"); }
 
 function saveSession(phone) {
   localStorage.setItem(K.session, normalizePhone(phone));
@@ -355,8 +383,10 @@ async function loginUser() {
   }
 
   currentUser = found;
+  window.currentUser = found;
   selectedAddrIdx = 0;
   saveSession(found.phone);
+  clearLoginFormInputs();
   showScreen("menu");
 }
 
@@ -373,7 +403,7 @@ function registerUser() {
   const shopCoords = getShopCoords();
   const latRaw = parseFloat(document.getElementById("regLat")?.value);
   const lngRaw = parseFloat(document.getElementById("regLng")?.value);
-  const hasGps = isFinite(latRaw) && isFinite(lngRaw) && !(Math.abs(latRaw - 11.0168) < 0.0005 && Math.abs(lngRaw - 76.9558) < 0.0005);
+  const hasGps = isFinite(latRaw) && isFinite(lngRaw);
 
   const addr = {
     type: "Home",
@@ -404,14 +434,19 @@ function registerUser() {
   }
 
   currentUser = userObj;
+  window.currentUser = userObj;
   selectedAddrIdx = 0;
   saveSession(phone);
+  clearLoginFormInputs();
   showScreen("menu");
 }
 
 function logoutUser() {
   currentUser = null;
+  window.currentUser = null;
   localStorage.removeItem(K.session);
+  if (typeof toggleDrawer === "function") toggleDrawer(false);
+  clearLoginFormInputs();
   showScreen("login");
 }
 
@@ -445,22 +480,102 @@ function reverseGeocode(lat, lng, cb) {
     .catch(() => cb({}));
 }
 
+function applyRegMapTileLayer(targetMap) {
+  if (!targetMap || typeof L === "undefined") return;
+  if (regMapTileLayer) targetMap.removeLayer(regMapTileLayer);
+  if (regMapMode === "satellite") {
+    regMapTileLayer = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 19 }
+    );
+  } else {
+    regMapTileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 });
+  }
+  regMapTileLayer.addTo(targetMap);
+}
+
+function createBluePinIcon() {
+  return L.divIcon({
+    className: "chaso-blue-pin-wrap",
+    html: '<div style="width:22px;height:22px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 2px 8px rgba(37,99,235,.65)"></div>',
+    iconSize: [22, 22],
+    iconAnchor: [11, 11]
+  });
+}
+
 function initRegMap() {
   setTimeout(() => {
     const el = document.getElementById("regMap");
     if (!el || typeof L === "undefined") return;
     if (regMap) regMap.remove();
     const coords = getShopCoords();
-    regMap = L.map("regMap").setView([coords.lat, coords.lng], 13);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(regMap);
-    const marker = L.marker([coords.lat, coords.lng], { draggable: true }).addTo(regMap);
-    marker.on("dragend", () => {
-      const p = marker.getLatLng();
-      document.getElementById("regLat").value = p.lat.toFixed(6);
-      document.getElementById("regLng").value = p.lng.toFixed(6);
-      reverseGeocode(p.lat, p.lng, (a) => fillAddrFields("reg", a));
+    regPendingCoords = { lat: coords.lat, lng: coords.lng };
+    regMap = L.map("regMap").setView([coords.lat, coords.lng], 15);
+    applyRegMapTileLayer(regMap);
+    regPinMarker = L.marker([coords.lat, coords.lng], {
+      draggable: true,
+      icon: createBluePinIcon()
+    }).addTo(regMap);
+
+    regPinMarker.on("dragend", () => {
+      const p = regPinMarker.getLatLng();
+      regPendingCoords = { lat: Number(p.lat.toFixed(6)), lng: Number(p.lng.toFixed(6)) };
+      updateRegConfirmStatus();
+    });
+
+    regMap.on("click", (ev) => {
+      if (!ev || !ev.latlng || !regPinMarker) return;
+      regPinMarker.setLatLng(ev.latlng);
+      regPendingCoords = {
+        lat: Number(ev.latlng.lat.toFixed(6)),
+        lng: Number(ev.latlng.lng.toFixed(6))
+      };
+      updateRegConfirmStatus();
     });
   }, 150);
+}
+
+function updateRegConfirmStatus() {
+  const statusEl = document.getElementById("regMapConfirmStatus");
+  if (statusEl && regPendingCoords) {
+    statusEl.textContent = `Pin at ${regPendingCoords.lat}, ${regPendingCoords.lng} — Tap "Confirm Location" to auto-fill address & pincode.`;
+  }
+}
+
+function toggleRegMapMode() {
+  regMapMode = regMapMode === "satellite" ? "normal" : "satellite";
+  const btn = document.getElementById("regMapModeBtn");
+  if (btn) btn.textContent = regMapMode === "satellite" ? "Switch to Normal Map" : "Switch to Satellite Map";
+  if (regMap) applyRegMapTileLayer(regMap);
+}
+
+function openRegFullscreenMap() {
+  const modal = document.getElementById("regMapModal");
+  if (modal) modal.classList.add("open");
+  setTimeout(() => {
+    if (regMap) regMap.invalidateSize();
+  }, 120);
+}
+
+function closeRegFullscreenMap() {
+  const modal = document.getElementById("regMapModal");
+  if (modal) modal.classList.remove("open");
+  setTimeout(() => {
+    if (regMap) regMap.invalidateSize();
+  }, 120);
+}
+
+function confirmRegMapLocation() {
+  const coords = regPendingCoords || getShopCoords();
+  document.getElementById("regLat").value = Number(coords.lat).toFixed(6);
+  document.getElementById("regLng").value = Number(coords.lng).toFixed(6);
+  reverseGeocode(coords.lat, coords.lng, (a) => {
+    fillAddrFields("reg", a);
+    const distEl = document.getElementById("regDistrict");
+    if (distEl && !distEl.value) distEl.value = "Tiruppur";
+    closeRegFullscreenMap();
+    alert("Location confirmed! Address & pincode auto-filled.");
+  });
 }
 
 function fillAddrFields(prefix, a) {
@@ -468,19 +583,20 @@ function fillAddrFields(prefix, a) {
   set(`${prefix}House`, a.house_number || "");
   set(`${prefix}Street`, a.road || a.pedestrian || "");
   set(`${prefix}Area`, a.suburb || a.neighbourhood || a.village || a.town || "");
-  set(`${prefix}District`, a.state_district || a.county || a.city || "");
+  set(`${prefix}District`, a.state_district || a.county || a.city || "Tiruppur");
   set(`${prefix}Pincode`, a.postcode || "");
 }
 
 function fetchRegGPSAndAddress() {
-  if (!navigator.geolocation) return alert("GPS not supported. Drag the map pin to your exact location.");
+  if (!navigator.geolocation) return alert("GPS not supported. Drag the blue map pin to your exact location.");
   navigator.geolocation.getCurrentPosition((pos) => {
     const { latitude: lat, longitude: lng } = pos.coords;
-    document.getElementById("regLat").value = lat.toFixed(6);
-    document.getElementById("regLng").value = lng.toFixed(6);
-    if (regMap) regMap.setView([lat, lng], 16);
-    reverseGeocode(lat, lng, (a) => fillAddrFields("reg", a));
-  }, () => alert("GPS signal delayed. Please enter address/pincode and drag the map pin in Tiruppur."), {
+    regPendingCoords = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+    if (regMap) regMap.setView([lat, lng], 17);
+    if (regPinMarker) regPinMarker.setLatLng([lat, lng]);
+    updateRegConfirmStatus();
+    confirmRegMapLocation();
+  }, () => alert("GPS signal delayed. Drag the blue pin in Tiruppur and tap Confirm Location."), {
     enableHighAccuracy: true,
     timeout: 15000,
     maximumAge: 0
@@ -1052,6 +1168,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const found = users.find((u) => normalizePhone(u.phone) === savedPhone);
     if (found) {
       currentUser = found;
+      window.currentUser = found;
       showScreen("menu");
     }
   }
