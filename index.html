@@ -4,13 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chaso Momos — Order Web App</title>
-  <link rel="icon" type="image/png" href="./logo.png?v=8" />
-  <link rel="apple-touch-icon" href="./logo.png?v=8" />
-  <meta property="og:title" content="Chaso Momos — Order Web App" />
-  <meta property="og:description" content="Freshly steamed handmade Veg & Chicken Momos — Padiyur, Kangayam Road, Tiruppur." />
-  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=8" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="./chaso-styles.css?v=112" />
+  <link rel="stylesheet" href="./chaso-styles.css?v=113" />
   <style>
     .chaso-splash-overlay {
       position: fixed;
@@ -77,9 +72,9 @@
   <img
     id="splashIntroImg"
     class="chaso-splash-img"
-    src="./splash-intro.png?v=112"
+    src="./splash-intro.png?v=113"
     alt="Chaso Momos Intro"
-    onerror="this.onerror=null;this.src='./logo.png?v=8';"
+    onerror="this.onerror=null;this.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';"
   />
   <button type="button" class="chaso-splash-cta" data-i18n="splashGetStarted" onclick="dismissSplashIntro()">GET STARTED</button>
 </div>
@@ -127,7 +122,11 @@
     <div class="brand">
       <button type="button" class="drawer-btn" id="drawerBtn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
       <div class="brand-badge" id="brandLogoBadge">
-        <img src="./logo.png?v=8" alt="Chaso Momos" />
+        <img
+          src="./hero.png?v=113"
+          alt="Chaso Momos"
+          onerror="this.onerror=null;this.style.display='none';"
+        />
       </div>
       <div class="brand-text">
         <h1>CHASO MOMOS</h1>
@@ -178,9 +177,9 @@
         <img
           id="loginHeroImg"
           class="login-hero-img"
-          src="./hero.png?v=112"
+          src="./hero.png?v=113"
           alt="Hot & Special Momos"
-          onerror="this.onerror=null;this.src='./logo.png?v=8';"
+          onerror="this.onerror=null;this.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';"
         />
         <div class="login-hero-badge" data-i18n="loginHeroBadge">Fresh Handmade Daily • 100% Steamed</div>
       </div>
@@ -501,19 +500,19 @@
   </div>
 </div>
 
-<script src="./config.js?v=112"></script>
-<script src="./i18n-data.js?v=112"></script>
-<script src="./delivery-engine.js?v=112"></script>
-<script src="./order-flow.js?v=112"></script>
-<script src="./seller-ops.js?v=112"></script>
-<script src="./app-core.js?v=112"></script>
-<script src="./app-splash.js?v=112"></script>
-<script src="./app-shell.js?v=112"></script>
+<script src="./config.js?v=113"></script>
+<script src="./i18n-data.js?v=113"></script>
+<script src="./delivery-engine.js?v=113"></script>
+<script src="./order-flow.js?v=113"></script>
+<script src="./seller-ops.js?v=113"></script>
+<script src="./app-core.js?v=113"></script>
+<script src="./app-splash.js?v=113"></script>
+<script src="./app-shell.js?v=113"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="./tracking-live.js?v=112"></script>
-<script src="./app.js?v=112"></script>
-<script src="./app-orders.js?v=112"></script>
-<script src="./page-state.js?v=112"></script>
+<script src="./tracking-live.js?v=113"></script>
+<script src="./app.js?v=113"></script>
+<script src="./app-orders.js?v=113"></script>
+<script src="./page-state.js?v=113"></script>
 <script>
   function dismissSplashIntro() {
     const overlay = document.getElementById("chasoSplashOverlay");
