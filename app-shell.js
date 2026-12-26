@@ -165,37 +165,25 @@
         };
       }
     } catch (_) {}
-    return {
-      isOpen: true,
-      openTime: "16:00",
-      closeTime: "19:00",
-      pauseReason: ""
-    };
+    return { isOpen: true, openTime: "16:00", closeTime: "19:00", pauseReason: "" };
   }
 
   function saveShopState(nextState) {
     const merged = Object.assign({}, getShopState(), nextState || {});
-    try {
-      localStorage.setItem(STORAGE_KEYS.shopState, JSON.stringify(merged));
-    } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEYS.shopState, JSON.stringify(merged)); } catch (_) {}
     return merged;
   }
 
   function getSalesTarget() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEYS.salesTarget);
-      const num = Number(raw);
+      const num = Number(localStorage.getItem(STORAGE_KEYS.salesTarget));
       return Number.isFinite(num) && num > 0 ? num : 5000;
-    } catch (_) {
-      return 5000;
-    }
+    } catch (_) { return 5000; }
   }
 
   function setSalesTarget(val) {
     const num = Math.max(0, Number(val) || 0);
-    try {
-      localStorage.setItem(STORAGE_KEYS.salesTarget, String(num));
-    } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEYS.salesTarget, String(num)); } catch (_) {}
     return num;
   }
 
@@ -209,9 +197,7 @@
 
   function setAlertConfig(enabled) {
     const cfg = { enabled: Boolean(enabled) };
-    try {
-      localStorage.setItem(STORAGE_KEYS.alertConfig, JSON.stringify(cfg));
-    } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEYS.alertConfig, JSON.stringify(cfg)); } catch (_) {}
     return cfg;
   }
 
@@ -232,14 +218,9 @@
       osc.start();
       osc.stop(ctx.currentTime + 0.7);
       return new Promise(function (resolve) {
-        setTimeout(function () {
-          try { ctx.close(); } catch (_) {}
-          resolve();
-        }, 720);
+        setTimeout(function () { try { ctx.close(); } catch (_) {} resolve(); }, 720);
       });
-    } catch (_) {
-      return Promise.resolve();
-    }
+    } catch (_) { return Promise.resolve(); }
   }
 
   function speakOrderVoice(text) {
@@ -249,23 +230,15 @@
       global.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(phrase);
       utter.lang = "en-US";
-      utter.rate = 1.0;
-      utter.pitch = 1.0;
       return new Promise(function (resolve) {
         let done = false;
-        const finish = function () {
-          if (done) return;
-          done = true;
-          resolve();
-        };
+        const finish = function () { if (done) return; done = true; resolve(); };
         utter.onend = finish;
         utter.onerror = finish;
         global.speechSynthesis.speak(utter);
         setTimeout(finish, 3500);
       });
-    } catch (_) {
-      return Promise.resolve();
-    }
+    } catch (_) { return Promise.resolve(); }
   }
 
   async function triggerNewOrderAlert() {
@@ -283,30 +256,23 @@
         if (Array.isArray(parsed) && parsed.length) return parsed;
       }
     } catch (_) {}
-    return [
-      {
-        id: "thread_default",
-        customerLabel: "Customer Support",
-        unread: 1,
-        messages: [
-          { sender: "customer", text: "Hello, need help with my momo order.", ts: Date.now() - 60000 },
-          { sender: "auto", text: tr("supportInbox.autoReplyMsg", "Thanks for contacting Chaso Momos support. Please choose an option below."), ts: Date.now() - 59000 }
-        ]
-      }
-    ];
+    return [{
+      id: "thread_default",
+      customerLabel: "Customer Support",
+      unread: 1,
+      messages: [
+        { sender: "customer", text: "Hello, need help with my momo order.", ts: Date.now() - 60000 },
+        { sender: "auto", text: tr("supportInbox.autoReplyMsg", "Thanks for contacting Chaso Momos support."), ts: Date.now() - 59000 }
+      ]
+    }];
   }
 
   function saveSupportThreads(threads) {
-    try {
-      localStorage.setItem(STORAGE_KEYS.supportThreads, JSON.stringify(threads));
-    } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEYS.supportThreads, JSON.stringify(threads)); } catch (_) {}
   }
 
   function getUnreadInboxCount() {
-    const threads = loadSupportThreads();
-    return threads.reduce(function (sum, tItem) {
-      return sum + (Number(tItem.unread) || 0);
-    }, 0);
+    return loadSupportThreads().reduce(function (sum, tItem) { return sum + (Number(tItem.unread) || 0); }, 0);
   }
 
   function appendCustomerMessage(text, threadId) {
@@ -319,11 +285,7 @@
     }
     thread.messages.push({ sender: "customer", text: String(text || ""), ts: Date.now() });
     thread.unread = (Number(thread.unread) || 0) + 1;
-    thread.messages.push({
-      sender: "auto",
-      text: tr("supportInbox.autoReplyMsg", "Thanks for contacting Chaso Momos support. Please choose an option below."),
-      ts: Date.now() + 10
-    });
+    thread.messages.push({ sender: "auto", text: tr("supportInbox.autoReplyMsg", "Thanks for contacting Chaso Momos support."), ts: Date.now() + 10 });
     saveSupportThreads(threads);
     renderSupportInbox();
     updateInboxBadge();
@@ -348,21 +310,14 @@
     const threads = loadSupportThreads();
     const thread = threads.find(function (item) { return item.id === id; });
     if (!thread) return;
-    thread.messages.push({
-      sender: "auto",
-      text: questionText + " -> " + yesNo,
-      ts: Date.now()
-    });
+    thread.messages.push({ sender: "auto", text: questionText + " -> " + yesNo, ts: Date.now() });
     saveSupportThreads(threads);
     renderSupportInbox();
   }
 
   function updateInboxBadge() {
-    const count = getUnreadInboxCount();
     const badge = document.getElementById("seller-inbox-badge");
-    if (badge) {
-      badge.textContent = "₹ " + count;
-    }
+    if (badge) badge.textContent = "₹ " + getUnreadInboxCount();
   }
 
   function showScreen(screenName) {
@@ -373,10 +328,8 @@
       state.currentScreen = target;
     }
 
-    const sections = document.querySelectorAll("[data-screen]");
-    sections.forEach(function (sec) {
-      const name = sec.getAttribute("data-screen");
-      sec.style.display = name === state.currentScreen ? "block" : "none";
+    document.querySelectorAll("[data-screen]").forEach(function (sec) {
+      sec.style.display = sec.getAttribute("data-screen") === state.currentScreen ? "block" : "none";
     });
 
     if (state.currentScreen === "resetPin") {
@@ -387,9 +340,7 @@
       setSellerPage(state.sellerPage || "shopTiming");
       updateInboxBadge();
     }
-    if (hasActiveCustomerSession()) {
-      resetIdleTimer();
-    }
+    if (hasActiveCustomerSession()) resetIdleTimer();
   }
 
   function resetPinFlowState() {
@@ -397,6 +348,7 @@
     state.resetChallengeMode = null;
     state.resetChallengePassed = false;
 
+    const statusEl = document.getElementById("reset-phone-status");
     const nameEl = document.getElementById("reset-customer-name");
     const qWrap = document.getElementById("reset-question-text");
     const errEl = document.getElementById("reset-challenge-error");
@@ -404,15 +356,18 @@
     const pinBox = document.getElementById("reset-oldpin-box");
     const qAns = document.getElementById("reset-question-answer");
     const oldPin = document.getElementById("reset-old-pin");
+    const capInp = document.getElementById("reset-captcha-input");
     const newPin = document.getElementById("reset-new-pin");
     const confirmPin = document.getElementById("reset-confirm-new-pin");
     const newPinBtn = document.getElementById("reset-save-new-pin-btn");
 
+    if (statusEl) statusEl.textContent = "";
     if (nameEl) nameEl.textContent = "";
     if (qWrap) qWrap.textContent = "";
     if (errEl) { errEl.textContent = ""; errEl.style.display = "none"; }
     if (qBox) qBox.classList.remove("disabled-mode");
     if (pinBox) pinBox.classList.remove("disabled-mode");
+    if (capInp) capInp.value = "";
     if (qAns) { qAns.value = ""; qAns.disabled = false; }
     if (oldPin) { oldPin.value = ""; oldPin.disabled = false; }
     if (newPin) { newPin.value = ""; newPin.disabled = true; }
@@ -441,9 +396,7 @@
     }
   }
 
-  function cancelResetMode() {
-    resetPinFlowState();
-  }
+  function cancelResetMode() { resetPinFlowState(); }
 
   function showResetError(message) {
     const errEl = document.getElementById("reset-challenge-error");
@@ -458,29 +411,29 @@
     const badge = document.getElementById("reset-phone-status");
     const nameEl = document.getElementById("reset-customer-name");
     const qText = document.getElementById("reset-question-text");
+    if (!global.ChasoCore || typeof global.ChasoCore.verifyCustomerForReset !== "function") {
+      showResetError("Auth module not ready.");
+      return;
+    }
     const res = await global.ChasoCore.verifyCustomerForReset(input ? input.value : "");
     if (!res.found) {
       state.resetVerifiedPhone = "";
-      if (badge) {
-        badge.textContent = res.message || tr("numberNotRegisteredError", "Number Not Registered");
-        badge.style.color = "#dc2626";
-      }
+      if (badge) { badge.textContent = res.message || tr("numberNotRegisteredError", "Number Not Registered"); badge.style.color = "#dc2626"; }
       if (nameEl) nameEl.textContent = "";
       return;
     }
     state.resetVerifiedPhone = res.phone;
-    if (badge) {
-      badge.textContent = tr("registeredCustomerBadge", "Registered Customer");
-      badge.style.color = "#16a34a";
-    }
+    if (badge) { badge.textContent = tr("registeredCustomerBadge", "Registered Customer"); badge.style.color = "#16a34a"; }
     if (nameEl) nameEl.textContent = res.name;
     const questions = global.ChasoI18n ? global.ChasoI18n.getSecurityQuestions() : [];
     if (qText) qText.textContent = questions[res.securityQuestionIndex] || questions[0] || "Security Question";
+    if (!state.captchaCode) generateCaptcha();
   }
 
   function handleResetConfirmChallenge(mode) {
     const captchaInput = document.getElementById("reset-captcha-input");
     const enteredCaptcha = String(captchaInput ? captchaInput.value : "").trim().toUpperCase();
+    if (!state.captchaCode) generateCaptcha();
     if (!enteredCaptcha || enteredCaptcha !== state.captchaCode) {
       showResetError(tr("wrongCaptchaError", "Wrong Captcha"));
       return;
@@ -523,9 +476,7 @@
           users[idx].pin = String(newPinValue);
           users[idx].updatedAt = new Date().toISOString();
           localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
-          if (typeof global.syncUserToCloud === "function") {
-            global.syncUserToCloud(users[idx]).catch(function () {});
-          }
+          if (typeof global.syncUserToCloud === "function") global.syncUserToCloud(users[idx]).catch(function () {});
         }
       }
     } catch (_) {}
@@ -534,25 +485,22 @@
   async function handleSaveNewPin() {
     if (!state.resetChallengePassed || !state.resetVerifiedPhone) {
       showResetError("Please verify your challenge before setting a new PIN.");
-      return;
+      return false;
     }
     const newPin = document.getElementById("reset-new-pin");
     const confirmPin = document.getElementById("reset-confirm-new-pin");
     const rawNewPin = String(newPin ? newPin.value : "").trim();
     const rawConfirmPin = String(confirmPin ? confirmPin.value : "").trim();
-    const res = await global.ChasoCore.applyNewCustomerPin(
-      state.resetVerifiedPhone,
-      rawNewPin,
-      rawConfirmPin
-    );
+    const res = await global.ChasoCore.applyNewCustomerPin(state.resetVerifiedPhone, rawNewPin, rawConfirmPin);
     if (!res.ok) {
       showResetError(res.message);
-      return;
+      return false;
     }
     syncUpdatedCustomerPinLocal(state.resetVerifiedPhone, rawNewPin);
     clearLoginInputsAndOverlays();
     alert(res.message || tr("resetSuccessMsg", "PIN updated successfully."));
     showScreen("login");
+    return true;
   }
 
   function openSellerDrawer(open) {
@@ -569,38 +517,25 @@
   }
 
   function setSellerPage(pageKey) {
-    if (pageKey === "logout") {
-      handleSellerLogout();
-      return;
-    }
+    if (pageKey === "logout") { handleSellerLogout(); return; }
     state.sellerPage = pageKey;
     openSellerDrawer(false);
-
-    const panels = document.querySelectorAll("[data-seller-page]");
-    panels.forEach(function (panel) {
+    document.querySelectorAll("[data-seller-page]").forEach(function (panel) {
       panel.style.display = panel.getAttribute("data-seller-page") === pageKey ? "block" : "none";
     });
-
-    const rows = document.querySelectorAll("[data-seller-row]");
-    rows.forEach(function (row) {
+    document.querySelectorAll("[data-seller-row]").forEach(function (row) {
       row.classList.toggle("active", row.getAttribute("data-seller-row") === pageKey);
     });
-
     const activeRow = SELLER_ROW_ORDER.find(function (r) { return r.key === pageKey; });
     const titleEl = document.getElementById("seller-active-page-title");
-    if (titleEl && activeRow) {
-      titleEl.textContent = tr(activeRow.labelKey, activeRow.fallback);
-    }
-
+    if (titleEl && activeRow) titleEl.textContent = tr(activeRow.labelKey, activeRow.fallback);
     if (pageKey === "incomeSummary") renderIncomeSummary();
     if (pageKey === "supportInbox") renderSupportInbox();
     if (pageKey === "profileEdit") renderSellerProfileForm();
   }
 
   function handleSellerLogout() {
-    if (global.ChasoCore && typeof global.ChasoCore.logoutSeller === "function") {
-      global.ChasoCore.logoutSeller();
-    }
+    if (global.ChasoCore && typeof global.ChasoCore.logoutSeller === "function") global.ChasoCore.logoutSeller();
     openSellerDrawer(false);
     showScreen("sellerLogin");
   }
@@ -610,11 +545,9 @@
     startOfDay.setHours(0, 0, 0, 0);
     const startMs = startOfDay.getTime();
     const map = new Map();
-
     [STORAGE_KEYS.legacyOrders, STORAGE_KEYS.v107Orders].forEach(function (key) {
       try {
-        const raw = localStorage.getItem(key);
-        const list = raw ? JSON.parse(raw) : [];
+        const list = JSON.parse(localStorage.getItem(key) || "[]");
         if (Array.isArray(list)) {
           list.forEach(function (o) {
             if (!o || !o.id) return;
@@ -626,7 +559,6 @@
         }
       } catch (_) {}
     });
-
     return Array.from(map.values());
   }
 
@@ -642,15 +574,12 @@
         totalSales: merged.reduce(function (s, o) { return s + (Number(o.total) || 0); }, 0)
       };
     }
-
     const target = getSalesTarget();
     const remaining = Math.max(0, target - summary.totalSales);
-
     const ordersEl = document.getElementById("income-today-orders");
     const targetEl = document.getElementById("income-target-sales");
     const totalEl = document.getElementById("income-total-sales");
     const remEl = document.getElementById("income-remaining-target");
-
     if (ordersEl) ordersEl.textContent = String(summary.todayOrders);
     if (targetEl) targetEl.textContent = "₹" + target;
     if (totalEl) totalEl.textContent = "₹" + summary.totalSales;
@@ -663,7 +592,6 @@
     const threads = loadSupportThreads();
     const thread = threads.find(function (tItem) { return tItem.id === state.activeThreadId; }) || threads[0];
     if (!thread) return;
-
     container.innerHTML = "";
     thread.messages.forEach(function (msg) {
       const bubble = document.createElement("div");
@@ -680,11 +608,9 @@
     const altEl = document.getElementById("seller-profile-alt-phone");
     const extraList = document.getElementById("seller-extra-numbers-list");
     const qSelect = document.getElementById("seller-security-question");
-
     if (nameEl) nameEl.value = profile.name || "";
     if (phoneEl) phoneEl.value = profile.phone || "";
     if (altEl) altEl.value = (profile.alternateNumbers && profile.alternateNumbers[0]) || "";
-
     if (qSelect && global.ChasoI18n) {
       const questions = global.ChasoI18n.getSecurityQuestions();
       qSelect.innerHTML = "";
@@ -696,11 +622,9 @@
         qSelect.appendChild(opt);
       });
     }
-
     if (extraList) {
       extraList.innerHTML = "";
-      const extras = (profile.alternateNumbers || []).slice(1);
-      extras.forEach(function (num) {
+      (profile.alternateNumbers || []).slice(1).forEach(function (num) {
         const row = document.createElement("div");
         row.className = "extra-number-chip";
         row.textContent = num;
@@ -728,16 +652,10 @@
     const ansInput = document.getElementById("seller-security-answer");
     const newPassInput = document.getElementById("seller-new-password");
     const confirmPassInput = document.getElementById("seller-confirm-password");
-
     const ans = String(ansInput ? ansInput.value : "").trim().toLowerCase();
     const newPass = String(newPassInput ? newPassInput.value : "");
     const confirmPass = String(confirmPassInput ? confirmPassInput.value : "");
-
-    if (!ans) {
-      alert("Please select a security question and provide an answer.");
-      return;
-    }
-
+    if (!ans) { alert("Please select a security question and provide an answer."); return; }
     if (newPass || confirmPass) {
       if (newPass.length < 4 || newPass !== confirmPass) {
         alert("New Password and Confirm Password must match (minimum 4 characters).");
@@ -745,7 +663,6 @@
       }
       profile.passwordHash = global.ChasoCore.simpleHash("seller:" + newPass);
     }
-
     const nums = [];
     const primaryAlt = String(altEl ? altEl.value : "").trim();
     if (primaryAlt) nums.push(primaryAlt);
@@ -757,13 +674,11 @@
       const v = String(chip.textContent || "").trim();
       if (v && nums.indexOf(v) < 0) nums.push(v);
     });
-
     profile.name = String(nameEl ? nameEl.value : profile.name || "").trim();
     profile.phone = global.ChasoCore.normalizePhone(phoneEl ? phoneEl.value : profile.phone || "");
     profile.alternateNumbers = nums;
     profile.securityQuestionIndex = Number(qSelect ? qSelect.value : 0);
     profile.securityAnswerHash = global.ChasoCore.simpleHash("seller_sec:" + profile.securityQuestionIndex + ":" + ans);
-
     global.ChasoCore.saveSellerProfile(profile);
     alert("Seller profile & security updated.");
     renderSellerProfileForm();
@@ -780,9 +695,7 @@
       btn.setAttribute("data-seller-row", item.key);
       if (state.sellerPage === item.key) btn.classList.add("active");
       btn.textContent = tr(item.labelKey, item.fallback);
-      btn.onclick = function () {
-        setSellerPage(item.key);
-      };
+      btn.onclick = function () { setSellerPage(item.key); };
       container.appendChild(btn);
     });
   }
@@ -793,7 +706,6 @@
     updateInboxBadge();
     renderIncomeSummary();
     renderSupportInbox();
-
     const isSellerPage = Boolean(document.querySelector('[data-screen="sellerLogin"]'));
     if (global.ChasoSplash && typeof global.ChasoSplash.init === "function") {
       global.ChasoSplash.init({
@@ -811,12 +723,8 @@
         }
       });
     }
-    if (!isSellerPage) {
-      showScreen("login");
-    }
-    if (hasActiveCustomerSession()) {
-      resetIdleTimer();
-    }
+    if (!isSellerPage) showScreen("login");
+    if (hasActiveCustomerSession()) resetIdleTimer();
   }
 
   global.ChasoShell = {
@@ -824,6 +732,7 @@
     idleLockMs: IDLE_LOCK_MS,
     init: initShell,
     showScreen: showScreen,
+    resetPinFlowState: resetPinFlowState,
     resetIdleTimer: resetIdleTimer,
     triggerIdleAutoLock: triggerIdleAutoLock,
     clearLoginInputsAndOverlays: clearLoginInputsAndOverlays,
@@ -851,4 +760,4 @@
     addSellerExtraNumber: addSellerExtraNumber,
     saveSellerProfileAndSecurity: saveSellerProfileAndSecurity
   };
-})(window
+})(window);
