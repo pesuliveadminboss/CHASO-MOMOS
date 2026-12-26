@@ -76,7 +76,7 @@
 <div class="chaso-splash-overlay" id="chasoSplashOverlay">
   <img
     class="chaso-splash-img"
-    src="./splash-intro.png"
+    src="./splash-intro.png?v=110"
     alt="Chaso Momos Intro"
     onerror="this.onerror=null;this.src='./logo.png?v=8';"
   />
@@ -177,7 +177,7 @@
         <img
           id="loginHeroImg"
           class="login-hero-img"
-          src="./login_hero.png"
+          src="./login_hero.png?v=110"
           alt="Hot & Special Momos"
           onerror="this.onerror=null;this.src='./logo.png?v=8';"
         />
@@ -375,7 +375,8 @@
         <div class="summary-line"><span data-i18n="lblItemsTotal">Item Total</span><strong id="sumItems">₹0</strong></div>
         <div class="summary-line"><span data-i18n="lblDeliveryFee">Delivery Fee</span><strong id="sumDelivery">FREE</strong></div>
         <div class="summary-line"><span>Restaurant Packaging Fee</span><strong>₹0</strong></div>
-        <div class="summary-line" id="tipBillRow" style="display:none"><span>Delivery Tip (UPI)</span><strong id="sumTip">₹0</strong></div>
+        
+<div class="summary-line" id="tipBillRow" style="display:none"><span>Delivery Tip (UPI)</span><strong id="sumTip">₹0</strong></div>
         <div class="summary-line total-line"><span data-i18n="lblGrandTotal">Grand Total</span><strong id="sumTotal">₹0</strong></div>
       </div>
       <div class="chk-sticky-footer">
@@ -500,19 +501,19 @@
   </div>
 </div>
 
-<script src="./config.js?v=108"></script>
-<script src="./i18n-data.js?v=108"></script>
-<script src="./delivery-engine.js?v=108"></script>
-<script src="./order-flow.js?v=108"></script>
-<script src="./seller-ops.js?v=108"></script>
-<script src="./app-core.js?v=108"></script>
-<script src="./app-splash.js?v=108"></script>
-<script src="./app-shell.js?v=108"></script>
+<script src="./config.js?v=110"></script>
+<script src="./i18n-data.js?v=110"></script>
+<script src="./delivery-engine.js?v=110"></script>
+<script src="./order-flow.js?v=110"></script>
+<script src="./seller-ops.js?v=110"></script>
+<script src="./app-core.js?v=110"></script>
+<script src="./app-splash.js?v=110"></script>
+<script src="./app-shell.js?v=110"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="./tracking-live.js?v=108"></script>
-<script src="./app.js?v=108"></script>
-<script src="./app-orders.js?v=108"></script>
-<script src="./page-state.js?v=108"></script>
+<script src="./tracking-live.js?v=110"></script>
+<script src="./app.js?v=110"></script>
+<script src="./app-orders.js?v=110"></script>
+<script src="./page-state.js?v=110"></script>
 <script>
   function dismissSplashIntro() {
     const overlay = document.getElementById("chasoSplashOverlay");
@@ -631,6 +632,9 @@
   function openResetPinModal() {
     document.getElementById("resetPinModal")?.classList.add("open");
     if (window.ChasoShell) {
+      if (typeof window.ChasoShell.resetPinFlowState === "function") {
+        window.ChasoShell.resetPinFlowState();
+      }
       window.ChasoShell.generateCaptcha();
     }
   }
@@ -645,8 +649,8 @@
   }
   async function runResetSaveNewPin() {
     if (window.ChasoShell) {
-      await window.ChasoShell.handleSaveNewPin();
-      closeResetPinModal();
+      const ok = await window.ChasoShell.handleSaveNewPin();
+      if (ok) closeResetPinModal();
     }
   }
   window.addEventListener("DOMContentLoaded", function () {
