@@ -64,6 +64,14 @@ function formatShopScheduleText(ctrl) {
   return `${days} • ${open12} - ${close12}`;
 }
 
+function syncGlobalTicker() {
+  const tickerEl = document.getElementById("chasoTickerText");
+  if (!tickerEl) return;
+  if (window.CHASO_DELIVERY_ENGINE && typeof window.CHASO_DELIVERY_ENGINE.buildTickerText === "function") {
+    tickerEl.textContent = window.CHASO_DELIVERY_ENGINE.buildTickerText();
+  }
+}
+
 function applyLiveShopControl(ctrl) {
   const c = Object.assign(getShopControl(), ctrl || {});
   writeJ(K.shopCtrl, c);
@@ -118,6 +126,7 @@ function applyLiveShopControl(ctrl) {
 
   if (menuWrap) menuWrap.classList.toggle("menu-locked", isBlocked);
   if (btnConfirm) btnConfirm.disabled = isBlocked;
+  syncGlobalTicker();
   updateStickyCartBar();
   if (document.getElementById("checkout")?.classList.contains("active")) renderCheckout();
 }
@@ -135,6 +144,9 @@ function applyI18n() {
 
 function changeLang(lang) {
   currentLang = lang || "en";
+  if (window.ChasoI18n && typeof window.ChasoI18n.setLang === "function") {
+    currentLang = window.ChasoI18n.setLang(currentLang);
+  }
   localStorage.setItem("chaso_lang", currentLang);
   applyI18n();
   renderMenuCards();
@@ -268,6 +280,9 @@ function showScreen(id, tabBtn) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
   const target = document.getElementById(id);
   if (target) target.classList.add("active");
+
+  document.body.classList.toggle("login-active", id === "login");
+  if (typeof syncLoginHeaderState === "function") syncLoginHeaderState();
 
   const tabs = document.getElementById("appTabs");
   const drawerBtn = document.getElementById("drawerBtn");
@@ -1015,15 +1030,20 @@ window.addEventListener("storage", (e) => {
   if (e.key === "chaso_shop_control" || e.key === "chaso_shop_status") {
     applyLiveShopControl(getShopControl());
   }
+  if (e.key === "chaso_delivery_rules_v1") syncGlobalTicker();
 });
 
 window.addEventListener("chaso:menu-updated", () => renderMenuCards());
+window.addEventListener("chaso:rules-updated", () => syncGlobalTicker());
 
 document.addEventListener("DOMContentLoaded", () => {
-  currentLang = "en";
-  localStorage.setItem("chaso_lang", "en");
+  currentLang = (window.ChasoI18n && typeof window.ChasoI18n.getLang === "function")
+    ? window.ChasoI18n.getLang()
+    : "en";
+  localStorage.setItem("chaso_lang", currentLang);
   activeMenuFilter = "ALL";
   applyI18n();
+  syncGlobalTicker();
   renderMenuCards();
 
   const savedPhone = normalizePhone(localStorage.getItem(K.session));
