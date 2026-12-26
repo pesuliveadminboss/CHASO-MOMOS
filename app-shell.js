@@ -11,8 +11,12 @@
     alertConfig: "chaso_seller_alert_v107",
     salesTarget: "chaso_sales_target_v107",
     legacyOrders: "chaso_orders_v1",
-    v107Orders: "chaso_orders_v107"
+    v107Orders: "chaso_orders_v107",
+    users: "chaso_users_v1",
+    session: "chaso_session_v1"
   };
+
+  const IDLE_LOCK_MS = 60000; // 1 minute idle auto-lock
 
   const PUBLIC_SCREENS = ["splash", "login", "register", "resetPin", "customerApp", "sellerLogin", "sellerApp"];
 
@@ -35,7 +39,9 @@
     resetChallengeMode: null,
     resetChallengePassed: false,
     captchaCode: "",
-    activeThreadId: "thread_default"
+    activeThreadId: "thread_default",
+    idleTimerId: null,
+    lastActivityAt: Date.now()
   };
 
   function tr(key, fallback) {
@@ -46,6 +52,88 @@
       }
     } catch (_) {}
     return fallback || key;
+  }
+
+  function clearLoginInputsAndOverlays() {
+    const loginId = document.getElementById("loginId");
+    const loginPin = document.getElementById("loginPin");
+    if (loginId) loginId.value = "";
+    if (loginPin) {
+      loginPin.value = "";
+      loginPin.type = "password";
+    }
+    const eyeBtn = document.getElementById("loginPinEyeBtn");
+    if (eyeBtn) eyeBtn.textContent = "👁";
+
+    const drawer = document.getElementById("sideDrawer");
+    const backdrop = document.getElementById("drawerBackdrop");
+    if (drawer) drawer.style.display = "none";
+    if (backdrop) backdrop.style.display = "none";
+
+    document.querySelectorAll(".modal-backdrop.open").forEach(function (m) {
+      m.classList.remove("open");
+    });
+  }
+
+  function hasActiveCustomerSession() {
+    try {
+      const sess = String(localStorage.getItem(STORAGE_KEYS.session) || "").trim();
+      return Boolean(sess || global.currentUser);
+    } catch (_) {
+      return Boolean(global.currentUser);
+    }
+  }
+
+  function triggerIdleAutoLock() {
+    if (!hasActiveCustomerSession()) return;
+    try {
+      localStorage.removeItem(STORAGE_KEYS.session);
+    } catch (_) {}
+    global.currentUser = null;
+    if (typeof global.logoutUser === "function") {
+      try {
+        global.logoutUser();
+      } catch (_) {}
+    }
+    clearLoginInputsAndOverlays();
+    showScreen("login");
+    if (typeof global.showScreen === "function" && !global.showScreen.__chasoPageStateWrapped) {
+      const loginSec = document.getElementById("login");
+      if (loginSec) {
+        document.querySelectorAll(".screen").forEach(function (s) { s.classList.remove("active"); });
+        loginSec.classList.add("active");
+      }
+    }
+    if (document.body) document.body.classList.add("login-active");
+  }
+
+  function resetIdleTimer() {
+    state.lastActivityAt = Date.now();
+    if (state.idleTimerId) {
+      clearTimeout(state.idleTimerId);
+      state.idleTimerId = null;
+    }
+    if (!hasActiveCustomerSession()) return;
+    state.idleTimerId = setTimeout(function () {
+      if (Date.now() - state.lastActivityAt >= IDLE_LOCK_MS) {
+        triggerIdleAutoLock();
+      }
+    }, IDLE_LOCK_MS);
+  }
+
+  function bindIdleActivityListeners() {
+    if (state._idleBound) return;
+    state._idleBound = true;
+    ["pointerdown", "touchstart", "keydown", "scroll", "wheel", "mousemove"].forEach(function (evt) {
+      document.addEventListener(evt, resetIdleTimer, { passive: true });
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && hasActiveCustomerSession() && Date.now() - state.lastActivityAt >= IDLE_LOCK_MS) {
+        triggerIdleAutoLock();
+      } else {
+        resetIdleTimer();
+      }
+    });
   }
 
   function generateCaptcha() {
@@ -299,6 +387,9 @@
       setSellerPage(state.sellerPage || "shopTiming");
       updateInboxBadge();
     }
+    if (hasActiveCustomerSession()) {
+      resetIdleTimer();
+    }
   }
 
   function resetPinFlowState() {
@@ -419,6 +510,27 @@
     if (newPinBtn) newPinBtn.disabled = false;
   }
 
+  function syncUpdatedCustomerPinLocal(phone, newPinValue) {
+    const cleanPhone = String(phone || "").replace(/\D/g, "").slice(-10);
+    if (!cleanPhone || !newPinValue) return;
+    try {
+      const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.users) || "[]");
+      if (Array.isArray(users)) {
+        const idx = users.findIndex(function (u) {
+          return String((u && u.phone) || "").replace(/\D/g, "").slice(-10) === cleanPhone;
+        });
+        if (idx >= 0) {
+          users[idx].pin = String(newPinValue);
+          users[idx].updatedAt = new Date().toISOString();
+          localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
+          if (typeof global.syncUserToCloud === "function") {
+            global.syncUserToCloud(users[idx]).catch(function () {});
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
   async function handleSaveNewPin() {
     if (!state.resetChallengePassed || !state.resetVerifiedPhone) {
       showResetError("Please verify your challenge before setting a new PIN.");
@@ -426,15 +538,19 @@
     }
     const newPin = document.getElementById("reset-new-pin");
     const confirmPin = document.getElementById("reset-confirm-new-pin");
+    const rawNewPin = String(newPin ? newPin.value : "").trim();
+    const rawConfirmPin = String(confirmPin ? confirmPin.value : "").trim();
     const res = await global.ChasoCore.applyNewCustomerPin(
       state.resetVerifiedPhone,
-      newPin ? newPin.value : "",
-      confirmPin ? confirmPin.value : ""
+      rawNewPin,
+      rawConfirmPin
     );
     if (!res.ok) {
       showResetError(res.message);
       return;
     }
+    syncUpdatedCustomerPinLocal(state.resetVerifiedPhone, rawNewPin);
+    clearLoginInputsAndOverlays();
     alert(res.message || tr("resetSuccessMsg", "PIN updated successfully."));
     showScreen("login");
   }
@@ -443,6 +559,10 @@
     const drawer = document.getElementById("seller-side-drawer");
     const backdrop = document.getElementById("seller-drawer-backdrop");
     const shouldOpen = open !== false;
+    if (shouldOpen && (!global.ChasoCore || !global.ChasoCore.isSellerAuthenticated())) {
+      showScreen("sellerLogin");
+      return;
+    }
     if (shouldOpen) renderSellerRowList();
     if (drawer) drawer.classList.toggle("open", shouldOpen);
     if (backdrop) backdrop.style.display = shouldOpen ? "block" : "none";
@@ -668,6 +788,7 @@
   }
 
   function initShell() {
+    bindIdleActivityListeners();
     renderSellerRowList();
     updateInboxBadge();
     renderIncomeSummary();
@@ -693,12 +814,19 @@
     if (!isSellerPage) {
       showScreen("login");
     }
+    if (hasActiveCustomerSession()) {
+      resetIdleTimer();
+    }
   }
 
   global.ChasoShell = {
     version: "v108-unified",
+    idleLockMs: IDLE_LOCK_MS,
     init: initShell,
     showScreen: showScreen,
+    resetIdleTimer: resetIdleTimer,
+    triggerIdleAutoLock: triggerIdleAutoLock,
+    clearLoginInputsAndOverlays: clearLoginInputsAndOverlays,
     generateCaptcha: generateCaptcha,
     setResetMode: setResetMode,
     cancelResetMode: cancelResetMode,
@@ -723,4 +851,4 @@
     addSellerExtraNumber: addSellerExtraNumber,
     saveSellerProfileAndSecurity: saveSellerProfileAndSecurity
   };
-})(window);
+})(window
