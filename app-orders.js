@@ -414,6 +414,9 @@ window.addEventListener("storage", (e) => {
   if (e.key === "chaso_shop_control" || e.key === "chaso_shop_status") {
     applyLiveShopControl(getShopControl());
   }
+  if (e.key === "chaso_delivery_rules_v1" && typeof syncGlobalTicker === "function") {
+    syncGlobalTicker();
+  }
   if (e.key === "chaso_orders_v1") {
     if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
     if (document.getElementById("track")?.classList.contains("active")) renderTrack();
@@ -423,12 +426,18 @@ window.addEventListener("storage", (e) => {
 });
 
 window.addEventListener("chaso:menu-updated", () => renderMenuCards());
+window.addEventListener("chaso:rules-updated", () => {
+  if (typeof syncGlobalTicker === "function") syncGlobalTicker();
+});
 
 document.addEventListener("DOMContentLoaded", () => {
-  currentLang = "en";
-  localStorage.setItem("chaso_lang", "en");
+  currentLang = (window.ChasoI18n && typeof window.ChasoI18n.getLang === "function")
+    ? window.ChasoI18n.getLang()
+    : "en";
+  localStorage.setItem("chaso_lang", currentLang);
   activeMenuFilter = "ALL";
   applyI18n();
+  if (typeof syncGlobalTicker === "function") syncGlobalTicker();
   refreshDynamicRatingBadges();
   renderMenuCards();
 
