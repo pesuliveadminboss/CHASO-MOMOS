@@ -89,7 +89,11 @@
         const p = normalizePhone(u && u.phone);
         if (p.length === 10) {
           const prev = byPhone.get(p) || {};
-          byPhone.set(p, Object.assign({}, prev, u, { phone: p }));
+          const merged = Object.assign({}, prev, u, { phone: p });
+          if (u && Object.prototype.hasOwnProperty.call(u, "pin")) {
+            merged.pin = u.pin;
+          }
+          byPhone.set(p, merged);
         }
       });
       localStorage.setItem(STORAGE_KEYS.legacyUsers, JSON.stringify(Array.from(byPhone.values())));
@@ -322,6 +326,7 @@
     const newUser = {
       phone: phone,
       name: name,
+      pin: pin,
       address: { doorNo: doorNo, street: street, area: area, district: district, pincode: pincode },
       addresses: [legacyAddr],
       pinHash: simpleHash(phone + ":pin:" + pin),
@@ -436,8 +441,10 @@
     const idx = users.findIndex(function (u) { return normalizePhone(u.phone) === normalized; });
     if (idx < 0) return { ok: false, code: "NOT_REGISTERED", message: "Number Not Registered" };
 
+    users[idx].pin = pin;
     users[idx].pinHash = simpleHash(normalized + ":pin:" + pin);
     users[idx].pinUpdatedAt = Date.now();
+    clearAttemptState("cust_login_" + normalized);
     saveUsers(users);
     await syncUserToCloud(users[idx]);
     return { ok: true, code: "PIN_UPDATED", message: "PIN updated successfully." };
