@@ -7,6 +7,8 @@
   const STORAGE_KEY_V108 = "chaso_lang_v108";
   const STORAGE_KEY_V1 = "chaso_lang";
 
+  const SUPPORTED_LANGS = ["en", "ta", "hi", "ml", "te", "kn", "as", "bn", "or", "mr", "pa", "gu"];
+
   const SECURITY_QUESTIONS = {
     en: [
       "What is your favorite momo filling?",
@@ -41,7 +43,10 @@
       lblPin: "PIN",
       btnLoginContinue: "Login / Continue",
       btnSaveWa: "Save Link to WhatsApp",
-      btnCallSeller: "Call Seller (CHANDRAN)",
+      btnCallSeller: "Call Seller (CHASO MOMOS)",
+      loginHeroBadge: "Fresh Handmade Daily • 100% Steamed",
+      loginSyncedFooter: "Directly synced with CHASO MOMOS • Fast Delivery",
+      tickerDefault: "0-5 km FREE • 5-10 km ₹10/km • 10-20 km ₹15/km • Max 20 km",
       regTitle: "New Customer Register",
       btnBackLogin: "Login",
       lblFullName: "Full Name",
@@ -64,7 +69,7 @@
       drawerAddresses: "Saved Addresses",
       drawerProfile: "Profile & Edit",
       drawerLogout: "Logout",
-      menuBanner: "Freshly steamed handmade momos. 0-5 km Free; 5-10 km tier rates; 10-20 km tier rates; Max 20 km radius.",
+      menuBanner: "Freshly steamed handmade momos. 0-5 km Free; 5-10 km ₹10/km; 10-20 km ₹15/km; Max 20 km radius.",
       savedAddrTitle: "Saved Delivery Addresses",
       addAddrTitle: "Add New Address",
       btnSaveAddr: "Save Address",
@@ -150,7 +155,10 @@
       lblPin: "PIN",
       btnLoginContinue: "லாகின் / தொடரவும்",
       btnSaveWa: "WhatsApp-ல் லிங்க் சேமிக்கவும்",
-      btnCallSeller: "செல்லரை அழைக்கவும் (CHANDRAN)",
+      btnCallSeller: "செல்லரை அழைக்கவும் (CHASO MOMOS)",
+      loginHeroBadge: "Fresh Handmade Daily • 100% Steamed",
+      loginSyncedFooter: "Directly synced with CHASO MOMOS • Fast Delivery",
+      tickerDefault: "0-5 km FREE • 5-10 km ₹10/km • 10-20 km ₹15/km • Max 20 km",
       regTitle: "புதிய வாடிக்கையாளர் பதிவு",
       btnBackLogin: "லாகின்",
       lblFullName: "முழுப் பெயர்",
@@ -250,12 +258,12 @@
   function loadLang() {
     try {
       const savedV108 = localStorage.getItem(STORAGE_KEY_V108);
-      if (savedV108 === "ta" || savedV108 === "en") {
+      if (savedV108 && SUPPORTED_LANGS.indexOf(savedV108) >= 0) {
         currentLang = savedV108;
         return currentLang;
       }
       const savedV1 = localStorage.getItem(STORAGE_KEY_V1);
-      if (savedV1 === "ta" || savedV1 === "en") {
+      if (savedV1 && SUPPORTED_LANGS.indexOf(savedV1) >= 0) {
         currentLang = savedV1;
         return currentLang;
       }
@@ -265,7 +273,7 @@
   }
 
   function setLang(lang) {
-    currentLang = lang === "ta" ? "ta" : "en";
+    currentLang = SUPPORTED_LANGS.indexOf(lang) >= 0 ? lang : "en";
     try {
       localStorage.setItem(STORAGE_KEY_V108, currentLang);
       localStorage.setItem(STORAGE_KEY_V1, currentLang);
@@ -303,6 +311,7 @@
 
   global.ChasoI18n = {
     version: "v108-unified",
+    supportedLangs: SUPPORTED_LANGS.slice(),
     setLang: setLang,
     getLang: getLang,
     t: t,
