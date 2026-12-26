@@ -166,7 +166,7 @@
       </div>
       <div class="grid" style="margin-top:10px">
         <button type="button" class="btn btn-outline" onclick="downloadSellerPdfReport()">Download Daily PDF Report</button>
-        <button type="button" class="btn btn-green" onclick="sendSummaryToChandranWhatsApp()">Send Summary to Chandran</button>
+        <button type="button" class="btn btn-green" onclick="sendSummaryToChandranWhatsApp()">Send Summary to CHASO MOMOS</button>
       </div>
     </div>
 
@@ -299,6 +299,16 @@
       }
     } catch (_) {}
   }
+  window.addEventListener("storage", function (e) {
+    if (e.key === "chaso_delivery_rules_v1" && window.CHASO_SELLER_LIVE_CONFIG) {
+      window.CHASO_SELLER_LIVE_CONFIG.renderLiveConfigCard("sellerLiveConfigPanel");
+    }
+  });
+  window.addEventListener("chaso:rules-updated", function () {
+    if (window.CHASO_SELLER_LIVE_CONFIG) {
+      window.CHASO_SELLER_LIVE_CONFIG.renderLiveConfigCard("sellerLiveConfigPanel");
+    }
+  });
   window.addEventListener("DOMContentLoaded", function () {
     const dp = localStorage.getItem("chaso_seller_dp_v1");
     if (dp) {
