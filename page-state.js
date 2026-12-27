@@ -268,4 +268,3 @@
     restoreAfterAuthCheck
   };
 })(window);
-
