@@ -404,7 +404,7 @@
       <div class="card">
         <div class="summary-line"><span>Delivery Timing</span><strong id="deliveryTimingText">15-25 mins • Ready around --:--</strong></div>
         <input id="readyTime" type="hidden" readonly />
-        
+
 <label data-i18n="lblPayMode">Payment Mode</label>
         <select id="payMode" onchange="toggleUpiBox()"><option value="COD">Cash on Delivery (COD)</option><option value="UPI">UPI (GPay / PhonePe)</option></select>
         <div id="upiBox" style="display:none;font-size:12px;color:var(--muted);margin-top:6px">
@@ -551,18 +551,21 @@
 <script src="./order-flow.js?v=113"></script>
 <script src="./seller-ops.js?v=113"></script>
 <script src="./app-core.js?v=113"></script>
-<script src="./app-splash.js?v=117"></script>
+<script src="./app-splash.js?v=118"></script>
 <script src="./app-shell.js?v=115"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="./tracking-live.js?v=113"></script>
 <script src="./app.js?v=113"></script>
 <script src="./app-orders.js?v=113"></script>
-<script src="./page-state.js?v=117"></script>
+<script src="./page-state.js?v=118"></script>
 <script>
   function dismissSplashIntro() {
     try { sessionStorage.setItem("chaso_splash_seen_v115", "1"); } catch (_) {}
     const overlay = document.getElementById("chasoSplashOverlay");
     if (overlay) overlay.classList.add("hidden");
+    if (window.ChasoSplash && typeof window.ChasoSplash.hide === "function") {
+      window.ChasoSplash.hide();
+    }
     if (typeof currentUser !== "undefined" && currentUser) showScreen("menu");
     else showScreen("login");
     syncLoginHeaderState();
