@@ -1,17 +1,32 @@
 // Chaso Momos - Festival Splash / Intro Screen Module
-// Version: v114-unified
+// Version: v115-unified
 
 (function (global) {
   "use strict";
 
   const STORAGE_KEYS = {
-    imageUrl: "chaso_splash_image_v108"
+    imageUrl: "chaso_splash_image_v108",
+    splashSeenSession: "chaso_splash_seen_v115"
   };
 
   const IMAGE_CANDIDATES = [
-    "./splash-intro.png?v=114",
-    "./logo.png?v=114"
+    "./splash-intro.png?v=115",
+    "./logo.png?v=115"
   ];
+
+  function hasSeenSplashThisSession() {
+    try {
+      return sessionStorage.getItem(STORAGE_KEYS.splashSeenSession) === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function markSplashSeenThisSession() {
+    try {
+      sessionStorage.setItem(STORAGE_KEYS.splashSeenSession, "1");
+    } catch (_) {}
+  }
 
   function getSplashImageUrl() {
     try {
@@ -58,7 +73,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: flex-end;
-        background: radial-gradient(circle at 50% 25%, #8e1616 0%, #5c120d 45%, #240605 80%, #120202 100%);
+        background: #0f2417;
         overflow: hidden;
         transition: opacity 0.25s ease, visibility 0.25s ease;
       }
@@ -72,15 +87,16 @@
         inset: 0;
         width: 100%;
         height: 100%;
-        object-fit: cover;
-        object-position: center;
+        object-fit: contain;
+        object-position: center top;
+        background: #0f2417;
       }
       .chaso-splash-scrim {
         position: relative;
         z-index: 2;
         width: 100%;
-        padding: 32px 20px 40px;
-        background: linear-gradient(to top, rgba(18, 2, 2, 0.94) 0%, rgba(142, 22, 22, 0.45) 55%, transparent 100%);
+        padding: 32px 20px 36px;
+        background: linear-gradient(to top, rgba(15, 36, 23, 0.96) 0%, rgba(15, 36, 23, 0.55) 55%, transparent 100%);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -195,6 +211,7 @@
 
     if (btnEl) {
       btnEl.onclick = function () {
+        markSplashSeenThisSession();
         hideSplash();
         if (typeof onGetStarted === "function") {
           onGetStarted();
@@ -222,14 +239,21 @@
   }
 
   function initSplash(options) {
-    return showSplash(options || {});
+    const opts = options || {};
+    if (hasSeenSplashThisSession() && !opts.force) {
+      hideSplash();
+      return null;
+    }
+    return showSplash(opts);
   }
 
   global.ChasoSplash = {
-    version: "v114-unified",
+    version: "v115-unified",
     init: initSplash,
     show: showSplash,
     hide: hideSplash,
+    markSeen: markSplashSeenThisSession,
+    hasSeen: hasSeenSplashThisSession,
     setImageUrl: setSplashImageUrl,
     getImageUrl: getSplashImageUrl
   };
