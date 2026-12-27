@@ -599,7 +599,6 @@
       overlay.classList.remove("hidden");
       overlay.style.display = "flex";
     }
-    try { sessionStorage.removeItem("chaso_splash_seen_v115"); } catch (_) {}
   }
   function dismissSplashIntro() {
     const overlay = document.getElementById("chasoSplashOverlay");
@@ -772,7 +771,34 @@
     if (tickerEl && window.CHASO_DELIVERY_ENGINE) {
       tickerEl.textContent = window.CHASO_DELIVERY_ENGINE.buildTickerText();
     }
-    showSplashIntro();
+    const savedScreen = (function () {
+      try {
+        const fromHash = String(location.hash || "").replace(/^#/, "").trim().toLowerCase();
+        const fromStore = String(localStorage.getItem("chaso_active_screen_v1") || "").trim().toLowerCase();
+        return fromHash || fromStore || "";
+      } catch (_) {
+        return "";
+      }
+    })();
+    const hasSession = Boolean(localStorage.getItem("chaso_session_v1"));
+    const loggedOut = localStorage.getItem("chaso_logged_out_v117") === "1";
+    const seen = (function () {
+      try { return sessionStorage.getItem("chaso_splash_seen_v115") === "1"; } catch (_) { return false; }
+    })();
+
+    const inAppScreen = ["menu", "checkout", "track", "history", "addresses"].includes(savedScreen);
+    if (seen || (hasSession && !loggedOut && inAppScreen)) {
+      const staticOverlay = document.getElementById("chasoSplashOverlay");
+      if (staticOverlay) {
+        staticOverlay.classList.add("hidden");
+        staticOverlay.style.display = "none";
+      }
+      if (window.ChasoSplash && typeof window.ChasoSplash.hide === "function") {
+        window.ChasoSplash.hide();
+      }
+    } else {
+      showSplashIntro();
+    }
     if (window.ChasoSplash) {
       window.ChasoSplash.init({
         onGetStarted: function () {
