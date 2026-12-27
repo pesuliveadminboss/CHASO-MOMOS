@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chaso Momos — Order Web App</title>
-  <link rel="icon" type="image/png" href="./logo.png?v=114" />
-  <link rel="apple-touch-icon" href="./logo.png?v=114" />
+  <link rel="icon" type="image/png" href="./logo.png?v=115" />
+  <link rel="apple-touch-icon" href="./logo.png?v=115" />
   <meta property="og:title" content="Chaso Momos — Order Web App" />
   <meta property="og:description" content="Freshly steamed handmade Veg & Chicken Momos — Padiyur, Kangayam Road, Tiruppur." />
-  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=114" />
+  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=115" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="./chaso-styles.css?v=113" />
   <style>
@@ -57,18 +57,29 @@
       flex-wrap: wrap;
       margin-top: 8px;
     }
+    .modal-backdrop.reg-map-fullscreen {
+      padding: 0 !important;
+    }
     .modal-backdrop.reg-map-fullscreen .modal-card {
-      max-width: 100%;
-      width: 100%;
-      height: 94vh;
-      max-height: 94vh;
+      max-width: 100vw !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-height: 100vh !important;
+      border-radius: 0 !important;
+      padding: 10px !important;
       display: flex;
       flex-direction: column;
     }
+    .modal-backdrop.reg-map-fullscreen #regMapMount {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
     .modal-backdrop.reg-map-fullscreen #regMap {
       flex: 1;
-      height: auto !important;
-      min-height: 260px;
+      height: 100% !important;
+      min-height: 60vh;
     }
   </style>
 </head>
@@ -77,7 +88,7 @@
   <img
     id="splashIntroImg"
     class="chaso-splash-img"
-    src="./splash-intro.png?v=114"
+    src="./splash-intro.png?v=115"
     alt="Chaso Momos Intro"
     onerror="this.onerror=null;this.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';"
   />
@@ -128,7 +139,7 @@
       <button type="button" class="drawer-btn" id="drawerBtn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
       <div class="brand-badge" id="brandLogoBadge">
         <img
-          src="./logo.png?v=114"
+          src="./logo.png?v=115"
           alt="Chaso Momos"
           onerror="this.onerror=null;this.style.display='none';"
         />
@@ -182,7 +193,7 @@
         <img
           id="loginHeroImg"
           class="login-hero-img"
-          src="./hero.png?v=114"
+          src="./hero.png?v=115"
           alt="Hot & Special Momos"
           onerror="this.onerror=null;this.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';"
         />
@@ -511,8 +522,8 @@
 <script src="./order-flow.js?v=113"></script>
 <script src="./seller-ops.js?v=113"></script>
 <script src="./app-core.js?v=113"></script>
-<script src="./app-splash.js?v=113"></script>
-<script src="./app-shell.js?v=113"></script>
+<script src="./app-splash.js?v=115"></script>
+<script src="./app-shell.js?v=115"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="./tracking-live.js?v=113"></script>
 <script src="./app.js?v=113"></script>
@@ -520,6 +531,7 @@
 <script src="./page-state.js?v=113"></script>
 <script>
   function dismissSplashIntro() {
+    try { sessionStorage.setItem("chaso_splash_seen_v115", "1"); } catch (_) {}
     const overlay = document.getElementById("chasoSplashOverlay");
     if (overlay) overlay.classList.add("hidden");
     if (typeof currentUser !== "undefined" && currentUser) showScreen("menu");
@@ -536,7 +548,7 @@
       modal.classList.add("open");
     }
     if (_origOpenRegFullscreenMap) _origOpenRegFullscreenMap();
-    setTimeout(() => { if (typeof regMap !== "undefined" && regMap) regMap.invalidateSize(); }, 140);
+    setTimeout(() => { if (typeof regMap !== "undefined" && regMap) regMap.invalidateSize(); }, 180);
   }
   const _origCloseRegFullscreenMap = typeof closeRegFullscreenMap === "function" ? closeRegFullscreenMap : null;
   function closeRegFullscreenMap() {
@@ -549,7 +561,7 @@
     }
     if (modal) modal.classList.remove("open");
     if (_origCloseRegFullscreenMap) _origCloseRegFullscreenMap();
-    setTimeout(() => { if (typeof regMap !== "undefined" && regMap) regMap.invalidateSize(); }, 140);
+    setTimeout(() => { if (typeof regMap !== "undefined" && regMap) regMap.invalidateSize(); }, 180);
   }
   function syncLoginHeaderState() {
     const loginActive = Boolean(document.getElementById("login")?.classList.contains("active"));
@@ -665,6 +677,13 @@
     const tickerEl = document.getElementById("chasoTickerText");
     if (tickerEl && window.CHASO_DELIVERY_ENGINE) {
       tickerEl.textContent = window.CHASO_DELIVERY_ENGINE.buildTickerText();
+    }
+    const seen = (function () {
+      try { return sessionStorage.getItem("chaso_splash_seen_v115") === "1"; } catch (_) { return false; }
+    })();
+    if (seen) {
+      const staticOverlay = document.getElementById("chasoSplashOverlay");
+      if (staticOverlay) staticOverlay.classList.add("hidden");
     }
     if (window.ChasoSplash) {
       window.ChasoSplash.init({
