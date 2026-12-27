@@ -37,6 +37,23 @@
     }
   }
 
+  function hasActiveOrderForTrack() {
+    try {
+      if (typeof global.getActiveOrder === "function") {
+        return !!global.getActiveOrder();
+      }
+      const raw = localStorage.getItem("chaso_active_order_v1") || localStorage.getItem("chaso_orders_v1");
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.some((o) => o && !/delivered|confirmed|cancelled/i.test(String(o.status || "")));
+      }
+      return !!(parsed && parsed.id && !/delivered|confirmed|cancelled/i.test(String(parsed.status || "")));
+    } catch {
+      return false;
+    }
+  }
+
   function hasSeenSplashThisSession() {
     try {
       return sessionStorage.getItem(SPLASH_SESSION_KEY) === "1";
@@ -50,7 +67,10 @@
       sessionStorage.setItem(SPLASH_SESSION_KEY, "1");
     } catch {}
     const staticSplash = document.getElementById("chasoSplashOverlay");
-    if (staticSplash) staticSplash.classList.add("hidden");
+    if (staticSplash) {
+      staticSplash.classList.add("hidden");
+      staticSplash.style.display = "none";
+    }
     if (global.ChasoSplash && typeof global.ChasoSplash.hide === "function") {
       global.ChasoSplash.hide();
     }
@@ -59,9 +79,8 @@
   function markLoggedOutState() {
     try {
       localStorage.setItem(LOGGED_OUT_KEY, "1");
-      sessionStorage.setItem(SPLASH_SESSION_KEY, "1");
+      sessionStorage.removeItem(SPLASH_SESSION_KEY);
     } catch {}
-    suppressSplashForReload();
   }
 
   function clearLoggedOutState() {
@@ -108,7 +127,10 @@
     if (typeof original !== "function" || original.__chasoPageStateWrapped) return;
 
     const wrapped = function (id, tabBtn) {
-      const normalized = normalizeScreenId(id) || "menu";
+      let normalized = normalizeScreenId(id) || "menu";
+      if (normalized === "track" && !hasActiveOrderForTrack()) {
+        normalized = "menu";
+      }
       original.call(this, normalized, tabBtn);
       if (!isApplyingPopState) {
         persistScreen(normalized, true);
@@ -141,9 +163,12 @@
       }
     })();
 
-    // Fresh open / app close-and-reopen: let Get Started splash stay visible
+    // Fresh open / app close-and-reopen: keep Get Started splash visible
     if (!hasSeenSplashThisSession()) {
-      const target = isLoggedIn ? (AUTH_LOCKED_SCREENS.has(getSavedScreen()) ? getSavedScreen() : "menu") : "login";
+      const saved = getSavedScreen();
+      const target = isLoggedIn
+        ? (AUTH_LOCKED_SCREENS.has(saved) ? (saved === "track" && !hasActiveOrderForTrack() ? "menu" : saved) : "menu")
+        : "login";
       persistScreen(target, false);
       return;
     }
@@ -152,7 +177,7 @@
       clearLoggedOutState();
     }
 
-    // Reload / Pull-to-refresh inside same session: keep current page, hide splash
+    // Reload inside same session: keep current page, hide splash
     suppressSplashForReload();
     const saved = getSavedScreen();
     if (!isLoggedIn) {
@@ -166,7 +191,10 @@
       return;
     }
 
-    const target = AUTH_LOCKED_SCREENS.has(saved) ? saved : "menu";
+    let target = AUTH_LOCKED_SCREENS.has(saved) ? saved : "menu";
+    if (target === "track" && !hasActiveOrderForTrack()) {
+      target = "menu";
+    }
     if (typeof global.showScreen === "function") {
       isApplyingPopState = true;
       global.showScreen(target);
@@ -181,6 +209,9 @@
     if (!hasSession() && AUTH_LOCKED_SCREENS.has(target)) {
       target = "login";
     }
+    if (target === "track" && !hasActiveOrderForTrack()) {
+      target = "menu";
+    }
     if (typeof global.showScreen === "function") {
       isApplyingPopState = true;
       global.showScreen(target);
@@ -193,6 +224,9 @@
     if (!target || typeof global.showScreen !== "function") return;
     if (!hasSession() && AUTH_LOCKED_SCREENS.has(target)) {
       target = "login";
+    }
+    if (target === "track" && !hasActiveOrderForTrack()) {
+      target = "menu";
     }
     isApplyingPopState = true;
     global.showScreen(target);
