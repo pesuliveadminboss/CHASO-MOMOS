@@ -57,11 +57,13 @@
     }
     .login-hero-img {
       width: 100% !important;
-      height: 220px !important;
-      object-fit: cover !important;
+      height: auto !important;
+      aspect-ratio: 16 / 9 !important;
+      max-height: 240px !important;
+      object-fit: contain !important;
       object-position: center !important;
       display: block !important;
-      background: #b91c1c;
+      background: #8e1616;
     }
     .reg-map-toolbar {
       display: flex;
@@ -404,8 +406,7 @@
       <div class="card">
         <div class="summary-line"><span>Delivery Timing</span><strong id="deliveryTimingText">15-25 mins • Ready around --:--</strong></div>
         <input id="readyTime" type="hidden" readonly />
-
-<label data-i18n="lblPayMode">Payment Mode</label>
+        <label data-i18n="lblPayMode">Payment Mode</label>
         <select id="payMode" onchange="toggleUpiBox()"><option value="COD">Cash on Delivery (COD)</option><option value="UPI">UPI (GPay / PhonePe)</option></select>
         <div id="upiBox" style="display:none;font-size:12px;color:var(--muted);margin-top:6px">
           UPI ID: <strong id="upiDisplay"></strong>
