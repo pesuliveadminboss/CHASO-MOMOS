@@ -54,6 +54,35 @@
     return fallback || key;
   }
 
+  function syncCustomerTrackVisibility() {
+    const btn = document.getElementById("drawerTrackBtn");
+    if (!btn) return;
+    let hasActive = false;
+    try {
+      if (typeof global.getActiveOrder === "function") {
+        hasActive = Boolean(global.getActiveOrder());
+      } else {
+        const raw = localStorage.getItem(STORAGE_KEYS.legacyOrders) || "[]";
+        const orders = JSON.parse(raw);
+        if (Array.isArray(orders)) {
+          hasActive = orders.some(function (o) {
+            const st = String((o && o.status) || "").toUpperCase();
+            return o && st && ["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED", "CANCELLED"].indexOf(st) === -1;
+          });
+        }
+      }
+    } catch (_) {
+      hasActive = false;
+    }
+    if (hasActive) {
+      btn.classList.add("order-active");
+      btn.style.setProperty("display", "flex", "important");
+    } else {
+      btn.classList.remove("order-active");
+      btn.style.setProperty("display", "none", "important");
+    }
+  }
+
   function clearLoginInputsAndOverlays() {
     const loginId = document.getElementById("loginId");
     const loginPin = document.getElementById("loginPin");
@@ -69,6 +98,8 @@
     const backdrop = document.getElementById("drawerBackdrop");
     if (drawer) drawer.style.display = "none";
     if (backdrop) backdrop.style.display = "none";
+
+    syncCustomerTrackVisibility();
 
     document.querySelectorAll(".modal-backdrop.open").forEach(function (m) {
       m.classList.remove("open");
@@ -357,6 +388,7 @@
       setSellerPage(state.sellerPage || "shopTiming");
       updateInboxBadge();
     }
+    syncCustomerTrackVisibility();
     if (hasActiveCustomerSession()) resetIdleTimer();
   }
 
@@ -719,6 +751,7 @@
 
   function initShell() {
     bindIdleActivityListeners();
+    syncCustomerTrackVisibility();
     renderSellerRowList();
     updateInboxBadge();
     renderIncomeSummary();
@@ -752,6 +785,7 @@
     resetIdleTimer: resetIdleTimer,
     triggerIdleAutoLock: triggerIdleAutoLock,
     clearLoginInputsAndOverlays: clearLoginInputsAndOverlays,
+    syncCustomerTrackVisibility: syncCustomerTrackVisibility,
     generateCaptcha: generateCaptcha,
     setResetMode: setResetMode,
     cancelResetMode: cancelResetMode,
