@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Chaso Momos — Order Web App</title>
-  <link rel="icon" type="image/png" href="./logo.png?v=116" />
-  <link rel="apple-touch-icon" href="./logo.png?v=116" />
+  <link rel="icon" type="image/png" href="./logo.png?v=117" />
+  <link rel="apple-touch-icon" href="./logo.png?v=117" />
   <meta property="og:title" content="Chaso Momos — Order Web App" />
   <meta property="og:description" content="Freshly steamed handmade Veg & Chicken Momos — Padiyur, Kangayam Road, Tiruppur." />
-  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=116" />
+  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=117" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="./chaso-styles.css?v=113" />
   <style>
@@ -46,9 +46,11 @@
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
     }
     .login-hero-img {
-      height: 240px !important;
-      object-fit: contain !important;
+      width: 100% !important;
+      height: 220px !important;
+      object-fit: cover !important;
       object-position: center !important;
+      display: block !important;
       background: #b91c1c;
     }
     .reg-map-toolbar {
@@ -103,9 +105,9 @@
   <img
     id="splashIntroImg"
     class="chaso-splash-img"
-    src="./splash-intro.png?v=116"
+    src="./splash-intro.png?v=117"
     alt="Chaso Momos Intro"
-    onerror="this.onerror=null;this.src='./logo.png?v=116';"
+    onerror="this.onerror=null;this.style.display='none';"
   />
   <button type="button" class="chaso-splash-cta" data-i18n="splashGetStarted" onclick="dismissSplashIntro()">GET STARTED</button>
 </div>
@@ -154,9 +156,9 @@
       <button type="button" class="drawer-btn" id="drawerBtn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
       <div class="brand-badge" id="brandLogoBadge">
         <img
-          src="./logo.png?v=116"
+          src="./logo.png?v=117"
           alt="Chaso Momos"
-          onerror="this.onerror=null;this.src='./splash-intro.png?v=116';"
+          onerror="this.onerror=null;this.style.display='none';"
         />
       </div>
       <div class="brand-text">
@@ -208,9 +210,9 @@
         <img
           id="loginHeroImg"
           class="login-hero-img"
-          src="./hero.png?v=116"
+          src="./hero.png?v=117"
           alt="Hot & Special Momos"
-          onerror="this.onerror=null;this.src='./splash-intro.png?v=116';"
+          onerror="this.onerror=null;this.style.display='none';"
         />
         <div class="login-hero-badge" data-i18n="loginHeroBadge">Fresh Handmade Daily • 100% Steamed</div>
       </div>
@@ -538,13 +540,13 @@
 <script src="./order-flow.js?v=113"></script>
 <script src="./seller-ops.js?v=113"></script>
 <script src="./app-core.js?v=113"></script>
-<script src="./app-splash.js?v=115"></script>
+<script src="./app-splash.js?v=117"></script>
 <script src="./app-shell.js?v=115"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="./tracking-live.js?v=113"></script>
 <script src="./app.js?v=113"></script>
 <script src="./app-orders.js?v=113"></script>
-<script src="./page-state.js?v=113"></script>
+<script src="./page-state.js?v=117"></script>
 <script>
   function dismissSplashIntro() {
     try { sessionStorage.setItem("chaso_splash_seen_v115", "1"); } catch (_) {}
