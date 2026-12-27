@@ -86,8 +86,14 @@
 
   function triggerIdleAutoLock() {
     if (!hasActiveCustomerSession()) return;
+    if (state.idleTimerId) {
+      clearTimeout(state.idleTimerId);
+      state.idleTimerId = null;
+    }
     try {
       localStorage.removeItem(STORAGE_KEYS.session);
+      localStorage.setItem("chaso_logged_out_v117", "1");
+      sessionStorage.setItem("chaso_splash_seen_v115", "1");
     } catch (_) {}
     global.currentUser = null;
     if (global.ChasoSplash && typeof global.ChasoSplash.markSeen === "function") {
@@ -99,21 +105,23 @@
     const staticSplash = document.getElementById("chasoSplashOverlay");
     if (staticSplash) staticSplash.classList.add("hidden");
 
-    if (typeof global.logoutUser === "function") {
-      try {
-        global.logoutUser();
-      } catch (_) {}
-    }
     clearLoginInputsAndOverlays();
-    showScreen("login");
-    if (typeof global.showScreen === "function" && !global.showScreen.__chasoPageStateWrapped) {
-      const loginSec = document.getElementById("login");
-      if (loginSec) {
-        document.querySelectorAll(".screen").forEach(function (s) { s.classList.remove("active"); });
-        loginSec.classList.add("active");
-      }
+    if (typeof global.showScreen === "function") {
+      global.showScreen("login");
+    } else {
+      showScreen("login");
     }
-    if (document.body) document.body.classList.add("login-active");
+    const loginSec = document.getElementById("login");
+    if (loginSec) {
+      document.querySelectorAll(".screen").forEach(function (s) { s.classList.remove("active"); });
+      loginSec.classList.add("active");
+    }
+    if (document.body) {
+      document.body.classList.add("login-active");
+      document.body.classList.remove("register-active");
+    }
+    const drawerBtn = document.getElementById("drawerBtn");
+    if (drawerBtn) drawerBtn.style.display = "none";
   }
 
   function resetIdleTimer() {
@@ -124,7 +132,7 @@
     }
     if (!hasActiveCustomerSession()) return;
     state.idleTimerId = setTimeout(function () {
-      if (Date.now() - state.lastActivityAt >= IDLE_LOCK_MS) {
+      if (hasActiveCustomerSession() && Date.now() - state.lastActivityAt >= IDLE_LOCK_MS) {
         triggerIdleAutoLock();
       }
     }, IDLE_LOCK_MS);
