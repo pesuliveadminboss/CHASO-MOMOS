@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Chaso Momos — Order Web App</title>
-  <link rel="icon" type="image/png" href="./logo.png?v=117" />
-  <link rel="apple-touch-icon" href="./logo.png?v=117" />
+  <link rel="icon" type="image/png" href="./logo.png?v=118" />
+  <link rel="apple-touch-icon" href="./logo.png?v=118" />
   <meta property="og:title" content="Chaso Momos — Order Web App" />
   <meta property="og:description" content="Freshly steamed handmade Veg & Chicken Momos — Padiyur, Kangayam Road, Tiruppur." />
-  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=117" />
+  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=118" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="./chaso-styles.css?v=113" />
   <style>
@@ -45,7 +45,8 @@
       cursor: pointer;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
     }
-    body.login-active #drawerBtn {
+    body.login-active #drawerBtn,
+    body.register-active #drawerBtn {
       display: none !important;
     }
     .brand-badge img {
@@ -114,7 +115,7 @@
   <img
     id="splashIntroImg"
     class="chaso-splash-img"
-    src="./splash-intro.png?v=117"
+    src="./splash-intro.png?v=118"
     alt="Chaso Momos Intro"
     onerror="this.onerror=null;this.style.display='none';"
   />
@@ -165,7 +166,7 @@
       <button type="button" class="drawer-btn" id="drawerBtn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
       <div class="brand-badge" id="brandLogoBadge">
         <img
-          src="./logo.png?v=117"
+          src="./logo.png?v=118"
           alt="Chaso Momos"
           onerror="this.onerror=null;this.style.display='none';"
         />
@@ -219,7 +220,7 @@
         <img
           id="loginHeroImg"
           class="login-hero-img"
-          src="./hero.png?v=117"
+          src="./hero.png?v=118"
           alt="Hot & Special Momos"
           onerror="this.onerror=null;this.style.display='none';"
         />
@@ -403,7 +404,8 @@
       <div class="card">
         <div class="summary-line"><span>Delivery Timing</span><strong id="deliveryTimingText">15-25 mins • Ready around --:--</strong></div>
         <input id="readyTime" type="hidden" readonly />
-        <label data-i18n="lblPayMode">Payment Mode</label>
+        
+<label data-i18n="lblPayMode">Payment Mode</label>
         <select id="payMode" onchange="toggleUpiBox()"><option value="COD">Cash on Delivery (COD)</option><option value="UPI">UPI (GPay / PhonePe)</option></select>
         <div id="upiBox" style="display:none;font-size:12px;color:var(--muted);margin-top:6px">
           UPI ID: <strong id="upiDisplay"></strong>
@@ -599,9 +601,11 @@
   }
   function syncLoginHeaderState() {
     const loginActive = Boolean(document.getElementById("login")?.classList.contains("active"));
+    const regActive = Boolean(document.getElementById("register")?.classList.contains("active"));
     document.body.classList.toggle("login-active", loginActive);
+    document.body.classList.toggle("register-active", regActive);
     const drawerBtn = document.getElementById("drawerBtn");
-    if (drawerBtn && loginActive) drawerBtn.style.display = "none";
+    if (drawerBtn && (loginActive || regActive)) drawerBtn.style.display = "none";
   }
   function toggleLoginPinVisibility() {
     const inp = document.getElementById("loginPin");
