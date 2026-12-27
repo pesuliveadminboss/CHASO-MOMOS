@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Chaso Momos — Order Web App</title>
-  <link rel="icon" type="image/png" href="./logo.png?v=119" />
-  <link rel="apple-touch-icon" href="./logo.png?v=119" />
+  <link rel="icon" type="image/png" href="./logo.png?v=120" />
+  <link rel="apple-touch-icon" href="./logo.png?v=120" />
   <meta property="og:title" content="Chaso Momos — Order Web App" />
   <meta property="og:description" content="Freshly steamed handmade Veg & Chicken Momos — Padiyur, Kangayam Road, Tiruppur." />
-  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=119" />
+  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=120" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="./chaso-styles.css?v=119" />
+  <link rel="stylesheet" href="./chaso-styles.css?v=120" />
   <style>
     /* Full-Bleed Splash Screen — No Green Borders */
     .chaso-splash-overlay {
@@ -164,7 +164,7 @@
   <img
     id="splashIntroImg"
     class="chaso-splash-img"
-    src="./splash-intro.png?v=119"
+    src="./splash-intro.png?v=120"
     alt="Chaso Momos Intro"
     onerror="this.onerror=null;this.style.display='none';"
   />
@@ -178,10 +178,9 @@
     <button type="button" class="btn btn-outline btn-sm" onclick="toggleDrawer(false)">✕</button>
   </div>
   <div class="drawer-profile-box" onclick="editProfilePrompt()">
-    <div class="drawer-avatar" id="drawerAvatar">CM</div>
     <div style="min-width:0;flex:1">
       <div id="drawerUserInfo" style="font-weight:800;font-size:13px">Customer</div>
-      <div style="font-size:11px;color:var(--muted)">Tap to edit profile &amp; DP</div>
+      <div style="font-size:11px;color:var(--muted)">Tap to edit profile details</div>
     </div>
   </div>
   <div class="drawer-nav-list">
@@ -212,7 +211,7 @@
       <button type="button" class="drawer-btn" id="drawerBtn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
       <div class="brand-badge" id="brandLogoBadge">
         <img
-          src="./logo.png?v=119"
+          src="./logo.png?v=120"
           alt="Chaso Momos"
           onerror="this.onerror=null;this.style.display='none';"
         />
@@ -265,7 +264,7 @@
         <img
           id="loginHeroImg"
           class="login-hero-img"
-          src="./hero.png?v=119"
+          src="./hero.png?v=120"
           alt="Hot & Special Momos"
           onerror="this.onerror=null;this.style.display='none';"
         />
@@ -342,18 +341,11 @@
 
     <!-- 3. MENU -->
     <section id="menu" class="screen">
-      <div class="store-meta-strip">
-        <div>
-          <strong style="color:#1c1917;font-size:13px">Padiyur, Kangayam Road</strong>
-          <div style="color:var(--muted);font-size:11px">15-25 min • 0-5 km Free Delivery</div>
-        </div>
-        <span class="store-rating" id="storeRatingBadge">★ 4.8</span>
-      </div>
-      <div class="banner" data-i18n="menuBanner">Freshly steamed handmade momos. 0-5 km Free; 5-10 km ₹10/km; 10-20 km ₹15/km; Max 20 km radius.</div>
       <div class="menu-filter-bar" id="menuFilterBar">
         <button type="button" class="menu-chip active" data-filter="ALL" onclick="setMenuFilter('ALL',this)">All</button>
         <button type="button" class="menu-chip" data-filter="VEG" onclick="setMenuFilter('VEG',this)">Veg</button>
         <button type="button" class="menu-chip" data-filter="NON_VEG" onclick="setMenuFilter('NON_VEG',this)">Non-Veg</button>
+        <button type="button" class="menu-chip" data-filter="COMBO" onclick="setMenuFilter('COMBO',this)">Combo</button>
         <button type="button" class="menu-chip" data-filter="BESTSELLER" onclick="setMenuFilter('BESTSELLER',this)">Best Seller</button>
       </div>
       <div id="menuItemsWrap"></div>
@@ -568,40 +560,38 @@
   </div>
 </div>
 
-<!-- Profile & DP Modal -->
+<!-- Profile Modal (No Photo/DP) -->
 <div class="modal-backdrop" id="profileModal">
   <div class="modal-card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-      <strong>Profile &amp; Photo (DP)</strong>
+      <strong>Profile</strong>
       <button type="button" class="btn btn-outline btn-sm" onclick="closeProfileModal()">✕</button>
     </div>
-    <div class="profile-dp-row">
-      <div class="profile-dp-preview" id="profileDpPreview">CM</div>
-      <div style="flex:1">
-        <input type="file" id="profileDpInput" accept="image/*" onchange="handleCustomerDpUpload(this)" />
-      </div>
-    </div>
     <label>Full Name</label>
-    <input id="profileNameInput" />
+    <input id="profileNameInput" placeholder="Enter Full Name" />
     <label>Phone Number</label>
-    <input id="profilePhoneInput" type="tel" maxlength="10" />
+    <input id="profilePhoneInput" type="tel" maxlength="10" readonly style="background:#f3f4f6;color:#4b5563" />
+    <label>Email ID (Optional)</label>
+    <input id="profileEmailInput" type="email" placeholder="Enter Email ID" />
+    <label>Alternate Phone Number (Optional)</label>
+    <input id="profileAltPhoneInput" type="tel" maxlength="10" placeholder="10-digit Alternate Phone" />
     <button type="button" class="btn btn-green" onclick="saveCustomerProfileModal()">Save Profile</button>
   </div>
 </div>
 
-<script src="./config.js?v=119"></script>
-<script src="./i18n-data.js?v=119"></script>
-<script src="./delivery-engine.js?v=119"></script>
-<script src="./order-flow.js?v=119"></script>
-<script src="./seller-ops.js?v=119"></script>
-<script src="./app-core.js?v=119"></script>
-<script src="./app-splash.js?v=119"></script>
-<script src="./app-shell.js?v=119"></script>
+<script src="./config.js?v=120"></script>
+<script src="./i18n-data.js?v=120"></script>
+<script src="./delivery-engine.js?v=120"></script>
+<script src="./order-flow.js?v=120"></script>
+<script src="./seller-ops.js?v=120"></script>
+<script src="./app-core.js?v=120"></script>
+<script src="./app-splash.js?v=120"></script>
+<script src="./app-shell.js?v=120"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="./tracking-live.js?v=119"></script>
-<script src="./app.js?v=119"></script>
-<script src="./app-orders.js?v=119"></script>
-<script src="./page-state.js?v=119"></script>
+<script src="./tracking-live.js?v=120"></script>
+<script src="./app.js?v=120"></script>
+<script src="./app-orders.js?v=120"></script>
+<script src="./page-state.js?v=120"></script>
 <script>
   function showSplashIntro() {
     const overlay = document.getElementById("chasoSplashOverlay");
@@ -685,20 +675,9 @@
       }
     }
   }
-  function syncCustomerDpUi() {
-    const phone = (currentUser && currentUser.phone) || localStorage.getItem("chaso_session_v1") || "default";
-    const dp = localStorage.getItem("chaso_cust_dp_" + phone) || "";
-    const initial = ((currentUser && currentUser.name) || "C")[0].toUpperCase();
-    const html = dp ? `<img src="${dp}" alt="DP" />` : initial;
-    ["drawerAvatar", "profileDpPreview"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.innerHTML = html;
-    });
-  }
   function toggleDrawer(open) {
     if (open && !currentUser && !localStorage.getItem("chaso_session_v1")) return;
     syncTrackDrawerVisibility();
-    syncCustomerDpUi();
     const backdrop = document.getElementById("drawerBackdrop");
     const drawer = document.getElementById("sideDrawer");
     if (backdrop) backdrop.style.display = open ? "block" : "none";
@@ -710,35 +689,50 @@
   }
   function editProfilePrompt() {
     toggleDrawer(false);
-    syncCustomerDpUi();
+    const phone = (currentUser && currentUser.phone) || localStorage.getItem("chaso_session_v1") || "";
+    const extra = (function () {
+      try { return JSON.parse(localStorage.getItem("chaso_profile_extra_" + phone) || "{}"); } catch { return {}; }
+    })();
     const nEl = document.getElementById("profileNameInput");
     const pEl = document.getElementById("profilePhoneInput");
+    const eEl = document.getElementById("profileEmailInput");
+    const aEl = document.getElementById("profileAltPhoneInput");
     if (nEl) nEl.value = (currentUser && currentUser.name) || "";
-    if (pEl) pEl.value = (currentUser && currentUser.phone) || "";
+    if (pEl) pEl.value = phone;
+    if (eEl) eEl.value = (currentUser && currentUser.email) || extra.email || "";
+    if (aEl) aEl.value = (currentUser && currentUser.altPhone) || extra.altPhone || "";
     document.getElementById("profileModal")?.classList.add("open");
   }
   function closeProfileModal() {
     document.getElementById("profileModal")?.classList.remove("open");
   }
-  function handleCustomerDpUpload(input) {
-    const file = input && input.files && input.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function () {
-      const phone = (currentUser && currentUser.phone) || localStorage.getItem("chaso_session_v1") || "default";
-      localStorage.setItem("chaso_cust_dp_" + phone, String(reader.result || ""));
-      syncCustomerDpUi();
-    };
-    reader.readAsDataURL(file);
-  }
   function saveCustomerProfileModal() {
-    const name = document.getElementById("profileNameInput")?.value || "";
-    const phone = document.getElementById("profilePhoneInput")?.value || "";
+    const name = (document.getElementById("profileNameInput")?.value || "").trim();
+    const phone = (document.getElementById("profilePhoneInput")?.value || (currentUser && currentUser.phone) || "").trim();
+    const email = (document.getElementById("profileEmailInput")?.value || "").trim();
+    const altPhone = (document.getElementById("profileAltPhoneInput")?.value || "").trim();
+
     if (window.updateChasoProfile && window.updateChasoProfile(name, phone)) {
-      syncCustomerDpUi();
-      closeProfileModal();
-      alert("Profile updated!");
+      // handled below too
+    } else if (currentUser) {
+      currentUser.name = name || currentUser.name;
     }
+
+    if (currentUser) {
+      currentUser.email = email;
+      currentUser.altPhone = altPhone;
+      try {
+        localStorage.setItem("chaso_profile_extra_" + phone, JSON.stringify({ email, altPhone }));
+      } catch (_) {}
+      if (typeof window.syncUserToCloud === "function") {
+        window.syncUserToCloud(currentUser).catch(() => {});
+      }
+    }
+
+    const info = document.getElementById("drawerUserInfo");
+    if (info && currentUser) info.textContent = `${currentUser.name} • ${currentUser.phone}`;
+    closeProfileModal();
+    alert("Profile updated!");
   }
   function populateRegSecurityQuestions() {
     const sel = document.getElementById("regSecurityQuestion");
@@ -773,7 +767,6 @@
   window.addEventListener("DOMContentLoaded", function () {
     populateRegSecurityQuestions();
     syncTrackDrawerVisibility();
-    syncCustomerDpUi();
     syncLoginHeaderState();
     const tickerEl = document.getElementById("chasoTickerText");
     if (tickerEl && window.CHASO_DELIVERY_ENGINE) {
@@ -830,7 +823,7 @@
           localStorage.setItem("chaso_menu_items_v1", JSON.stringify(d.items));
           if (typeof renderMenuCards === "function") renderMenuCards();
         }
-       }, (err) => console.warn("Menu sync notice:", err.message));
+      }, (err) => console.warn("Menu sync notice:", err.message));
 
       onSnapshot(collection(db, "orders"), (snap) => {
         snap.docChanges().forEach((chg) => {
