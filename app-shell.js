@@ -1,5 +1,5 @@
 // Chaso Momos - Shell, Reset PIN Flow, Seller Drawer, Pages, Inbox & Alerts
-// Version: v108-unified
+// Version: v115-unified
 
 (function (global) {
   "use strict";
@@ -16,7 +16,7 @@
     session: "chaso_session_v1"
   };
 
-  const IDLE_LOCK_MS = 60000; // 1 minute idle auto-lock
+  const IDLE_LOCK_MS = 5 * 60 * 1000; // 5 minutes idle auto-lock
 
   const PUBLIC_SCREENS = ["splash", "login", "register", "resetPin", "customerApp", "sellerLogin", "sellerApp"];
 
@@ -90,6 +90,15 @@
       localStorage.removeItem(STORAGE_KEYS.session);
     } catch (_) {}
     global.currentUser = null;
+    if (global.ChasoSplash && typeof global.ChasoSplash.markSeen === "function") {
+      global.ChasoSplash.markSeen();
+    }
+    if (global.ChasoSplash && typeof global.ChasoSplash.hide === "function") {
+      global.ChasoSplash.hide();
+    }
+    const staticSplash = document.getElementById("chasoSplashOverlay");
+    if (staticSplash) staticSplash.classList.add("hidden");
+
     if (typeof global.logoutUser === "function") {
       try {
         global.logoutUser();
@@ -723,12 +732,11 @@
         }
       });
     }
-    if (!isSellerPage) showScreen("login");
     if (hasActiveCustomerSession()) resetIdleTimer();
   }
 
   global.ChasoShell = {
-    version: "v108-unified",
+    version: "v115-unified",
     idleLockMs: IDLE_LOCK_MS,
     init: initShell,
     showScreen: showScreen,
