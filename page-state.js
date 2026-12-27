@@ -20,6 +20,7 @@
   ]);
 
   let isApplyingPopState = false;
+  let hasRestoredInitialScreen = false;
 
   function normalizeScreenId(raw) {
     const clean = String(raw || "")
@@ -37,18 +38,9 @@
     }
   }
 
-  function hasActiveOrderForTrack() {
+  function wasLoggedOut() {
     try {
-      if (typeof global.getActiveOrder === "function") {
-        return !!global.getActiveOrder();
-      }
-      const raw = localStorage.getItem("chaso_active_order_v1") || localStorage.getItem("chaso_orders_v1");
-      if (!raw) return false;
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed.some((o) => o && !/delivered|confirmed|cancelled/i.test(String(o.status || "")));
-      }
-      return !!(parsed && parsed.id && !/delivered|confirmed|cancelled/i.test(String(parsed.status || "")));
+      return localStorage.getItem(LOGGED_OUT_KEY) === "1";
     } catch {
       return false;
     }
@@ -57,6 +49,24 @@
   function hasSeenSplashThisSession() {
     try {
       return sessionStorage.getItem(SPLASH_SESSION_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function hasActiveOrderForTrack() {
+    try {
+      if (typeof global.getActiveOrder === "function") {
+        return !!global.getActiveOrder();
+      }
+      const raw = localStorage.getItem("chaso_orders_v1");
+      if (!raw) return false;
+      const orders = JSON.parse(raw);
+      if (!Array.isArray(orders)) return false;
+      return orders.some((o) => {
+        const st = String((o && o.status) || "").toUpperCase();
+        return o && !["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED", "CANCELLED"].includes(st);
+      });
     } catch {
       return false;
     }
@@ -96,7 +106,7 @@
       const fromStorage = normalizeScreenId(localStorage.getItem(STORAGE_KEY));
       if (fromStorage) return fromStorage;
     } catch {}
-    return "menu";
+    return "login";
   }
 
   function persistScreen(screenId, pushHistory) {
@@ -122,21 +132,43 @@
     }
   }
 
+  function applyScreenWithoutGlitch(target, tabBtn) {
+    const original = global.showScreen && global.showScreen.__rawShowScreen;
+    isApplyingPopState = true;
+    try {
+      if (typeof original === "function") {
+        original.call(global, target, tabBtn);
+      } else if (typeof global.showScreen === "function") {
+        global.showScreen(target, tabBtn);
+      }
+    } finally {
+      isApplyingPopState = false;
+    }
+    persistScreen(target, false);
+  }
+
   function wrapShowScreen() {
     const original = global.showScreen;
     if (typeof original !== "function" || original.__chasoPageStateWrapped) return;
 
     const wrapped = function (id, tabBtn) {
-      let normalized = normalizeScreenId(id) || "menu";
+      let normalized = normalizeScreenId(id) || "login";
+      const loggedIn = hasSession();
+
+      if (AUTH_LOCKED_SCREENS.has(normalized) && !loggedIn) {
+        normalized = "login";
+      }
       if (normalized === "track" && !hasActiveOrderForTrack()) {
         normalized = "menu";
       }
+
       original.call(this, normalized, tabBtn);
       if (!isApplyingPopState) {
         persistScreen(normalized, true);
       }
     };
     wrapped.__chasoPageStateWrapped = true;
+    wrapped.__rawShowScreen = original;
     global.showScreen = wrapped;
   }
 
@@ -147,97 +179,69 @@
     const wrappedLogout = function () {
       markLoggedOutState();
       const result = originalLogout.apply(this, arguments);
-      persistScreen("login", false);
+      applyScreenWithoutGlitch("login");
       return result;
     };
     wrappedLogout.__chasoPageStateWrapped = true;
     global.logoutUser = wrappedLogout;
   }
 
-  function restoreAfterAuthCheck(isLoggedIn) {
-    const wasExplicitlyLoggedOut = (function () {
-      try {
-        return localStorage.getItem(LOGGED_OUT_KEY) === "1";
-      } catch {
-        return false;
-      }
-    })();
+  function restoreAfterAuthCheck() {
+    if (hasRestoredInitialScreen) return;
+    hasRestoredInitialScreen = true;
 
-    // Fresh open / app close-and-reopen: keep Get Started splash visible
-    if (!hasSeenSplashThisSession()) {
-      const saved = getSavedScreen();
-      const target = isLoggedIn
-        ? (AUTH_LOCKED_SCREENS.has(saved) ? (saved === "track" && !hasActiveOrderForTrack() ? "menu" : saved) : "menu")
-        : "login";
-      persistScreen(target, false);
-      return;
-    }
-
-    if (isLoggedIn) {
-      clearLoggedOutState();
-    }
-
-    // Reload inside same session: keep current page, hide splash
-    suppressSplashForReload();
+    const loggedIn = hasSession();
+    const loggedOut = wasLoggedOut();
     const saved = getSavedScreen();
-    if (!isLoggedIn) {
-      const target = !wasExplicitlyLoggedOut && saved === "register" ? "register" : "login";
-      if (typeof global.showScreen === "function") {
-        isApplyingPopState = true;
-        global.showScreen(target);
-        isApplyingPopState = false;
-      }
-      persistScreen(target, false);
+
+    // Logout ஆன பிறகோ அல்லது முதல் தடவையோ: Login/Register தான் வரணும்
+    if (!loggedIn || loggedOut) {
+      const target = !loggedOut && saved === "register" ? "register" : "login";
+      applyScreenWithoutGlitch(target);
       return;
     }
 
+    // Session இருக்கும்போது reload பண்ணா அதே பேஜ்லயே இருக்கணும்
+    suppressSplashForReload();
     let target = AUTH_LOCKED_SCREENS.has(saved) ? saved : "menu";
     if (target === "track" && !hasActiveOrderForTrack()) {
       target = "menu";
     }
-    if (typeof global.showScreen === "function") {
-      isApplyingPopState = true;
-      global.showScreen(target);
-      isApplyingPopState = false;
-    }
-    persistScreen(target, false);
+    applyScreenWithoutGlitch(target);
   }
 
   global.addEventListener("popstate", (event) => {
     const stateScreen = event && event.state && normalizeScreenId(event.state.screen);
-    let target = stateScreen || getSavedScreen() || "menu";
+    let target = stateScreen || getSavedScreen() || "login";
     if (!hasSession() && AUTH_LOCKED_SCREENS.has(target)) {
       target = "login";
     }
     if (target === "track" && !hasActiveOrderForTrack()) {
       target = "menu";
     }
-    if (typeof global.showScreen === "function") {
-      isApplyingPopState = true;
-      global.showScreen(target);
-      isApplyingPopState = false;
-    }
+    applyScreenWithoutGlitch(target);
   });
 
   global.addEventListener("hashchange", () => {
     let target = normalizeScreenId(global.location.hash);
-    if (!target || typeof global.showScreen !== "function") return;
+    if (!target) return;
     if (!hasSession() && AUTH_LOCKED_SCREENS.has(target)) {
       target = "login";
     }
     if (target === "track" && !hasActiveOrderForTrack()) {
       target = "menu";
     }
-    isApplyingPopState = true;
-    global.showScreen(target);
-    isApplyingPopState = false;
+    applyScreenWithoutGlitch(target);
   });
 
   global.addEventListener("DOMContentLoaded", () => {
     wrapShowScreen();
     wrapLogoutUser();
-    const loggedIn = hasSession();
-    setTimeout(() => restoreAfterAuthCheck(loggedIn), 60);
+    restoreAfterAuthCheck();
+    setTimeout(() => {
+      hasRestoredInitialScreen = false;
+      restoreAfterAuthCheck();
+    }, 80);
   });
 
   global.CHASO_PAGE_STATE = {
