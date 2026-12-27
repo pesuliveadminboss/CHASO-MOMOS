@@ -65,6 +65,23 @@
       display: block !important;
       background: #8e1616;
     }
+    .login-hero-badge {
+      position: static !important;
+      inset: auto !important;
+      transform: none !important;
+      margin: 0 !important;
+      width: 100% !important;
+      max-width: none !important;
+      border-radius: 0 0 14px 14px !important;
+      text-align: center !important;
+      padding: 8px 12px !important;
+      display: block !important;
+      background: #1c1917 !important;
+      color: #fff8e7 !important;
+      font-size: 12px !important;
+      font-weight: 800 !important;
+      box-sizing: border-box !important;
+    }
     .reg-map-toolbar {
       display: flex;
       gap: 8px;
@@ -158,7 +175,7 @@
     </button>
   </div>
   <div class="drawer-footer">
-    <button type="button" class="drawer-logout-btn" data-i18n="drawerLogout" onclick="toggleDrawer(false);logoutUser()">Logout</button>
+    <button type="button" class="drawer-logout-btn" data-i18n="drawerLogout" onclick="toggleDrawer(false);logoutUser();showSplashIntro();">Logout</button>
   </div>
 </aside>
 
@@ -212,7 +229,7 @@
     <button data-i18n="tabTrack" onclick="showScreen('track',this)">Track</button>
     <button data-i18n="tabHistory" onclick="showScreen('history',this)">History</button>
     <button data-i18n="tabAddresses" onclick="showScreen('addresses',this)">Address</button>
-    <button data-i18n="tabLogout" onclick="logoutUser()">Logout</button>
+    <button data-i18n="tabLogout" onclick="logoutUser();showSplashIntro();">Logout</button>
   </div>
 
   <main>
@@ -560,10 +577,20 @@
 <script src="./app-orders.js?v=113"></script>
 <script src="./page-state.js?v=118"></script>
 <script>
-  function dismissSplashIntro() {
-    try { sessionStorage.setItem("chaso_splash_seen_v115", "1"); } catch (_) {}
+  function showSplashIntro() {
     const overlay = document.getElementById("chasoSplashOverlay");
-    if (overlay) overlay.classList.add("hidden");
+    if (overlay) {
+      overlay.classList.remove("hidden");
+      overlay.style.display = "flex";
+    }
+    try { sessionStorage.removeItem("chaso_splash_seen_v115"); } catch (_) {}
+  }
+  function dismissSplashIntro() {
+    const overlay = document.getElementById("chasoSplashOverlay");
+    if (overlay) {
+      overlay.classList.add("hidden");
+      overlay.style.display = "none";
+    }
     if (window.ChasoSplash && typeof window.ChasoSplash.hide === "function") {
       window.ChasoSplash.hide();
     }
@@ -722,13 +749,7 @@
     if (tickerEl && window.CHASO_DELIVERY_ENGINE) {
       tickerEl.textContent = window.CHASO_DELIVERY_ENGINE.buildTickerText();
     }
-    const seen = (function () {
-      try { return sessionStorage.getItem("chaso_splash_seen_v115") === "1"; } catch (_) { return false; }
-    })();
-    if (seen) {
-      const staticOverlay = document.getElementById("chasoSplashOverlay");
-      if (staticOverlay) staticOverlay.classList.add("hidden");
-    }
+    showSplashIntro();
     if (window.ChasoSplash) {
       window.ChasoSplash.init({
         onGetStarted: function () {
