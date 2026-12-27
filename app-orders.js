@@ -1,3 +1,8 @@
+function isOrderCompletedOrClosed(status) {
+  const s = String(status || "").toUpperCase();
+  return ["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED", "CANCELLED"].includes(s);
+}
+
 function getActiveOrder() {
   const orders = readJ(K.orders, []);
   const phoneNorm = currentUser ? normalizePhone(currentUser.phone) : normalizePhone(localStorage.getItem(K.session));
@@ -7,12 +12,12 @@ function getActiveOrder() {
 
   if (activeOrderId) {
     const found = mine.find((o) => o.id === activeOrderId);
-    if (found && !["DELIVERED", "CANCELLED"].includes(String(found.status || "").toUpperCase())) {
+    if (found && !isOrderCompletedOrClosed(found.status)) {
       return found;
     }
   }
 
-  const active = mine.find((o) => !["DELIVERED", "CANCELLED"].includes(String(o.status || "").toUpperCase()));
+  const active = mine.find((o) => !isOrderCompletedOrClosed(o.status));
   return active || null;
 }
 
@@ -282,7 +287,7 @@ function submitHistoryOrderRating(orderId) {
   const order = orders.find((o) => String(o.id) === String(orderId));
   if (!order) return;
   const st = String(order.status || "").toUpperCase();
-  if (st !== "DELIVERED" && st !== "CANCELLED") return;
+  if (!isOrderCompletedOrClosed(st)) return;
 
   const selectedStars = Number(historyDraftRatings[orderId] || 5);
   const commentEl = document.getElementById(`histReviewComment_${orderId}`);
@@ -332,12 +337,13 @@ function renderHistory() {
 
   listEl.innerHTML = orders.map((o) => {
     const upperStatus = String(o.status || "PLACED").toUpperCase();
-    const st = upperStatus === "DELIVERED" && flow
-      ? flow.getDeliveredLabel(o, currentLang)
+    const isConfirmedDelivered = ["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED"].includes(upperStatus);
+    const st = isConfirmedDelivered
+      ? (flow ? flow.getDeliveredLabel(o, currentLang) : "Confirmed")
       : upperStatus;
     const payTag = String(o.paymentStatus || "").toUpperCase() === "PAID" ? "PAID via UPI" : (o.payMode || "COD");
     const itemsSummary = (o.items || []).map((x) => `${x.name} x${x.qty}`).join(" • ");
-    const canRate = upperStatus === "DELIVERED" || upperStatus === "CANCELLED";
+    const canRate = isOrderCompletedOrClosed(upperStatus);
     const existingReview = reviews.find((r) => String(r.orderId) === String(o.id));
     const draftStar = Number(historyDraftRatings[o.id] || (existingReview && existingReview.rating) || 0);
     const createdLabel = o.createdAt ? new Date(o.createdAt).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
@@ -401,10 +407,25 @@ window.onCloudOrderStatusUpdate = function (cloudOrder) {
   if (!cloudOrder || !cloudOrder.id) return;
   const orders = readJ(K.orders, []);
   const idx = orders.findIndex((o) => String(o.id) === String(cloudOrder.id));
+  const prevStatus = idx >= 0 ? String(orders[idx].status || "").toUpperCase() : "";
+  const nextStatus = String(cloudOrder.status || "").toUpperCase();
+
   if (idx >= 0) orders[idx] = Object.assign({}, orders[idx], cloudOrder);
   else orders.unshift(cloudOrder);
   writeJ(K.orders, orders);
+
   if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
+
+  const myPhone = currentUser ? normalizePhone(currentUser.phone) : normalizePhone(localStorage.getItem(K.session));
+  const isMyOrder = !myPhone || normalizePhone(cloudOrder.customerPhone) === myPhone;
+  const justConfirmed = isMyOrder && !isOrderCompletedOrClosed(prevStatus) && ["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED"].includes(nextStatus);
+
+  if (justConfirmed) {
+    activeOrderId = null;
+    if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
+    if (typeof showScreen === "function") showScreen("history");
+  }
+
   renderTrack();
   renderHistory();
 };
@@ -419,6 +440,10 @@ window.addEventListener("storage", (e) => {
   }
   if (e.key === "chaso_orders_v1") {
     if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
+    const active = getActiveOrder();
+    if (!active && document.getElementById("track")?.classList.contains("active")) {
+      showScreen("history");
+    }
     if (document.getElementById("track")?.classList.contains("active")) renderTrack();
     if (document.getElementById("history")?.classList.contains("active")) renderHistory();
   }
