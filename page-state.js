@@ -1,6 +1,7 @@
 (function (global) {
   const STORAGE_KEY = "chaso_active_screen_v1";
   const SPLASH_SESSION_KEY = "chaso_splash_seen_v115";
+  const LOGGED_OUT_KEY = "chaso_logged_out_v117";
   const VALID_SCREENS = new Set([
     "login",
     "register",
@@ -28,6 +29,14 @@
     return VALID_SCREENS.has(clean) ? clean : "";
   }
 
+  function hasSeenSplashThisSession() {
+    try {
+      return sessionStorage.getItem(SPLASH_SESSION_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
   function suppressSplashForReload() {
     try {
       sessionStorage.setItem(SPLASH_SESSION_KEY, "1");
@@ -37,6 +46,20 @@
     if (global.ChasoSplash && typeof global.ChasoSplash.hide === "function") {
       global.ChasoSplash.hide();
     }
+  }
+
+  function markLoggedOutState() {
+    try {
+      localStorage.setItem(LOGGED_OUT_KEY, "1");
+      sessionStorage.setItem(SPLASH_SESSION_KEY, "1");
+    } catch {}
+    suppressSplashForReload();
+  }
+
+  function clearLoggedOutState() {
+    try {
+      localStorage.removeItem(LOGGED_OUT_KEY);
+    } catch {}
   }
 
   function getSavedScreen() {
@@ -55,6 +78,9 @@
 
     try {
       localStorage.setItem(STORAGE_KEY, target);
+      if (AUTH_LOCKED_SCREENS.has(target)) {
+        localStorage.removeItem(LOGGED_OUT_KEY);
+      }
     } catch {}
 
     const desiredHash = `#${target}`;
@@ -84,11 +110,45 @@
     global.showScreen = wrapped;
   }
 
+  function wrapLogoutUser() {
+    const originalLogout = global.logoutUser;
+    if (typeof originalLogout !== "function" || originalLogout.__chasoPageStateWrapped) return;
+
+    const wrappedLogout = function () {
+      markLoggedOutState();
+      const result = originalLogout.apply(this, arguments);
+      persistScreen("login", false);
+      return result;
+    };
+    wrappedLogout.__chasoPageStateWrapped = true;
+    global.logoutUser = wrappedLogout;
+  }
+
   function restoreAfterAuthCheck(isLoggedIn) {
+    const wasExplicitlyLoggedOut = (function () {
+      try {
+        return localStorage.getItem(LOGGED_OUT_KEY) === "1";
+      } catch {
+        return false;
+      }
+    })();
+
+    // Fresh open / app close-and-reopen: let Get Started splash stay visible
+    if (!hasSeenSplashThisSession()) {
+      const target = isLoggedIn ? (AUTH_LOCKED_SCREENS.has(getSavedScreen()) ? getSavedScreen() : "menu") : "login";
+      persistScreen(target, false);
+      return;
+    }
+
+    if (isLoggedIn) {
+      clearLoggedOutState();
+    }
+
+    // Reload / Pull-to-refresh inside same session: keep current page, hide splash
     suppressSplashForReload();
     const saved = getSavedScreen();
     if (!isLoggedIn) {
-      const target = saved === "register" ? "register" : "login";
+      const target = !wasExplicitlyLoggedOut && saved === "register" ? "register" : "login";
       if (typeof global.showScreen === "function") {
         isApplyingPopState = true;
         global.showScreen(target);
@@ -127,16 +187,21 @@
 
   global.addEventListener("DOMContentLoaded", () => {
     wrapShowScreen();
+    wrapLogoutUser();
     const hasSession = !!String(localStorage.getItem("chaso_session_v1") || "").trim();
     setTimeout(() => restoreAfterAuthCheck(hasSession), 60);
   });
 
   global.CHASO_PAGE_STATE = {
     STORAGE_KEY,
+    LOGGED_OUT_KEY,
+    hasSeenSplashThisSession,
     getSavedScreen,
     persistScreen,
     wrapShowScreen,
+    wrapLogoutUser,
+    markLoggedOutState,
+    clearLoggedOutState,
     restoreAfterAuthCheck
   };
 })(window);
-
