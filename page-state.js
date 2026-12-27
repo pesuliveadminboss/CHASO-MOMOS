@@ -1,5 +1,6 @@
 (function (global) {
   const STORAGE_KEY = "chaso_active_screen_v1";
+  const SPLASH_SESSION_KEY = "chaso_splash_seen_v115";
   const VALID_SCREENS = new Set([
     "login",
     "register",
@@ -27,6 +28,17 @@
     return VALID_SCREENS.has(clean) ? clean : "";
   }
 
+  function suppressSplashForReload() {
+    try {
+      sessionStorage.setItem(SPLASH_SESSION_KEY, "1");
+    } catch {}
+    const staticSplash = document.getElementById("chasoSplashOverlay");
+    if (staticSplash) staticSplash.classList.add("hidden");
+    if (global.ChasoSplash && typeof global.ChasoSplash.hide === "function") {
+      global.ChasoSplash.hide();
+    }
+  }
+
   function getSavedScreen() {
     const fromHash = normalizeScreenId(global.location.hash);
     if (fromHash) return fromHash;
@@ -35,19 +47,6 @@
       if (fromStorage) return fromStorage;
     } catch {}
     return "menu";
-  }
-
-  function syncUiState(screenId) {
-    const isLogin = screenId === "login";
-    if (global.document && global.document.body) {
-      global.document.body.classList.toggle("login-active", isLogin);
-    }
-    if (typeof global.syncLoginHeaderState === "function") {
-      global.syncLoginHeaderState();
-    }
-    if (typeof global.syncGlobalTicker === "function") {
-      global.syncGlobalTicker();
-    }
   }
 
   function persistScreen(screenId, pushHistory) {
@@ -68,7 +67,6 @@
         global.location.hash = desiredHash;
       }
     }
-    syncUiState(target);
   }
 
   function wrapShowScreen() {
@@ -80,8 +78,6 @@
       original.call(this, normalized, tabBtn);
       if (!isApplyingPopState) {
         persistScreen(normalized, true);
-      } else {
-        syncUiState(normalized);
       }
     };
     wrapped.__chasoPageStateWrapped = true;
@@ -89,6 +85,7 @@
   }
 
   function restoreAfterAuthCheck(isLoggedIn) {
+    suppressSplashForReload();
     const saved = getSavedScreen();
     if (!isLoggedIn) {
       const target = saved === "register" ? "register" : "login";
@@ -118,7 +115,6 @@
       global.showScreen(target);
       isApplyingPopState = false;
     }
-    syncUiState(target);
   });
 
   global.addEventListener("hashchange", () => {
@@ -127,7 +123,6 @@
     isApplyingPopState = true;
     global.showScreen(target);
     isApplyingPopState = false;
-    syncUiState(target);
   });
 
   global.addEventListener("DOMContentLoaded", () => {
