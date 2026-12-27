@@ -594,13 +594,17 @@
 <script src="./page-state.js?v=120"></script>
 <script>
   function showSplashIntro() {
+    try { sessionStorage.removeItem("chaso_splash_seen_v115"); } catch (_) {}
     const overlay = document.getElementById("chasoSplashOverlay");
     if (overlay) {
       overlay.classList.remove("hidden");
       overlay.style.display = "flex";
     }
+    if (window.ChasoSplash && typeof window.ChasoSplash.hide === "function") {
+      window.ChasoSplash.hide();
+    }
   }
-  function dismissSplashIntro() {
+  function hideAllSplashOverlays() {
     const overlay = document.getElementById("chasoSplashOverlay");
     if (overlay) {
       overlay.classList.add("hidden");
@@ -609,8 +613,17 @@
     if (window.ChasoSplash && typeof window.ChasoSplash.hide === "function") {
       window.ChasoSplash.hide();
     }
-    if (typeof currentUser !== "undefined" && currentUser) showScreen("menu");
-    else showScreen("login");
+  }
+  function dismissSplashIntro() {
+    try { sessionStorage.setItem("chaso_splash_seen_v115", "1"); } catch (_) {}
+    hideAllSplashOverlays();
+    const hasSession = Boolean(localStorage.getItem("chaso_session_v1"));
+    const loggedOut = localStorage.getItem("chaso_logged_out_v117") === "1";
+    if (!loggedOut && hasSession && typeof currentUser !== "undefined" && currentUser) {
+      showScreen("menu");
+    } else {
+      showScreen("login");
+    }
     syncLoginHeaderState();
   }
   const _origOpenRegFullscreenMap = typeof openRegFullscreenMap === "function" ? openRegFullscreenMap : null;
@@ -771,40 +784,23 @@
     if (tickerEl && window.CHASO_DELIVERY_ENGINE) {
       tickerEl.textContent = window.CHASO_DELIVERY_ENGINE.buildTickerText();
     }
-    const savedScreen = (function () {
-      try {
-        const fromHash = String(location.hash || "").replace(/^#/, "").trim().toLowerCase();
-        const fromStore = String(localStorage.getItem("chaso_active_screen_v1") || "").trim().toLowerCase();
-        return fromHash || fromStore || "";
-      } catch (_) {
-        return "";
-      }
-    })();
+
     const hasSession = Boolean(localStorage.getItem("chaso_session_v1"));
     const loggedOut = localStorage.getItem("chaso_logged_out_v117") === "1";
-    const seen = (function () {
+    const splashSeen = (function () {
       try { return sessionStorage.getItem("chaso_splash_seen_v115") === "1"; } catch (_) { return false; }
     })();
 
-    const inAppScreen = ["menu", "checkout", "track", "history", "addresses"].includes(savedScreen);
-    if (seen || (hasSession && !loggedOut && inAppScreen)) {
-      const staticOverlay = document.getElementById("chasoSplashOverlay");
-      if (staticOverlay) {
-        staticOverlay.classList.add("hidden");
-        staticOverlay.style.display = "none";
-      }
-      if (window.ChasoSplash && typeof window.ChasoSplash.hide === "function") {
-        window.ChasoSplash.hide();
+    // If user already tapped Get Started in this tab/session, keep them on the current page (Login/Register/Menu/Checkout/History)
+    if (splashSeen) {
+      hideAllSplashOverlays();
+      if (!hasSession || loggedOut) {
+        if (typeof showScreen === "function") showScreen("login");
+        syncLoginHeaderState();
       }
     } else {
+      // Fresh open: always show Get Started splash first (reloading here stays on Get Started)
       showSplashIntro();
-    }
-    if (window.ChasoSplash) {
-      window.ChasoSplash.init({
-        onGetStarted: function () {
-          dismissSplashIntro();
-        }
-      });
     }
   });
 </script>
