@@ -1,5 +1,5 @@
 // Chaso Momos - Festival Splash / Intro Screen Module
-// Version: v115-unified
+// Version: v117-unified
 
 (function (global) {
   "use strict";
@@ -10,8 +10,7 @@
   };
 
   const IMAGE_CANDIDATES = [
-    "./splash-intro.png?v=115",
-    "./logo.png?v=115"
+    "./splash-intro.png?v=117"
   ];
 
   function hasSeenSplashThisSession() {
@@ -248,7 +247,7 @@
   }
 
   global.ChasoSplash = {
-    version: "v115-unified",
+    version: "v117-unified",
     init: initSplash,
     show: showSplash,
     hide: hideSplash,
@@ -258,3 +257,4 @@
     getImageUrl: getSplashImageUrl
   };
 })(window);
+
