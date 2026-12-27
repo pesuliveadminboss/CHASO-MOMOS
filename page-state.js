@@ -192,16 +192,27 @@
 
     const loggedIn = hasSession();
     const loggedOut = wasLoggedOut();
+    const splashSeen = hasSeenSplashThisSession();
     const saved = getSavedScreen();
 
-    // Logout ஆன பிறகோ அல்லது முதல் தடவையோ: Login/Register தான் வரணும்
+    // If splash has not been dismissed yet in this session, keep Login ready behind Get Started
+    if (!splashSeen) {
+      const target = !loggedOut && loggedIn && AUTH_LOCKED_SCREENS.has(saved)
+        ? (saved === "track" && !hasActiveOrderForTrack() ? "menu" : saved)
+        : "login";
+      applyScreenWithoutGlitch(target);
+      return;
+    }
+
+    // After Get Started: if not logged in or logged out, stay on Login or Register
     if (!loggedIn || loggedOut) {
+      suppressSplashForReload();
       const target = !loggedOut && saved === "register" ? "register" : "login";
       applyScreenWithoutGlitch(target);
       return;
     }
 
-    // Session இருக்கும்போது reload பண்ணா அதே பேஜ்லயே இருக்கணும்
+    // Logged in reload: stay on exact same page without splash
     suppressSplashForReload();
     let target = AUTH_LOCKED_SCREENS.has(saved) ? saved : "menu";
     if (target === "track" && !hasActiveOrderForTrack()) {
@@ -257,3 +268,4 @@
     restoreAfterAuthCheck
   };
 })(window);
+
