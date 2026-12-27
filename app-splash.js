@@ -257,4 +257,3 @@
     getImageUrl: getSplashImageUrl
   };
 })(window);
-
