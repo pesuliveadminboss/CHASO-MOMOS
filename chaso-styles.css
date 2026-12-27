@@ -199,6 +199,8 @@ input, select, textarea { width:100%; padding:10px; border-radius:10px; border:1
   pointer-events: none;
 }
 body.login-active .header-profile-btn,
-body:has(#login.active) .header-profile-btn {
+body.register-active .header-profile-btn,
+body:has(#login.active) .header-profile-btn,
+body:has(#register.active) .header-profile-btn {
   display: none;
 }
