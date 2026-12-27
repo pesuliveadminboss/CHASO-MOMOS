@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Chaso Momos — Order Web App</title>
-  <link rel="icon" type="image/png" href="./logo.png?v=115" />
-  <link rel="apple-touch-icon" href="./logo.png?v=115" />
+  <link rel="icon" type="image/png" href="./logo.png?v=116" />
+  <link rel="apple-touch-icon" href="./logo.png?v=116" />
   <meta property="og:title" content="Chaso Momos — Order Web App" />
   <meta property="og:description" content="Freshly steamed handmade Veg & Chicken Momos — Padiyur, Kangayam Road, Tiruppur." />
-  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=115" />
+  <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=116" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="./chaso-styles.css?v=113" />
   <style>
@@ -58,18 +58,22 @@
       margin-top: 8px;
     }
     .modal-backdrop.reg-map-fullscreen {
-      padding: 14px !important;
+      padding: 12px !important;
+      align-items: center !important;
+      justify-content: center !important;
     }
     .modal-backdrop.reg-map-fullscreen .modal-card {
       max-width: 100% !important;
       width: 100% !important;
-      height: calc(100vh - 28px) !important;
-      max-height: calc(100vh - 28px) !important;
+      height: auto !important;
+      min-height: 76dvh !important;
+      max-height: 88dvh !important;
       border-radius: 16px !important;
       padding: 12px !important;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      overflow: hidden;
     }
     .modal-backdrop.reg-map-fullscreen #regMapMount {
       flex: 1;
@@ -79,8 +83,8 @@
     }
     .modal-backdrop.reg-map-fullscreen #regMap {
       flex: 1;
-      height: 100% !important;
-      min-height: 0;
+      height: 48dvh !important;
+      min-height: 240px;
       margin: 0;
     }
     .modal-backdrop.reg-map-fullscreen #regMapMount > button {
@@ -89,7 +93,8 @@
     .reg-map-footer {
       display: flex;
       gap: 8px;
-      margin-top: auto;
+      flex-shrink: 0;
+      padding-bottom: env(safe-area-inset-bottom, 4px);
     }
   </style>
 </head>
@@ -98,9 +103,9 @@
   <img
     id="splashIntroImg"
     class="chaso-splash-img"
-    src="./splash-intro.png?v=115"
+    src="./splash-intro.png?v=116"
     alt="Chaso Momos Intro"
-    onerror="this.onerror=null;this.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';"
+    onerror="this.onerror=null;this.src='./logo.png?v=116';"
   />
   <button type="button" class="chaso-splash-cta" data-i18n="splashGetStarted" onclick="dismissSplashIntro()">GET STARTED</button>
 </div>
@@ -149,9 +154,9 @@
       <button type="button" class="drawer-btn" id="drawerBtn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
       <div class="brand-badge" id="brandLogoBadge">
         <img
-          src="./logo.png?v=115"
+          src="./logo.png?v=116"
           alt="Chaso Momos"
-          onerror="this.onerror=null;this.style.display='none';"
+          onerror="this.onerror=null;this.src='./splash-intro.png?v=116';"
         />
       </div>
       <div class="brand-text">
@@ -203,9 +208,9 @@
         <img
           id="loginHeroImg"
           class="login-hero-img"
-          src="./hero.png?v=115"
+          src="./hero.png?v=116"
           alt="Hot & Special Momos"
-          onerror="this.onerror=null;this.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';"
+          onerror="this.onerror=null;this.src='./splash-intro.png?v=116';"
         />
         <div class="login-hero-badge" data-i18n="loginHeroBadge">Fresh Handmade Daily • 100% Steamed</div>
       </div>
@@ -455,7 +460,7 @@
 <!-- Register Fullscreen Map Modal -->
 <div class="modal-backdrop reg-map-fullscreen" id="regMapModal">
   <div class="modal-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-shrink:0">
       <button type="button" class="btn btn-outline btn-sm" onclick="closeRegFullscreenMap()">← Back</button>
       <strong>Select Location (Tiruppur)</strong>
       <button type="button" class="btn btn-outline btn-sm" onclick="toggleRegMapMode()">Normal / Satellite</button>
@@ -576,9 +581,10 @@
   }
   function continueRegFullscreenMap() {
     if (typeof confirmRegMapLocation === "function") {
-      confirmRegMapLocation();
+      confirmRegMapLocation({ closeModal: true });
+    } else {
+      closeRegFullscreenMap();
     }
-    closeRegFullscreenMap();
   }
   function syncLoginHeaderState() {
     const loginActive = Boolean(document.getElementById("login")?.classList.contains("active"));
