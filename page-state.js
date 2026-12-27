@@ -29,6 +29,14 @@
     return VALID_SCREENS.has(clean) ? clean : "";
   }
 
+  function hasSession() {
+    try {
+      return !!String(localStorage.getItem("chaso_session_v1") || "").trim();
+    } catch {
+      return false;
+    }
+  }
+
   function hasSeenSplashThisSession() {
     try {
       return sessionStorage.getItem(SPLASH_SESSION_KEY) === "1";
@@ -169,7 +177,10 @@
 
   global.addEventListener("popstate", (event) => {
     const stateScreen = event && event.state && normalizeScreenId(event.state.screen);
-    const target = stateScreen || getSavedScreen() || "menu";
+    let target = stateScreen || getSavedScreen() || "menu";
+    if (!hasSession() && AUTH_LOCKED_SCREENS.has(target)) {
+      target = "login";
+    }
     if (typeof global.showScreen === "function") {
       isApplyingPopState = true;
       global.showScreen(target);
@@ -178,8 +189,11 @@
   });
 
   global.addEventListener("hashchange", () => {
-    const target = normalizeScreenId(global.location.hash);
+    let target = normalizeScreenId(global.location.hash);
     if (!target || typeof global.showScreen !== "function") return;
+    if (!hasSession() && AUTH_LOCKED_SCREENS.has(target)) {
+      target = "login";
+    }
     isApplyingPopState = true;
     global.showScreen(target);
     isApplyingPopState = false;
@@ -188,8 +202,8 @@
   global.addEventListener("DOMContentLoaded", () => {
     wrapShowScreen();
     wrapLogoutUser();
-    const hasSession = !!String(localStorage.getItem("chaso_session_v1") || "").trim();
-    setTimeout(() => restoreAfterAuthCheck(hasSession), 60);
+    const loggedIn = hasSession();
+    setTimeout(() => restoreAfterAuthCheck(loggedIn), 60);
   });
 
   global.CHASO_PAGE_STATE = {
