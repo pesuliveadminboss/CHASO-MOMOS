@@ -58,17 +58,18 @@
       margin-top: 8px;
     }
     .modal-backdrop.reg-map-fullscreen {
-      padding: 0 !important;
+      padding: 14px !important;
     }
     .modal-backdrop.reg-map-fullscreen .modal-card {
-      max-width: 100vw !important;
-      width: 100vw !important;
-      height: 100vh !important;
-      max-height: 100vh !important;
-      border-radius: 0 !important;
-      padding: 10px !important;
+      max-width: 100% !important;
+      width: 100% !important;
+      height: calc(100vh - 28px) !important;
+      max-height: calc(100vh - 28px) !important;
+      border-radius: 16px !important;
+      padding: 12px !important;
       display: flex;
       flex-direction: column;
+      gap: 8px;
     }
     .modal-backdrop.reg-map-fullscreen #regMapMount {
       flex: 1;
@@ -79,7 +80,16 @@
     .modal-backdrop.reg-map-fullscreen #regMap {
       flex: 1;
       height: 100% !important;
-      min-height: 60vh;
+      min-height: 0;
+      margin: 0;
+    }
+    .modal-backdrop.reg-map-fullscreen #regMapMount > button {
+      display: none;
+    }
+    .reg-map-footer {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
     }
   </style>
 </head>
@@ -445,14 +455,15 @@
 <!-- Register Fullscreen Map Modal -->
 <div class="modal-backdrop reg-map-fullscreen" id="regMapModal">
   <div class="modal-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeRegFullscreenMap()">← Back</button>
       <strong>Select Location (Tiruppur)</strong>
-      <div style="display:flex;gap:6px">
-        <button type="button" class="btn btn-outline btn-sm" onclick="toggleRegMapMode()">Normal / Satellite</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="closeRegFullscreenMap()">✕</button>
-      </div>
+      <button type="button" class="btn btn-outline btn-sm" onclick="toggleRegMapMode()">Normal / Satellite</button>
     </div>
     <div id="regMapModalSlot" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
+    <div class="reg-map-footer">
+      <button type="button" class="btn btn-green" style="margin-top:0" onclick="continueRegFullscreenMap()">Continue</button>
+    </div>
   </div>
 </div>
 
@@ -562,6 +573,12 @@
     if (modal) modal.classList.remove("open");
     if (_origCloseRegFullscreenMap) _origCloseRegFullscreenMap();
     setTimeout(() => { if (typeof regMap !== "undefined" && regMap) regMap.invalidateSize(); }, 180);
+  }
+  function continueRegFullscreenMap() {
+    if (typeof confirmRegMapLocation === "function") {
+      confirmRegMapLocation();
+    }
+    closeRegFullscreenMap();
   }
   function syncLoginHeaderState() {
     const loginActive = Boolean(document.getElementById("login")?.classList.contains("active"));
