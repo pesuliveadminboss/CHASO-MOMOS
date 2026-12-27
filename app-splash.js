@@ -1,5 +1,5 @@
 // Chaso Momos - Festival Splash / Intro Screen Module
-// Version: v108-unified
+// Version: v114-unified
 
 (function (global) {
   "use strict";
@@ -9,16 +9,13 @@
   };
 
   const IMAGE_CANDIDATES = [
-    "splash.png",
-    "splash.jpg",
-    "assets/splash.png",
-    "assets/splash.jpg",
-    "logo.png"
+    "./splash-intro.png?v=114",
+    "./logo.png?v=114"
   ];
 
   function getSplashImageUrl() {
     try {
-      const override = global.CHASO_SPLASH_IMAGE_URL || localStorage.getItem(STORAGE_KEYS.imageUrl);
+      const override = global.CHASO_SPLASH_IMAGE_URL;
       if (override && typeof override === "string" && override.trim()) {
         return override.trim();
       }
@@ -149,10 +146,10 @@
       img.id = "chaso-splash-img";
       img.alt = "Chaso Momos Festival Splash";
       img.dataset.candidateIdx = "0";
-      img.src = getSplashImageUrl();
       img.onerror = function () {
         advanceImageCandidate(img);
       };
+      img.src = getSplashImageUrl();
 
       const scrim = document.createElement("div");
       scrim.className = "chaso-splash-scrim";
@@ -181,6 +178,9 @@
       if (img) {
         img.dataset.candidateIdx = "0";
         img.style.display = "block";
+        img.onerror = function () {
+          advanceImageCandidate(img);
+        };
         img.src = getSplashImageUrl();
       }
     }
@@ -226,7 +226,7 @@
   }
 
   global.ChasoSplash = {
-    version: "v108-unified",
+    version: "v114-unified",
     init: initSplash,
     show: showSplash,
     hide: hideSplash,
