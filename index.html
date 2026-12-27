@@ -45,6 +45,15 @@
       cursor: pointer;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
     }
+    body.login-active #drawerBtn {
+      display: none !important;
+    }
+    .brand-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
     .login-hero-img {
       width: 100% !important;
       height: 220px !important;
@@ -591,6 +600,8 @@
   function syncLoginHeaderState() {
     const loginActive = Boolean(document.getElementById("login")?.classList.contains("active"));
     document.body.classList.toggle("login-active", loginActive);
+    const drawerBtn = document.getElementById("drawerBtn");
+    if (drawerBtn && loginActive) drawerBtn.style.display = "none";
   }
   function toggleLoginPinVisibility() {
     const inp = document.getElementById("loginPin");
