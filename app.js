@@ -215,6 +215,14 @@ function setMenuFilter(filterKey, btnEl) {
   renderMenuCards();
 }
 
+function isComboMenuItem(it) {
+  if (!it) return false;
+  const cat = String(it.category || it.tag || it.filter || "").toUpperCase();
+  const type = String(it.type || "").toUpperCase();
+  const text = `${it.name || ""} ${it.promo || ""}`.toLowerCase();
+  return Boolean(it.isCombo) || cat === "COMBO" || type === "COMBO" || text.includes("combo");
+}
+
 function renderMenuCards() {
   const wrap = document.getElementById("menuItemsWrap");
   if (!wrap) return;
@@ -224,8 +232,9 @@ function renderMenuCards() {
 
   const items = allItems.filter((it) => {
     const isNonVeg = it.type === "NON_VEG";
-    if (activeMenuFilter === "VEG") return !isNonVeg;
-    if (activeMenuFilter === "NON_VEG") return isNonVeg;
+    if (activeMenuFilter === "VEG") return !isNonVeg && !isComboMenuItem(it);
+    if (activeMenuFilter === "NON_VEG") return isNonVeg && !isComboMenuItem(it);
+    if (activeMenuFilter === "COMBO") return isComboMenuItem(it);
     if (activeMenuFilter === "BESTSELLER") return !!it.bestseller;
     return true;
   });
@@ -240,12 +249,13 @@ function renderMenuCards() {
     const symbolHtml = isNonVeg
       ? `<span class="diet-mark non-veg"><span class="diet-dot"></span>Non-Veg</span>`
       : `<span class="diet-mark veg"><span class="diet-dot"></span>Veg</span>`;
+    const comboHtml = isComboMenuItem(it) ? `<span class="menu-badge">COMBO</span>` : "";
     const bestHtml = it.bestseller ? `<span class="menu-badge">BEST SELLER</span>` : "";
 
     return `
       <div class="card menu-row">
         <div class="menu-left">
-          <div class="menu-tags-row">${symbolHtml}${bestHtml}</div>
+          <div class="menu-tags-row">${symbolHtml}${comboHtml}${bestHtml}</div>
           <strong class="menu-title">${it.name}</strong>
           <div class="menu-price-big">₹${it.price}</div>
           <div class="menu-promo">${promo || ""}</div>
@@ -308,6 +318,7 @@ function showScreen(id, tabBtn) {
 
   document.body.classList.toggle("login-active", targetId === "login");
   if (typeof syncLoginHeaderState === "function") syncLoginHeaderState();
+  if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
 
   const tabs = document.getElementById("appTabs");
   const drawerBtn = document.getElementById("drawerBtn");
@@ -1024,98 +1035,6 @@ function placeOrder() {
   renderMenuCards();
   showScreen("track");
 }
-
-function getActiveOrder() {
-  const orders = readJ(K.orders, []);
-  if (activeOrderId) {
-    const found = orders.find((o) => o.id === activeOrderId);
-    if (found) return found;
-  }
-  if (currentUser) {
-    return orders.find((o) => normalizePhone(o.customerPhone) === normalizePhone(currentUser.phone)) || null;
-  }
-  return orders[0] || null;
-}
-
-function renderTrack() {
-  const order = getActiveOrder();
-  const idEl = document.getElementById("trackOrderId");
-  const stEl = document.getElementById("trackStatus");
-  const tmEl = document.getElementById("trackTimer");
-  const cancelArea = document.getElementById("cancelArea");
-  const billEl = document.getElementById("billText");
-
-  if (!order) {
-    if (idEl) idEl.textContent = "No Active Order";
-    if (stEl) stEl.textContent = "Idle";
-    if (tmEl) tmEl.textContent = "";
-    if (cancelArea) cancelArea.innerHTML = "";
-    if (billEl) billEl.textContent = "Place an order to view bill.";
-    return;
-  }
-
-  const flow = window.CHASO_ORDER_FLOW;
-  const info = flow ? flow.getCustomerStageDisplay(order, currentLang, Date.now()) : {
-    statusText: order.status,
-    canCancel: false,
-    showPreparingLoading: false,
-    showLiveMap: false,
-    deliveryCode: order.deliveryCode || "1234",
-    timerText: ""
-  };
-
-  if (idEl) idEl.textContent = `Order #${order.id}`;
-  if (stEl) stEl.textContent = info.showPreparingLoading ? `⏳ ${info.statusText}` : info.statusText;
-  if (tmEl) tmEl.textContent = info.timerText;
-
-  if (cancelArea) {
-    const upiId = (window.CHASO_CONFIG && window.CHASO_CONFIG.upiId) || SHOP.upi;
-    const tipAmt = Number(order.deliveryTip || 0);
-    let html = `<div class="locked-box" style="margin-top:8px"><strong>4-Digit Delivery Code:</strong> <span style="font-size:16px;font-weight:900;color:var(--red)">${info.deliveryCode}</span></div>`;
-    if (tipAmt > 0) {
-      const tipHref = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(SHOP.name + " Delivery Tip")}&am=${tipAmt}&cu=INR`;
-      html += `<div class="locked-box" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span>🛵 Delivery Tip: <strong>₹${tipAmt}</strong></span><a class="btn btn-outline btn-sm" href="${tipHref}">Pay Tip via UPI</a></div>`;
-    }
-    if (info.canCancel) {
-      const dict = (window.CHASO_I18N && (window.CHASO_I18N[currentLang] || window.CHASO_I18N.en)) || {};
-      const reasons = dict.cancelReasons || ["Changed my mind"];
-      html += `
-        <select id="custCancelReason" style="margin-top:8px">${reasons.map((r) => `<option value="${r}">${r}</option>`).join("")}</select>
-        <button type="button" class="btn btn-outline" onclick="customerCancelOrder('${order.id}')">Cancel Order</button>
-      `;
-    }
-    cancelArea.innerHTML = html;
-  }
-
-  if (billEl) {
-    const itemLines = (order.items || []).map((x) => `${x.name} x${x.qty} = ₹${x.subtotal}`).join("\n");
-    const tipLine = Number(order.deliveryTip || 0) > 0 ? `Delivery Tip (UPI): ₹${order.deliveryTip}\n` : "";
-    const noteLine = order.cookingInstruction ? `Cooking Note: ${order.cookingInstruction}\n` : "";
-    billEl.textContent = `Order #${order.id}\n${itemLines}\n${noteLine}Delivery: ${order.deliveryFee ? `₹${order.deliveryFee}` : "FREE"}\nPackaging: ₹0\n${tipLine}Total: ₹${order.total || 0}\nPayment: ${order.payMode || "COD"}\nStatus: ${info.statusText}`;
-  }
-
-  initTrackMap(order, info.showLiveMap);
-}
-
-function customerCancelOrder(orderId) {
-  const orders = readJ(K.orders, []);
-  const idx = orders.findIndex((o) => o.id === orderId);
-  if (idx < 0) return;
-  const flow = window.CHASO_ORDER_FLOW;
-  if (flow && !flow.isCustomerCancelAllowed(orders[idx], Date.now())) {
-    alert("Cancel window expired.");
-    renderTrack();
-    return;
-  }
-  const reason = document.getElementById("custCancelReason")?.value || "Cancelled by customer";
-  orders[idx].status = "CANCELLED";
-  orders[idx].cancelReason = reason;
-  writeJ(K.orders, orders);
-  if (window.syncOrderToCloud) window.syncOrderToCloud(orders[idx]).catch(() => {});
-  renderTrack();
-  renderHistory();
-}
-
 function initTrackMap(order, showLiveRider) {
   const el = document.getElementById("map");
   if (!el || typeof L === "undefined") return;
@@ -1133,59 +1052,6 @@ function initTrackMap(order, showLiveRider) {
   riderMarker = L.marker(riderPos).addTo(map).bindPopup(showLiveRider ? "Rider on the way" : "Chaso Momos Stall");
 }
 
-function setRating(n) {
-  ratingVal = n;
-  document.querySelectorAll("#starBox span").forEach((s, i) => s.classList.toggle("active", i < n));
-}
-
-function saveReview() {
-  const order = getActiveOrder();
-  const comment = (document.getElementById("reviewComment")?.value || "").trim();
-  const reviews = readJ(K.reviews, []);
-  reviews.unshift({ orderId: order?.id || "", rating: ratingVal || 5, comment, at: new Date().toISOString() });
-  writeJ(K.reviews, reviews);
-  alert("Thank you for your rating!");
-}
-
-function renderHistory() {
-  const listEl = document.getElementById("historyList");
-  if (!listEl) return;
-  const orders = readJ(K.orders, []).filter((o) => !currentUser || normalizePhone(o.customerPhone) === normalizePhone(currentUser.phone));
-  const flow = window.CHASO_ORDER_FLOW;
-  listEl.innerHTML = orders.map((o) => {
-    const st = String(o.status || "").toUpperCase() === "DELIVERED" && flow
-      ? flow.getDeliveredLabel(o, currentLang)
-      : (o.status || "PLACED");
-    return `
-      <div class="card" onclick="showHistoryDetail('${o.id}')" style="cursor:pointer">
-        <div style="display:flex;justify-content:space-between"><strong>#${o.id}</strong><span class="pill">${st}</span></div>
-        <div style="font-size:12px;color:var(--muted);margin-top:4px">₹${o.total || 0} • ${o.payMode || "COD"}</div>
-      </div>
-    `;
-  }).join("") || '<div class="card"><small style="color:var(--muted)">No orders yet.</small></div>';
-}
-
-function showHistoryDetail(id) {
-  const o = readJ(K.orders, []).find((x) => x.id === id);
-  const box = document.getElementById("historyDetail");
-  if (!o || !box) return;
-  const lines = (o.items || []).map((x) => `${x.name} x${x.qty} = ₹${x.subtotal}`).join("\n");
-  const tipLine = Number(o.deliveryTip || 0) > 0 ? `Delivery Tip (UPI): ₹${o.deliveryTip}\n` : "";
-  const noteLine = o.cookingInstruction ? `Cooking Note: ${o.cookingInstruction}\n` : "";
-  box.innerHTML = `<pre style="white-space:pre-wrap;font-size:12px;margin:0">Order #${o.id}\n${lines}\n${noteLine}Delivery: ${o.deliveryFee ? `₹${o.deliveryFee}` : "FREE"}\nPackaging: ₹0\n${tipLine}Total: ₹${o.total || 0}\nStatus: ${o.status}</pre>`;
-}
-
-window.onCloudOrderStatusUpdate = function (cloudOrder) {
-  if (!cloudOrder || !cloudOrder.id) return;
-  const orders = readJ(K.orders, []);
-  const idx = orders.findIndex((o) => String(o.id) === String(cloudOrder.id));
-  if (idx >= 0) orders[idx] = Object.assign({}, orders[idx], cloudOrder);
-  else orders.unshift(cloudOrder);
-  writeJ(K.orders, orders);
-  renderTrack();
-  renderHistory();
-};
-
 window.addEventListener("storage", (e) => {
   if (e.key === "chaso_menu_items_v1") renderMenuCards();
   if (e.key === "chaso_shop_control" || e.key === "chaso_shop_status") {
@@ -1196,32 +1062,3 @@ window.addEventListener("storage", (e) => {
 
 window.addEventListener("chaso:menu-updated", () => renderMenuCards());
 window.addEventListener("chaso:rules-updated", () => syncGlobalTicker());
-
-document.addEventListener("DOMContentLoaded", () => {
-  currentLang = (window.ChasoI18n && typeof window.ChasoI18n.getLang === "function")
-    ? window.ChasoI18n.getLang()
-    : "en";
-  localStorage.setItem("chaso_lang", currentLang);
-  activeMenuFilter = "ALL";
-  applyI18n();
-  syncGlobalTicker();
-  renderMenuCards();
-
-  const savedPhone = normalizePhone(localStorage.getItem(K.session));
-  if (savedPhone) {
-    const users = readJ(K.users, []);
-    const found = users.find((u) => normalizePhone(u.phone) === savedPhone);
-    if (found) {
-      currentUser = found;
-      window.currentUser = found;
-      showScreen("menu");
-    }
-  }
-
-  if (countdownTimer) clearInterval(countdownTimer);
-  countdownTimer = setInterval(() => {
-    if (document.getElementById("track")?.classList.contains("active")) {
-      renderTrack();
-    }
-  }, 1000);
-});
