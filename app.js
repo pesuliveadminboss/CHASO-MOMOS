@@ -474,9 +474,29 @@ function saveLinkToWhatsApp() {
 }
 
 function reverseGeocode(lat, lng, cb) {
-  fetch(`https://nominatim.openstreetmap.org/reverse?format=json&accept-language=en&lat=${lat}&lon=${lng}`)
+  fetch(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&accept-language=en&lat=${lat}&lon=${lng}`)
     .then((r) => r.json())
-    .then((d) => cb(d.address || {}))
+    .then((d) => {
+      const addr = Object.assign({}, d && d.address ? d.address : {});
+      if (!addr.postcode && d && d.display_name) {
+        const m = String(d.display_name).match(/\b[1-9][0-9]{5}\b/);
+        if (m) addr.postcode = m[0];
+      }
+      if (addr.postcode || (addr.suburb || addr.neighbourhood || addr.village || addr.town)) {
+        cb(addr);
+        return;
+      }
+      return fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`)
+        .then((r2) => r2.json())
+        .then((b) => {
+          const merged = Object.assign({}, addr);
+          if (!merged.postcode && b && b.postcode) merged.postcode = b.postcode;
+          if (!merged.suburb && (b.locality || b.city)) merged.suburb = b.locality || b.city;
+          if (!merged.state_district && (b.principalSubdivision || b.city)) merged.state_district = b.principalSubdivision || b.city;
+          cb(merged);
+        })
+        .catch(() => cb(addr));
+    })
     .catch(() => cb({}));
 }
 
@@ -551,30 +571,48 @@ function toggleRegMapMode() {
 
 function openRegFullscreenMap() {
   const modal = document.getElementById("regMapModal");
+  const slot = document.getElementById("regMapModalSlot");
+  const mount = document.getElementById("regMapMount");
+  if (modal && slot && mount && mount.parentElement !== slot) {
+    slot.appendChild(mount);
+  }
   if (modal) modal.classList.add("open");
   setTimeout(() => {
     if (regMap) regMap.invalidateSize();
-  }, 120);
+  }, 160);
 }
 
 function closeRegFullscreenMap() {
   const modal = document.getElementById("regMapModal");
+  const mount = document.getElementById("regMapMount");
+  const regSec = document.querySelector("#register .card");
+  const streetRow = document.querySelector("#register .grid-2");
+  if (mount && regSec && streetRow && mount.parentElement !== regSec) {
+    regSec.insertBefore(mount, streetRow);
+  }
   if (modal) modal.classList.remove("open");
   setTimeout(() => {
     if (regMap) regMap.invalidateSize();
-  }, 120);
+  }, 160);
 }
 
-function confirmRegMapLocation() {
+function confirmRegMapLocation(options) {
+  const opts = options || {};
   const coords = regPendingCoords || getShopCoords();
-  document.getElementById("regLat").value = Number(coords.lat).toFixed(6);
-  document.getElementById("regLng").value = Number(coords.lng).toFixed(6);
+  const latEl = document.getElementById("regLat");
+  const lngEl = document.getElementById("regLng");
+  if (latEl) latEl.value = Number(coords.lat).toFixed(6);
+  if (lngEl) lngEl.value = Number(coords.lng).toFixed(6);
   reverseGeocode(coords.lat, coords.lng, (a) => {
     fillAddrFields("reg", a);
+    const areaEl = document.getElementById("regArea");
+    if (areaEl && !areaEl.value) areaEl.value = "Padiyur, Kangayam Road";
     const distEl = document.getElementById("regDistrict");
     if (distEl && !distEl.value) distEl.value = "Tiruppur";
-    closeRegFullscreenMap();
-    alert("Location confirmed! Address & pincode auto-filled.");
+    const pinEl = document.getElementById("regPincode");
+    if (pinEl && !pinEl.value) pinEl.value = "638701";
+    if (opts.closeModal) closeRegFullscreenMap();
+    alert("Location confirmed! Area & pincode auto-filled.");
   });
 }
 
@@ -582,9 +620,10 @@ function fillAddrFields(prefix, a) {
   const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
   set(`${prefix}House`, a.house_number || "");
   set(`${prefix}Street`, a.road || a.pedestrian || "");
-  set(`${prefix}Area`, a.suburb || a.neighbourhood || a.village || a.town || "");
+  set(`${prefix}Area`, a.suburb || a.neighbourhood || a.village || a.town || a.hamlet || a.county || "");
   set(`${prefix}District`, a.state_district || a.county || a.city || "Tiruppur");
-  set(`${prefix}Pincode`, a.postcode || "");
+  const pinDigits = String(a.postcode || "").replace(/\D/g, "").slice(0, 6);
+  set(`${prefix}Pincode`, pinDigits);
 }
 
 function fetchRegGPSAndAddress() {
@@ -595,7 +634,7 @@ function fetchRegGPSAndAddress() {
     if (regMap) regMap.setView([lat, lng], 17);
     if (regPinMarker) regPinMarker.setLatLng([lat, lng]);
     updateRegConfirmStatus();
-    confirmRegMapLocation();
+    confirmRegMapLocation({ closeModal: false });
   }, () => alert("GPS signal delayed. Drag the blue pin in Tiruppur and tap Confirm Location."), {
     enableHighAccuracy: true,
     timeout: 15000,
@@ -609,7 +648,13 @@ function fetchAddrTabGPS() {
     const { latitude: lat, longitude: lng } = pos.coords;
     document.getElementById("addrLat").value = lat.toFixed(6);
     document.getElementById("addrLng").value = lng.toFixed(6);
-    reverseGeocode(lat, lng, (a) => fillAddrFields("addr", a));
+    reverseGeocode(lat, lng, (a) => {
+      fillAddrFields("addr", a);
+      const areaEl = document.getElementById("addrArea");
+      if (areaEl && !areaEl.value) areaEl.value = "Padiyur, Kangayam Road";
+      const pinEl = document.getElementById("addrPincode");
+      if (pinEl && !pinEl.value) pinEl.value = "638701";
+    });
   }, () => alert("GPS signal delayed. Enter address/pincode manually."), {
     enableHighAccuracy: true,
     timeout: 15000,
