@@ -227,6 +227,7 @@
     const opts = options || {};
     const overlay = buildOverlay(opts.onGetStarted);
     overlay.classList.remove("chaso-splash-hidden");
+    overlay.style.display = "flex";
     return overlay;
   }
 
@@ -234,12 +235,28 @@
     const overlay = document.getElementById("chaso-splash-overlay");
     if (overlay) {
       overlay.classList.add("chaso-splash-hidden");
+      overlay.style.display = "none";
+    }
+    const staticOverlay = document.getElementById("chasoSplashOverlay");
+    if (staticOverlay) {
+      staticOverlay.classList.add("hidden");
+      staticOverlay.style.display = "none";
     }
   }
 
   function initSplash(options) {
     const opts = options || {};
-    if (hasSeenSplashThisSession() && !opts.force) {
+    const hasSavedPage = (function () {
+      try {
+        const s = String(localStorage.getItem("chaso_active_screen_v1") || "").trim().toLowerCase();
+        return ["menu", "checkout", "track", "history", "addresses"].indexOf(s) !== -1;
+      } catch (_) {
+        return false;
+      }
+    })();
+
+    if ((hasSeenSplashThisSession() || hasSavedPage) && !opts.force) {
+      markSplashSeenThisSession();
       hideSplash();
       return null;
     }
@@ -257,3 +274,4 @@
     getImageUrl: getSplashImageUrl
   };
 })(window);
+
