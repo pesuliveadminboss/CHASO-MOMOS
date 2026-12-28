@@ -2,7 +2,7 @@
   const DEFAULT_SHOP = {
     name: "CHASO MOMOS",
     stallLabel: "Chaso Momos Stall (Padiyur)",
-    riderLabel: "Chaso Momos Rider",
+    riderLabel: "Chaso Rider",
     phone: "6381528154",
     whatsapp: "916381528154",
     upi: "cchandran63332@ybl",
@@ -15,8 +15,14 @@
   let riderMarker = null;
   let stallMarker = null;
   let destMarker = null;
+  let customerLiveMarker = null;
   let riderAnimTimer = null;
+  let autoRefreshTimer = null;
+  let autoRefreshSec = 30; // 10 or 30 seconds
+  let customerLiveGpsEnabled = false;
+  let customerLiveCoords = null;
   let animProgress = 0.15;
+  let activeOrderRef = null;
 
   function getEngine() {
     return global.CHASO_DELIVERY_ENGINE || null;
@@ -37,6 +43,7 @@
     }
     return {
       cancelWindowMinutes: 3,
+      prepMinutes: 45,
       riderName: DEFAULT_SHOP.riderLabel,
       riderPhone: DEFAULT_SHOP.phone,
       riderWhatsApp: DEFAULT_SHOP.whatsapp,
@@ -68,6 +75,12 @@
     return `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
   }
 
+  function formatTimeShort(ts) {
+    const d = new Date(ts || Date.now());
+    if (!Number.isFinite(d.getTime())) return "--:--";
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true });
+  }
+
   function computeReverseCancelState(order, nowMs) {
     const rules = getRules();
     const windowMs = Math.max(1, Number(rules.cancelWindowMinutes) || 3) * 60 * 1000;
@@ -76,7 +89,7 @@
     const elapsedMs = Math.max(0, nowMs - createdMs);
     const remainingMs = Math.max(0, windowMs - elapsedMs);
 
-    const terminalOrLocked = ["CANCELLED", "DELIVERED", "PICKED_UP"].includes(status);
+    const terminalOrLocked = ["CANCELLED", "DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED", "PICKED_UP"].includes(status);
     const active = !terminalOrLocked && remainingMs > 0;
     const totalSec = Math.ceil(remainingMs / 1000);
     const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
@@ -86,35 +99,48 @@
       active,
       remainingMs,
       countdownText: `${mins}:${secs} left`,
-      expiredText: terminalOrLocked ? "" : "Cancellation window expired"
+      expiredText: terminalOrLocked ? "" : "Expired"
     };
   }
 
-  function computeEtaInfo(order, distanceKm) {
+  function computeEtaInfo(order, distanceKm, nowMs) {
+    const now = nowMs || Date.now();
     const status = String((order && order.status) || "PLACED").toUpperCase();
     const rules = getRules();
-    const prepMin = Math.max(10, Number(rules.prepMinutes) || 60);
+    const prepMin = Math.max(10, Number(order && order.prepMinutes) || Number(rules.prepMinutes) || 45);
     const km = Number.isFinite(Number(distanceKm)) ? Number(distanceKm) : 2.5;
     const travelMin = Math.max(5, Math.round(km * 3.5));
+    const createdMs = Date.parse((order && order.createdAt) || "") || now;
+    const elapsedMin = Math.max(0, Math.floor((now - createdMs) / 60000));
 
-    if (status === "DELIVERED") {
-      return { heading: "Delivered", etaText: "Completed" };
+    if (["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED"].includes(status)) {
+      return { heading: "Delivered", etaText: "Completed", remainingMin: 0, etaClock: formatTimeShort(now) };
     }
     if (status === "PICKED_UP") {
+      const rem = Math.max(1, travelMin);
       return {
         heading: "Out for Delivery",
-        etaText: `Arriving in ${travelMin} mins`
+        etaText: `${rem} mins left • ETA ${formatTimeShort(now + rem * 60000)}`,
+        remainingMin: rem,
+        etaClock: formatTimeShort(now + rem * 60000)
       };
     }
     if (status === "PREPARING" || status === "CONFIRMED") {
+      const targetTotal = Math.max(prepMin, 20 + travelMin);
+      const rem = Math.max(1, targetTotal - elapsedMin);
       return {
-        heading: "Preparing your momos",
-        etaText: `Arriving in ${Math.min(prepMin, 25 + travelMin)} mins`
+        heading: "Preparing Fresh Momos",
+        etaText: `${rem} mins left • ETA ${formatTimeShort(now + rem * 60000)}`,
+        remainingMin: rem,
+        etaClock: formatTimeShort(now + rem * 60000)
       };
     }
+    const rem = Math.max(1, prepMin - elapsedMin);
     return {
-      heading: "Order Placed",
-      etaText: `Estimated ${Math.min(prepMin, 30 + travelMin)} mins`
+      heading: "Order Confirmed",
+      etaText: `${rem} mins left • ETA ${formatTimeShort(now + rem * 60000)}`,
+      remainingMin: rem,
+      etaClock: formatTimeShort(now + rem * 60000)
     };
   }
 
@@ -155,6 +181,19 @@
       { color: "#8e1616", weight: 4 }
     ).addTo(trackMap);
 
+    if (customerLiveCoords && trackMap) {
+      if (customerLiveMarker) trackMap.removeLayer(customerLiveMarker);
+      customerLiveMarker = global.L.circleMarker([customerLiveCoords.lat, customerLiveCoords.lng], {
+        radius: 8,
+        color: "#ffffff",
+        weight: 2,
+        fillColor: "#2563eb",
+        fillOpacity: 1
+      })
+        .addTo(trackMap)
+        .bindPopup("Customer Live GPS");
+    }
+
     const bounds = global.L.latLngBounds([
       [shop.lat, shop.lng],
       [dest.lat, dest.lng]
@@ -171,7 +210,7 @@
 
     const status = String((order && order.status) || "PLACED").toUpperCase();
     const isMoving = status === "PICKED_UP";
-    const isDelivered = status === "DELIVERED";
+    const isDelivered = ["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED"].includes(status);
 
     if (isDelivered) {
       animProgress = 1;
@@ -209,6 +248,78 @@
     }
   }
 
+  function scheduleAutoRefresh(order) {
+    if (autoRefreshTimer) {
+      clearInterval(autoRefreshTimer);
+      autoRefreshTimer = null;
+    }
+    if (!order) return;
+    const status = String(order.status || "").toUpperCase();
+    if (["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED", "CANCELLED"].includes(status)) return;
+
+    autoRefreshTimer = setInterval(() => {
+      refreshLiveMap(true);
+    }, autoRefreshSec * 1000);
+  }
+
+  function setAutoRefreshInterval(sec) {
+    autoRefreshSec = sec === 10 ? 10 : 30;
+    scheduleAutoRefresh(activeOrderRef);
+    if (typeof global.renderTrack === "function") {
+      global.renderTrack();
+    } else if (activeOrderRef) {
+      renderTrackingPanel(activeOrderRef, Date.now());
+    }
+  }
+
+  function toggleShareLiveGps() {
+    if (customerLiveGpsEnabled) {
+      customerLiveGpsEnabled = false;
+      customerLiveCoords = null;
+      if (customerLiveMarker && trackMap) {
+        trackMap.removeLayer(customerLiveMarker);
+        customerLiveMarker = null;
+      }
+      refreshLiveMap(false);
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      alert("Live GPS is not supported on this device.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        customerLiveGpsEnabled = true;
+        customerLiveCoords = {
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6))
+        };
+        refreshLiveMap(false);
+      },
+      () => alert("Unable to fetch live GPS location."),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  }
+
+  function refreshLiveMap(silent) {
+    const order = (typeof global.getActiveOrder === "function" && global.getActiveOrder()) || activeOrderRef;
+    if (!order) return;
+    const shop = getShopCoords();
+    const addr = (order && order.address) || shop;
+    const dest = {
+      lat: Number.isFinite(Number(addr.lat)) ? Number(addr.lat) : shop.lat + 0.01,
+      lng: Number.isFinite(Number(addr.lng)) ? Number(addr.lng) : shop.lng + 0.01
+    };
+    ensureMap(shop, dest);
+    startRiderAnimation(order, shop, dest);
+    if (trackMap) trackMap.invalidateSize();
+    if (!silent && typeof global.renderTrack === "function") {
+      global.renderTrack();
+    }
+  }
+
   function switchCodToPaid(orderId) {
     if (typeof global.markOrderPaidViaUpi === "function") {
       global.markOrderPaidViaUpi(orderId);
@@ -230,10 +341,47 @@
     if (typeof global.renderHistory === "function") global.renderHistory();
   }
 
+  function renderHorizontalStepper(order, nowMs) {
+    const status = String((order && order.status) || "PLACED").toUpperCase();
+    const createdTs = Date.parse((order && order.createdAt) || "") || nowMs;
+    const isConfirmed = ["CONFIRMED", "PREPARING", "PICKED_UP", "DELIVERED", "DELIVERY_CONFIRMED"].includes(status);
+    const isPreparing = ["PREPARING", "PICKED_UP", "DELIVERED", "DELIVERY_CONFIRMED"].includes(status);
+    const isOut = ["PICKED_UP", "DELIVERED", "DELIVERY_CONFIRMED"].includes(status);
+    const isDelivered = ["DELIVERED", "DELIVERY_CONFIRMED"].includes(status);
+
+    const steps = [
+      { label: "Order Confirmed", sub: formatTimeShort(createdTs), done: isConfirmed || status === "PLACED", active: status === "PLACED" || status === "CONFIRMED" },
+      { label: "Preparing Fresh Momos", sub: isPreparing ? "Steaming" : "Queued", done: isOut, active: status === "PREPARING" },
+      { label: "Out for Delivery", sub: isOut ? "Live Rider" : "Pending", done: isDelivered, active: status === "PICKED_UP" },
+      { label: "Delivered", sub: isDelivered ? "Completed" : "Final", done: isDelivered, active: isDelivered }
+    ];
+
+    const cells = steps.map((s) => {
+      const bg = s.done ? "#16a34a" : s.active ? "#ea580c" : "#e5e7eb";
+      const fg = s.done || s.active ? "#ffffff" : "#6b7280";
+      const mark = s.done ? "✓" : "•";
+      return `
+        <div style="flex:1;min-width:0;text-align:center">
+          <div style="width:30px;height:30px;margin:0 auto 4px;border-radius:50%;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px">${mark}</div>
+          <div style="font-size:10.5px;font-weight:800;line-height:1.2">${s.label}</div>
+          <div style="font-size:9.5px;color:var(--muted);margin-top:2px">${s.sub}</div>
+        </div>
+      `;
+    }).join("");
+
+    return `
+      <div class="card" style="padding:12px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px">${cells}</div>
+      </div>
+    `;
+  }
+
   function renderTrackingPanel(order, nowMs) {
     const host = document.getElementById("liveTrackingPanel");
     if (!host || !order) return;
 
+    activeOrderRef = order;
+    const now = nowMs || Date.now();
     const shop = getShopCoords();
     const addr = (order && order.address) || shop;
     const dest = {
@@ -246,8 +394,8 @@
       ? eng.haversineKm(shop.lat, shop.lng, dest.lat, dest.lng)
       : 2.5;
 
-    const eta = computeEtaInfo(order, distKm);
-    const cancel = computeReverseCancelState(order, nowMs || Date.now());
+    const eta = computeEtaInfo(order, distKm, now);
+    const cancel = computeReverseCancelState(order, now);
     const rules = getRules();
     const contact = getWhatsAppContact();
     const isPaid =
@@ -291,22 +439,30 @@
       ? `<div class="summary-line"><span>Cooking Note</span><strong>${order.cookingInstruction}</strong></div>`
       : "";
 
-    const paySwitchHtml = !isPaid
-      ? `<button type="button" class="btn btn-green" onclick="window.CHASO_TRACKING_LIVE.switchCodToPaid('${order.id}')">Pay ₹${totalAmt} via UPI (Switch COD to Paid)</button>`
-      : `<div class="locked-box" style="margin-top:8px;color:#166534;font-weight:800">✅ Payment Confirmed: Paid</div>`;
+    const upiPayHref = eng
+      ? eng.buildUpiPayUrl(totalAmt, `Order #${order.id}`)
+      : `upi://pay?pa=${encodeURIComponent(DEFAULT_SHOP.upi)}&pn=${encodeURIComponent(DEFAULT_SHOP.name)}&am=${totalAmt}&cu=INR`;
+
+    const switchToUpiButtonHtml = !isPaid
+      ? `
+        <div class="card" style="padding:10px;margin-top:8px">
+          <a class="btn btn-primary" style="margin:0;display:block;text-align:center" href="${upiPayHref}" onclick="window.CHASO_TRACKING_LIVE.switchCodToPaid('${order.id}')">⚡ Switch to UPI Payment (Pay ₹${totalAmt})</a>
+        </div>
+      `
+      : `<div class="locked-box" style="margin-top:8px;color:#166534;font-weight:800">✅ Payment Confirmed: Paid (UPI)</div>`;
 
     const cancelBannerHtml = cancel.active
       ? `
-        <div class="banner" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div class="banner" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
           <div>
-            <strong>${rules.cancelWindowMinutes || 3}:00 Cancel Window: ${cancel.countdownText}</strong>
+            <strong>Cancel Order Window: ${cancel.countdownText}</strong>
             <div style="font-size:11px">Cancel available before timer ends.</div>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" onclick="if(typeof customerCancelOrder==='function')customerCancelOrder('${order.id}')">Cancel</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="if(typeof customerCancelOrder==='function')customerCancelOrder('${order.id}')">Cancel Order</button>
         </div>
       `
       : cancel.expiredText
-        ? `<div class="locked-box" style="margin-top:8px;font-size:12px;color:var(--muted)">${cancel.expiredText}</div>`
+        ? `<div class="locked-box" style="margin-top:8px;font-size:12px;color:var(--muted)">Cancel Order Window: ${cancel.expiredText}</div>`
         : "";
 
     const codeBoxHtml = rules.requireDeliveryCode !== false
@@ -319,28 +475,50 @@
       `
       : "";
 
+    const mapControlsHtml = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="btn btn-outline btn-sm" style="margin:0" onclick="window.CHASO_TRACKING_LIVE.refreshLiveMap(false)">↻ Refresh</button>
+          <button type="button" class="btn btn-outline btn-sm" style="margin:0;${autoRefreshSec === 10 ? "border-color:#ea580c;color:#c2410c;font-weight:800" : ""}" onclick="window.CHASO_TRACKING_LIVE.setAutoRefreshInterval(10)">10s</button>
+          <button type="button" class="btn btn-outline btn-sm" style="margin:0;${autoRefreshSec === 30 ? "border-color:#ea580c;color:#c2410c;font-weight:800" : ""}" onclick="window.CHASO_TRACKING_LIVE.setAutoRefreshInterval(30)">30s</button>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" style="margin:0;${customerLiveGpsEnabled ? "border-color:#2563eb;color:#1d4ed8;font-weight:800" : ""}" onclick="window.CHASO_TRACKING_LIVE.toggleShareLiveGps()">${customerLiveGpsEnabled ? "📍 Live GPS On" : "📍 Share My Live GPS"}</button>
+      </div>
+    `;
+
     host.innerHTML = `
+      <div class="card" style="padding:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:11px;color:var(--muted)">Delivery Partner</div>
+            <strong style="font-size:14px">${DEFAULT_SHOP.riderLabel}</strong>
+          </div>
+          <div style="display:flex;gap:6px">
+            <a class="btn btn-outline btn-sm" href="tel:${contact.phone}">Call Rider</a>
+            <a class="btn btn-green btn-sm" href="${buildRiderChatUrl(order)}" target="_blank" rel="noopener">WhatsApp Chat</a>
+          </div>
+        </div>
+      </div>
+
+      ${renderHorizontalStepper(order, now)}
+
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <div>
-            <strong style="font-size:15px">${eta.heading}</strong>
+          <strong style="font-size:15px">${eta.heading}</strong>
             <div style="font-size:12px;color:var(--muted)">${eta.etaText} • ${distKm.toFixed(1)} km</div>
           </div>
-          <a class="btn btn-green btn-sm" href="${buildWhatsAppSupportUrl(order)}" target="_blank" rel="noopener">WhatsApp Support</a>
+          <span class="pill">${payLabel}</span>
         </div>
         ${cancelBannerHtml}
+        <div style="margin-top:10px">
+          ${mapControlsHtml}
+        </div>
         <div class="locked-box" style="margin-top:8px">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <strong>${DEFAULT_SHOP.riderLabel}</strong>
-            <div style="display:flex;gap:6px">
-              <a class="btn btn-outline btn-sm" href="tel:${contact.phone}">Call</a>
-              <a class="btn btn-green btn-sm" href="${buildRiderChatUrl(order)}" target="_blank" rel="noopener">WhatsApp Chat</a>
-            </div>
-          </div>
-          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-            <span style="font-size:11px;font-weight:800">Tip (UPI):</span>
+          <div style="margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <span style="font-size:11px;font-weight:800">Tip ${DEFAULT_SHOP.riderLabel} (UPI):</span>
             ${tipButtonsHtml}
-            ${rules.allowCustomTip !== false ? `<a class="btn btn-outline btn-sm" href="${customTipHref}">+ Add More</a>` : ""}
+            ${rules.allowCustomTip !== false ? `<a class="btn btn-outline btn-sm" href="${customTipHref}">+ Custom Tip</a>` : ""}
           </div>
         </div>
       </div>
@@ -358,12 +536,18 @@
           <div class="summary-line"><span>Payment Mode</span><strong>${payLabel}</strong></div>
         </div>
         ${codeBoxHtml}
-        ${paySwitchHtml}
+        ${switchToUpiButtonHtml}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+          <a class="btn btn-outline btn-sm" style="flex:1;text-align:center" href="tel:${contact.phone}">Call Rider</a>
+          <a class="btn btn-green btn-sm" style="flex:1;text-align:center" href="${buildRiderChatUrl(order)}" target="_blank" rel="noopener">WhatsApp Rider</a>
+          <a class="btn btn-outline btn-sm" style="flex:1;text-align:center" href="${buildWhatsAppSupportUrl(order)}" target="_blank" rel="noopener">Support Chat</a>
+        </div>
       </div>
     `;
 
     ensureMap(shop, dest);
     startRiderAnimation(order, shop, dest);
+    scheduleAutoRefresh(order);
   }
 
   global.CHASO_TRACKING_LIVE = {
@@ -373,6 +557,10 @@
     buildWhatsAppSupportUrl,
     buildRiderChatUrl,
     switchCodToPaid,
+    refreshLiveMap,
+    setAutoRefreshInterval,
+    toggleShareLiveGps,
     renderTrackingPanel
   };
 })(window);
+    
