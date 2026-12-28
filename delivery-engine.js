@@ -23,6 +23,7 @@
     riderPhone: "6381528154",
     riderWhatsApp: "916381528154",
     tipPresets: [10, 20, 30, 50],
+    customTipAmount: 0,
     allowCustomTip: true,
     requireDeliveryCode: true,
     showTickerBanner: true
@@ -34,6 +35,9 @@
     name: "CHASO MOMOS",
     upi: "cchandran63332@ybl"
   };
+
+  const RADIUS_OUTSIDE_ALERT = "Neenga delivery radius ah thaandi irukkeenga";
+  const ORDER_RADIUS_BLOCK_ALERT = "Delivery 20 km radius kulla iruntha thaan order confirmation panna mudiyum";
 
   function readJson(key, fallback) {
     try {
@@ -72,9 +76,35 @@
 
   function saveDeliveryRules(partialRules) {
     const next = Object.assign({}, getDeliveryRules(), partialRules || {});
+    if (Array.isArray(next.tipPresets)) {
+      next.tipPresets = next.tipPresets
+        .map((n) => Math.max(1, parseInt(n, 10) || 0))
+        .filter(Boolean);
+    }
     writeJson(STORAGE_KEYS.deliveryRules, next);
     global.dispatchEvent(new CustomEvent("chaso:rules-updated", { detail: next }));
     return next;
+  }
+
+  function updateTipPresets(presets) {
+    const clean = (Array.isArray(presets) ? presets : [])
+      .map((n) => Math.max(1, parseInt(n, 10) || 0))
+      .filter(Boolean);
+    return saveDeliveryRules({ tipPresets: clean.length ? clean : [10, 20, 30, 50] });
+  }
+
+  function addCustomTipPreset(amount) {
+    const amt = Math.max(1, parseInt(amount, 10) || 0);
+    const rules = getDeliveryRules();
+    const list = Array.isArray(rules.tipPresets) ? rules.tipPresets.slice() : [10, 20, 30, 50];
+    if (!list.includes(amt)) list.push(amt);
+    list.sort((a, b) => a - b);
+    return saveDeliveryRules({ tipPresets: list, customTipAmount: amt });
+  }
+
+  function setCustomTipAmount(amount) {
+    const amt = Math.max(0, parseInt(amount, 10) || 0);
+    return saveDeliveryRules({ customTipAmount: amt });
   }
 
   function haversineKm(lat1, lon1, lat2, lon2) {
@@ -91,6 +121,7 @@
 
   function calculateDeliveryQuote(params) {
     const rules = getDeliveryRules();
+    const maxKm = Math.max(1, Number(rules.maxRadiusKm) || 20);
     const shop = getShopCoords();
     const addr = (params && params.address) || shop;
     const plates = Math.max(0, Number(params && params.plates) || 0);
@@ -103,8 +134,7 @@
 
     const outsideRadius =
       orderType === "Delivery" &&
-      rules.blockOutsideMaxRadius &&
-      distanceKm > rules.maxRadiusKm;
+      distanceKm > maxKm;
 
     let fee = 0;
     let tierLabel = "FREE";
@@ -116,7 +146,7 @@
       tierLabel = orderType === "Pickup" ? "Pickup (FREE)" : `FREE (0-${rules.freeRadiusKm} km)`;
     } else if (outsideRadius) {
       fee = 0;
-      tierLabel = `Outside ${rules.maxRadiusKm} km`;
+      tierLabel = `Outside ${maxKm} km`;
     } else if (distanceKm <= rules.midRadiusKm) {
       const extraKm = Math.max(1, Math.ceil(distanceKm - rules.freeRadiusKm));
       const rate = isLargeOrder ? rules.largeOrderRatePerKm : rules.midRatePerKm;
@@ -138,12 +168,27 @@
       fee,
       tierLabel,
       outsideRadius,
+      shopClosedLike: outsideRadius,
+      hideDeliveryMenu: outsideRadius,
       isLargeOrder,
-      maxRadiusKm: rules.maxRadiusKm,
-      blockMessage: outsideRadius
-        ? `Delivery available only within ${rules.maxRadiusKm} km radius. Please change your location.`
-        : ""
+      maxRadiusKm: maxKm,
+      menuLockLabel: outsideRadius ? "Mangala" : "",
+      alertMessage: outsideRadius ? RADIUS_OUTSIDE_ALERT : "",
+      blockMessage: outsideRadius ? ORDER_RADIUS_BLOCK_ALERT : ""
     };
+  }
+
+  function validateDeliveryRadius(params, opts) {
+    const options = opts || {};
+    const quote = calculateDeliveryQuote(params);
+    if (!quote.outsideRadius) {
+      return { allowed: true, quote, message: "" };
+    }
+    const msg = options.forOrderConfirm ? ORDER_RADIUS_BLOCK_ALERT : RADIUS_OUTSIDE_ALERT;
+    if (options.showAlert !== false && typeof global.alert === "function") {
+      global.alert(msg);
+    }
+    return { allowed: false, quote, message: msg };
   }
 
   function nextSequentialOrderId() {
@@ -183,11 +228,17 @@
   global.CHASO_DELIVERY_ENGINE = {
     STORAGE_KEYS,
     DEFAULT_RULES,
+    RADIUS_OUTSIDE_ALERT,
+    ORDER_RADIUS_BLOCK_ALERT,
     getShopCoords,
     getDeliveryRules,
     saveDeliveryRules,
+    updateTipPresets,
+    addCustomTipPreset,
+    setCustomTipAmount,
     haversineKm,
     calculateDeliveryQuote,
+    validateDeliveryRadius,
     nextSequentialOrderId,
     buildUpiPayUrl,
     buildTickerText
