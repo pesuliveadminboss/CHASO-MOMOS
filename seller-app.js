@@ -14,6 +14,8 @@ const SK = {
 let selectedStatusMode = "OPEN";
 let expandedOrderId = null;
 let sellerTickTimer = null;
+const alertedOrderIds = new Set();
+const alertedCancelledIds = new Set();
 
 const sRead = (k, f) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(f)); } catch { return f; } };
 const sWrite = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -31,6 +33,60 @@ function getShopCtrl() {
     leaveMsg: "",
     updatedAt: ""
   }, sRead(SK.shopCtrl, {}));
+}
+
+function speakSellerAlert(message) {
+  const text = String(message || "").trim();
+  if (!text) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = 1046.5;
+      gain.gain.value = 0.2;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => { osc.stop(); ctx.close(); }, 420);
+    }
+  } catch (_) {}
+  try {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      window.speechSynthesis.speak(u);
+    }
+  } catch (_) {}
+}
+
+function syncOrderVoiceAlerts(orders, initialSeed) {
+  const list = Array.isArray(orders) ? orders : [];
+  for (const o of list) {
+    if (!o || !o.id) continue;
+    const idStr = String(o.id);
+    const st = String(o.status || "").toUpperCase();
+    if (initialSeed) {
+      alertedOrderIds.add(idStr);
+      if (st === "CANCELLED") alertedCancelledIds.add(idStr);
+      continue;
+    }
+    if (!alertedOrderIds.has(idStr) && st === "PLACED") {
+      alertedOrderIds.add(idStr);
+      if (typeof window.triggerOrderDingVoice === "function") {
+        window.triggerOrderDingVoice();
+      } else {
+        speakSellerAlert("New order is coming");
+      }
+    }
+    if (st === "CANCELLED" && !alertedCancelledIds.has(idStr)) {
+      alertedCancelledIds.add(idStr);
+      const reasonPart = o.cancelReason ? ` for ${o.cancelReason}` : "";
+      speakSellerAlert(`Your order cancelled${reasonPart}`);
+    }
+  }
 }
 
 function to24Hour(hour12, minStr, ampm) {
@@ -115,6 +171,7 @@ function showDashboard() {
   document.getElementById("lockBtn").style.display = "inline-block";
   document.getElementById("sellerSub").textContent = "CHANDRAN • Unlocked";
   hydrateControls();
+  syncOrderVoiceAlerts(getOrders(), true);
   renderAllSeller();
 }
 
@@ -404,8 +461,12 @@ function renderSummaryAndOrders() {
   const periodMode = localStorage.getItem(SK.periodMode) || "MONTHLY";
   const period = window.CHASO_SELLER_OPS.buildPeriodSummary(orders, periodMode, dateKey);
 
+  const balanceMomos = Math.max(0, Number(sum.targetMomos || 0) - Number(sum.totalMomos || 0));
+  const soldAmount = Number(sum.rateCalculatedSales || 0);
+
   const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   setText("activeDateBadge", dateKey);
+  setText("sellerInboxBadge", `₹ ${sum.grossIncome}`);
   setText("periodIncomeVal", `₹${period.totalIncome}`);
   setText("periodDaysList", period.days.map((d) => `${d.label}: ₹${d.income}`).join(" | ") || "No data");
   setText("yourIncomeVal", `₹${sum.grossIncome}`);
@@ -415,8 +476,8 @@ function renderSummaryAndOrders() {
   setText("bikeDeliveryFeeVal", `₹${sum.deliveryFees}`);
   setText("totalExpensesVal", `₹${sum.expenses.total}`);
   setText("remainingNetProfitVal", `₹${sum.remainingNetProfit}`);
-  setText("todayTargetText", `${sum.totalMomos} / ${sum.targetMomos} Momos (${sum.targetPct}%)`);
-  setText("rateCalcText", `₹${sum.pieceRate} / pc → ${sum.totalMomos} × ₹${sum.pieceRate} = ₹${sum.rateCalculatedSales}`);
+  setText("todayTargetText", `Target: ${sum.targetMomos} • Sold: ${sum.totalMomos} • Balance: ${balanceMomos} • Sales: ₹${soldAmount}`);
+  setText("rateCalcText", `₹${sum.pieceRate} / pc`);
   setText("cashCollectedVal", `₹${sum.cashCollected}`);
   setText("upiCollectedVal", `₹${sum.upiCollected}`);
 
@@ -522,6 +583,10 @@ function updateSellerOrder(id, patch) {
   if (idx < 0) return;
   orders[idx] = Object.assign({}, orders[idx], patch);
   saveOrders(orders);
+  if (String(patch.status || "").toUpperCase() === "CANCELLED") {
+    alertedCancelledIds.add(String(id));
+    speakSellerAlert(`Your order cancelled${patch.cancelReason ? ` for ${patch.cancelReason}` : ""}`);
+  }
   if (window.syncOrderStatusToCloud) {
     window.syncOrderStatusToCloud(orders[idx]).catch(() => {});
   }
@@ -584,6 +649,7 @@ function importOrders() {
     getOrders().forEach((o) => map.set(String(o.id), o));
     incoming.forEach((o) => map.set(String(o.id), Object.assign({}, map.get(String(o.id)) || {}, o)));
     saveOrders(Array.from(map.values()));
+    syncOrderVoiceAlerts(getOrders(), false);
     renderSummaryAndOrders();
     alert("Merged!");
   } catch {
@@ -604,9 +670,30 @@ window.onCloudOrdersUpdate = function (cloudList) {
   cloudList.forEach((o) => {
     if (o && o.id) map.set(String(o.id), Object.assign({}, map.get(String(o.id)) || {}, o));
   });
-  saveOrders(Array.from(map.values()));
+  const merged = Array.from(map.values());
+  saveOrders(merged);
+  syncOrderVoiceAlerts(merged, false);
   renderSummaryAndOrders();
 };
+
+window.addEventListener("chaso:new-order", (ev) => {
+  const ord = ev && ev.detail;
+  if (ord && ord.id) alertedOrderIds.add(String(ord.id));
+  if (typeof window.triggerOrderDingVoice === "function") {
+    window.triggerOrderDingVoice();
+  } else {
+    speakSellerAlert("New order is coming");
+  }
+  renderSummaryAndOrders();
+});
+
+window.addEventListener("chaso:order-cancelled", (ev) => {
+  const ord = ev && ev.detail;
+  if (ord && ord.id) alertedCancelledIds.add(String(ord.id));
+  const reason = ord && ord.cancelReason ? ` for ${ord.cancelReason}` : "";
+  speakSellerAlert(`Your order cancelled${reason}`);
+  renderSummaryAndOrders();
+});
 
 function renderAllSeller() {
   renderEditableMenuList();
