@@ -14,6 +14,7 @@ const SK = {
 let selectedStatusMode = "OPEN";
 let expandedOrderId = null;
 let sellerTickTimer = null;
+let sellerAudioUnlocked = false;
 const alertedOrderIds = new Set();
 const alertedCancelledIds = new Set();
 
@@ -35,28 +36,72 @@ function getShopCtrl() {
   }, sRead(SK.shopCtrl, {}));
 }
 
+function getSyncedCancelWindowMinutes() {
+  const rules = (window.CHASO_DELIVERY_ENGINE && typeof window.CHASO_DELIVERY_ENGINE.getDeliveryRules === "function")
+    ? window.CHASO_DELIVERY_ENGINE.getDeliveryRules()
+    : null;
+  const raw = rules ? Number(rules.cancelWindowMinutes) : 3;
+  return Number.isFinite(raw) && raw > 0 ? raw : 3;
+}
+
+function getOrderCancelRemainingMs(order, nowMs) {
+  const now = nowMs || Date.now();
+  const windowMs = getSyncedCancelWindowMinutes() * 60 * 1000;
+  const createdMs = Date.parse((order && order.createdAt) || "") || now;
+  return Math.max(0, windowMs - Math.max(0, now - createdMs));
+}
+
+function formatSellerCountdown(ms) {
+  const totalSec = Math.ceil(Math.max(0, Number(ms) || 0) / 1000);
+  const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+  const secs = String(totalSec % 60).padStart(2, "0");
+  return `${mins}:${secs}`;
+}
+
+function unlockSellerAudioContext() {
+  sellerAudioUnlocked = true;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx && !window.__chasoSellerAudioCtx) {
+      window.__chasoSellerAudioCtx = new AudioCtx();
+    }
+    if (window.__chasoSellerAudioCtx && window.__chasoSellerAudioCtx.state === "suspended") {
+      window.__chasoSellerAudioCtx.resume().catch(() => {});
+    }
+  } catch (_) {}
+}
+
+function playSellerBellTone() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = window.__chasoSellerAudioCtx || new AudioCtx();
+    window.__chasoSellerAudioCtx = ctx;
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 1046.5;
+    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.46);
+  } catch (_) {}
+}
+
 function speakSellerAlert(message) {
   const text = String(message || "").trim();
   if (!text) return;
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (AudioCtx) {
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = 1046.5;
-      gain.gain.value = 0.2;
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      setTimeout(() => { osc.stop(); ctx.close(); }, 420);
-    }
-  } catch (_) {}
+  playSellerBellTone();
   try {
     if ("speechSynthesis" in window) {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang = "en-US";
+      u.rate = 1.0;
+      u.volume = 1.0;
       window.speechSynthesis.speak(u);
     }
   } catch (_) {}
@@ -73,18 +118,19 @@ function syncOrderVoiceAlerts(orders, initialSeed) {
       if (st === "CANCELLED") alertedCancelledIds.add(idStr);
       continue;
     }
-    if (!alertedOrderIds.has(idStr) && st === "PLACED") {
+    if (!alertedOrderIds.has(idStr)) {
       alertedOrderIds.add(idStr);
-      if (typeof window.triggerOrderDingVoice === "function") {
-        window.triggerOrderDingVoice();
+      if (st === "CANCELLED") {
+        alertedCancelledIds.add(idStr);
+        speakSellerAlert("Cancel your order");
       } else {
-        speakSellerAlert("New order is coming");
+        speakSellerAlert("Your order is coming");
       }
+      continue;
     }
     if (st === "CANCELLED" && !alertedCancelledIds.has(idStr)) {
       alertedCancelledIds.add(idStr);
-      const reasonPart = o.cancelReason ? ` for ${o.cancelReason}` : "";
-      speakSellerAlert(`Your order cancelled${reasonPart}`);
+      speakSellerAlert("Cancel your order");
     }
   }
 }
@@ -147,6 +193,7 @@ function syncTimeFrom12Hr() {
 }
 
 function unlockSeller() {
+  unlockSellerAudioContext();
   const phone = (document.getElementById("sellerPhoneInput")?.value || "").trim();
   const pin = (document.getElementById("sellerPinInput")?.value || "").trim();
   if (phone !== SELLER_AUTH.phone || pin !== SELLER_AUTH.pin) {
@@ -512,6 +559,7 @@ function renderOrdersList(orders) {
   const flow = window.CHASO_ORDER_FLOW;
   const dict = (window.CHASO_I18N && window.CHASO_I18N.en) || {};
   const reasons = dict.sellerCancelReasons || ["Out of stock"];
+  const cancelMins = getSyncedCancelWindowMinutes();
 
   const filtered = orders.filter((o) => {
     const st = String(o.status || "").toUpperCase();
@@ -526,12 +574,12 @@ function renderOrdersList(orders) {
   wrap.innerHTML = filtered.map((o) => {
     const st = String(o.status || "PLACED").toUpperCase();
     const isDelivered = st === "DELIVERED";
-    const canConfirm = flow ? flow.canSellerConfirmOrder(o, Date.now()) : false;
-    const canPickup = flow ? flow.canSellerPickupOrder(o) : false;
-    const canDeliver = flow ? flow.canSellerDeliverOrder(o) : false;
+    const remMs = getOrderCancelRemainingMs(o, Date.now());
+    const remText = formatSellerCountdown(remMs);
+    const canConfirm = st === "PLACED" && remMs > 0;
+    const canPickup = st === "PREPARING" || st === "CONFIRMED";
+    const canDeliver = st === "PICKED_UP" || st === "OUT_FOR_DELIVERY";
     const canCancel = flow ? flow.canSellerCancelOrder(o) : !isDelivered;
-    const remMs = flow ? flow.getCancelRemainingMs(o, Date.now()) : 0;
-    const remText = flow ? flow.formatCountdown(remMs) : "00:00";
     const code = o.deliveryCode || (flow ? flow.generateDeliveryCode(o.id) : "1234");
     const isOpen = expandedOrderId === o.id;
     const tipLine = Number(o.deliveryTip || 0) > 0 ? `<div>🛵 Delivery Tip (UPI): <strong>₹${o.deliveryTip}</strong></div>` : "";
@@ -549,7 +597,7 @@ function renderOrdersList(orders) {
         <div class="order-detail" style="display:${isOpen ? "block" : "none"}">
           <div class="detail-box">
             <div>Phone: ${o.customerPhone || "-"}</div>
-            <div>Timer left: ${remText}</div>
+            <div>Timer left (${cancelMins}m): ${remText}</div>
             ${noteLine}
             ${tipLine}
             <div class="item-lines">${(o.items || []).map((x) => `${x.name} x${x.qty} = ₹${x.subtotal}`).join("<br/>")}</div>
@@ -585,7 +633,7 @@ function updateSellerOrder(id, patch) {
   saveOrders(orders);
   if (String(patch.status || "").toUpperCase() === "CANCELLED") {
     alertedCancelledIds.add(String(id));
-    speakSellerAlert(`Your order cancelled${patch.cancelReason ? ` for ${patch.cancelReason}` : ""}`);
+    speakSellerAlert("Cancel your order");
   }
   if (window.syncOrderStatusToCloud) {
     window.syncOrderStatusToCloud(orders[idx]).catch(() => {});
@@ -676,22 +724,36 @@ window.onCloudOrdersUpdate = function (cloudList) {
   renderSummaryAndOrders();
 };
 
+window.addEventListener("storage", (e) => {
+  if (e.key === SK.orders) {
+    const orders = getOrders();
+    syncOrderVoiceAlerts(orders, false);
+    if (document.getElementById("dash")?.style.display === "block") {
+      renderSummaryAndOrders();
+    }
+  }
+  if (e.key === "chaso_delivery_rules_v1" && document.getElementById("dash")?.style.display === "block") {
+    renderSummaryAndOrders();
+  }
+});
+
+window.addEventListener("chaso:rules-updated", () => {
+  if (document.getElementById("dash")?.style.display === "block") {
+    renderSummaryAndOrders();
+  }
+});
+
 window.addEventListener("chaso:new-order", (ev) => {
   const ord = ev && ev.detail;
   if (ord && ord.id) alertedOrderIds.add(String(ord.id));
-  if (typeof window.triggerOrderDingVoice === "function") {
-    window.triggerOrderDingVoice();
-  } else {
-    speakSellerAlert("New order is coming");
-  }
+  speakSellerAlert("Your order is coming");
   renderSummaryAndOrders();
 });
 
 window.addEventListener("chaso:order-cancelled", (ev) => {
   const ord = ev && ev.detail;
   if (ord && ord.id) alertedCancelledIds.add(String(ord.id));
-  const reason = ord && ord.cancelReason ? ` for ${ord.cancelReason}` : "";
-  speakSellerAlert(`Your order cancelled${reason}`);
+  speakSellerAlert("Cancel your order");
   renderSummaryAndOrders();
 });
 
@@ -701,12 +763,14 @@ function renderAllSeller() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("pointerdown", unlockSellerAudioContext, { once: true });
   if (localStorage.getItem(SK.unlocked) === "1") {
     showDashboard();
   }
   if (sellerTickTimer) clearInterval(sellerTickTimer);
   sellerTickTimer = setInterval(() => {
     if (document.getElementById("dash")?.style.display === "block") {
+      syncOrderVoiceAlerts(getOrders(), false);
       renderSummaryAndOrders();
     }
   }, 1000);
