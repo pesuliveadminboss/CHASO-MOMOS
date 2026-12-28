@@ -7,6 +7,8 @@ let cart = { veg: 0, chk5: 0, chk10: 0 };
 let deliveryTip = 0;
 let activeMenuFilter = "ALL";
 let selectedAddrIdx = 0;
+let editingAddrIdx = null;
+let newAddrType = "Home";
 let activeOrderId = null;
 let ratingVal = 0;
 let map, regMap, regPinMarker, regMapTileLayer, riderMarker, routeLine;
@@ -423,6 +425,8 @@ function registerUser() {
     area: (document.getElementById("regArea")?.value || "").trim(),
     district: (document.getElementById("regDistrict")?.value || "").trim(),
     pincode: (document.getElementById("regPincode")?.value || "").trim(),
+    phone,
+    altPhone: "",
     lat: hasGps ? latRaw : shopCoords.lat,
     lng: hasGps ? lngRaw : shopCoords.lng,
     gpsVerified: hasGps
@@ -673,16 +677,261 @@ function fetchAddrTabGPS() {
   });
 }
 
-function renderAddresses() {
-  const box = document.getElementById("savedAddrList");
-  if (!box || !currentUser) return;
-  const list = currentUser.addresses || [];
-  box.innerHTML = list.map((a, i) => `
-    <div class="addr-card ${i === selectedAddrIdx ? "selected" : ""}" onclick="selectAddr(${i})">
-      <strong>${a.type || "Address"}</strong>
-      <div style="font-size:12px;color:var(--muted)">${[a.house, a.street, a.area, a.district, a.pincode].filter(Boolean).join(", ")}</div>
+function ensureAddressBookUI() {
+  const sec = document.getElementById("addresses");
+  if (!sec || document.getElementById("chasoAddrBookWrap")) return;
+
+  const cards = sec.querySelectorAll(".card");
+  if (cards[0]) cards[0].style.display = "none";
+  if (cards[1]) cards[1].style.display = "none";
+
+  const wrap = document.createElement("div");
+  wrap.id = "chasoAddrBookWrap";
+  wrap.innerHTML = `
+    <div class="card" style="padding:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div>
+          <strong style="font-size:14px">Saved Delivery Addresses</strong>
+          <div style="font-size:11px;color:var(--muted)">Manage your delivery locations</div>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="showScreen('checkout')">← Checkout</button>
+      </div>
+      <div style="font-size:10.5px;font-weight:800;letter-spacing:.5px;color:var(--muted);margin-bottom:6px">SELECTED DELIVERY ADDRESS</div>
+      <div id="chasoSelectedAddrCard"></div>
+      <div style="font-size:10.5px;font-weight:800;letter-spacing:.5px;color:var(--muted);margin:12px 0 6px">OTHER SAVED ADDRESSES</div>
+      <div id="chasoOtherAddrList"></div>
     </div>
-  `).join("") || "<small>No saved addresses</small>";
+
+    <div class="card" id="chasoAddrFormCard" style="padding:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong id="addrFormTitle" style="font-size:14px">+ Add New Address</strong>
+        <button type="button" class="btn btn-outline btn-sm" id="addrCancelEditBtn" style="display:none" onclick="cancelEditAddress()">Cancel Edit</button>
+      </div>
+      <label style="margin-top:0">Address Type</label>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button type="button" class="mode-pill" data-addr-type="Home" onclick="setNewAddrType('Home')">🏠 Home</button>
+        <button type="button" class="mode-pill" data-addr-type="Work" onclick="setNewAddrType('Work')">💼 Work</button>
+        <button type="button" class="mode-pill" data-addr-type="Other" onclick="setNewAddrType('Other')">📍 Other</button>
+      </div>
+      <div class="grid-2">
+        <div><label>House / Building No.</label><input id="addrBookHouse" placeholder="Door / House No." /></div>
+        <div><label>Street / Road</label><input id="addrBookStreet" placeholder="Street / Road" /></div>
+      </div>
+      <label>Area / Landmark</label>
+      <input id="addrBookArea" placeholder="Area / Landmark" />
+      <div class="grid-2">
+        <div><label>District</label><input id="addrBookDistrict" placeholder="Tiruppur" /></div>
+        <div><label>Pincode</label><input id="addrBookPincode" type="tel" maxlength="6" placeholder="6-digit Pincode" /></div>
+      </div>
+      <button type="button" class="btn btn-outline" onclick="fetchAddrBookGPS()">📍 Use Live GPS &amp; Auto-Fill</button>
+      <div class="grid-2">
+        <div><label>Phone Number</label><input id="addrBookPhone" type="tel" maxlength="10" placeholder="10-digit Phone" /></div>
+        <div><label>Alternate Phone (Optional)</label><input id="addrBookAltPhone" type="tel" maxlength="10" placeholder="Alternate Phone" /></div>
+      </div>
+      <input id="addrBookLat" type="hidden" />
+      <input id="addrBookLng" type="hidden" />
+      <button type="button" class="btn btn-primary" id="addrBookSaveBtn" onclick="saveAddressBookEntry()">Save Address &amp; Set as Selected</button>
+    </div>
+  `;
+  sec.appendChild(wrap);
+}
+
+function setNewAddrType(type) {
+  newAddrType = ["Home", "Work", "Other"].includes(type) ? type : "Home";
+  document.querySelectorAll("#chasoAddrFormCard [data-addr-type]").forEach((btn) => {
+    const active = btn.getAttribute("data-addr-type") === newAddrType;
+    btn.classList.toggle("active", active);
+    btn.style.borderColor = active ? "#ea580c" : "";
+    btn.style.background = active ? "#fff7ed" : "";
+    btn.style.color = active ? "#c2410c" : "";
+  });
+}
+
+function fetchAddrBookGPS() {
+  if (!navigator.geolocation) return alert("GPS not supported");
+  navigator.geolocation.getCurrentPosition((pos) => {
+    const { latitude: lat, longitude: lng } = pos.coords;
+    const latEl = document.getElementById("addrBookLat");
+    const lngEl = document.getElementById("addrBookLng");
+    if (latEl) latEl.value = lat.toFixed(6);
+    if (lngEl) lngEl.value = lng.toFixed(6);
+    reverseGeocode(lat, lng, (a) => {
+      const setIfEmpty = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+      setIfEmpty("addrBookHouse", a.house_number || "");
+      setIfEmpty("addrBookStreet", a.road || a.pedestrian || "");
+      setIfEmpty("addrBookArea", a.suburb || a.neighbourhood || a.village || a.town || "Padiyur, Kangayam Road");
+      setIfEmpty("addrBookDistrict", a.state_district || a.county || a.city || "Tiruppur");
+      setIfEmpty("addrBookPincode", String(a.postcode || "638701").replace(/\D/g, "").slice(0, 6));
+    });
+  }, () => alert("GPS signal delayed. Enter address manually."), {
+    enableHighAccuracy: true,
+    timeout: 15000,
+    maximumAge: 0
+  });
+}
+
+function startEditAddress(idx) {
+  if (!currentUser) return;
+  const list = currentUser.addresses || [];
+  const addr = list[idx];
+  if (!addr) return;
+  ensureAddressBookUI();
+  editingAddrIdx = idx;
+  setNewAddrType(addr.type || "Home");
+  document.getElementById("addrFormTitle").textContent = "✏️ Edit Saved Address";
+  document.getElementById("addrCancelEditBtn").style.display = "inline-block";
+  document.getElementById("addrBookSaveBtn").textContent = "Update & Set as Selected";
+  document.getElementById("addrBookHouse").value = addr.house || "";
+  document.getElementById("addrBookStreet").value = addr.street || "";
+  document.getElementById("addrBookArea").value = addr.area || "";
+  document.getElementById("addrBookDistrict").value = addr.district || "Tiruppur";
+  document.getElementById("addrBookPincode").value = addr.pincode || "";
+  document.getElementById("addrBookPhone").value = normalizePhone(addr.phone || currentUser.phone || "");
+  document.getElementById("addrBookAltPhone").value = normalizePhone(addr.altPhone || "");
+  document.getElementById("addrBookLat").value = addr.lat || "";
+  document.getElementById("addrBookLng").value = addr.lng || "";
+  document.getElementById("chasoAddrFormCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function cancelEditAddress() {
+  editingAddrIdx = null;
+  setNewAddrType("Home");
+  const titleEl = document.getElementById("addrFormTitle");
+  const cancelBtn = document.getElementById("addrCancelEditBtn");
+  const saveBtn = document.getElementById("addrBookSaveBtn");
+  if (titleEl) titleEl.textContent = "+ Add New Address";
+  if (cancelBtn) cancelBtn.style.display = "none";
+  if (saveBtn) saveBtn.textContent = "Save Address & Set as Selected";
+  ["addrBookHouse", "addrBookStreet", "addrBookArea", "addrBookPincode", "addrBookAltPhone", "addrBookLat", "addrBookLng"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  const distEl = document.getElementById("addrBookDistrict");
+  if (distEl) distEl.value = "Tiruppur";
+  const phEl = document.getElementById("addrBookPhone");
+  if (phEl) phEl.value = normalizePhone(currentUser?.phone || "");
+}
+
+function deleteSavedAddress(idx) {
+  if (!currentUser) return;
+  const list = currentUser.addresses || [];
+  if (list.length <= 1) {
+    alert("At least one address must stay saved.");
+    return;
+  }
+  if (!confirm("Delete this saved address?")) return;
+  list.splice(idx, 1);
+  currentUser.addresses = list;
+  if (selectedAddrIdx >= list.length) selectedAddrIdx = 0;
+  if (selectedAddrIdx === idx) selectedAddrIdx = 0;
+  if (editingAddrIdx === idx) cancelEditAddress();
+  upsertLocalUser(currentUser);
+  renderAddresses();
+  renderCheckout();
+}
+
+function saveAddressBookEntry() {
+  if (!currentUser) return;
+  const shopCoords = getShopCoords();
+  const house = (document.getElementById("addrBookHouse")?.value || "").trim();
+  const street = (document.getElementById("addrBookStreet")?.value || "").trim();
+  const area = (document.getElementById("addrBookArea")?.value || "").trim();
+  const district = (document.getElementById("addrBookDistrict")?.value || "Tiruppur").trim();
+  const pincode = (document.getElementById("addrBookPincode")?.value || "").replace(/\D/g, "").slice(0, 6);
+  const phone = normalizePhone(document.getElementById("addrBookPhone")?.value || currentUser.phone || "");
+  const altPhone = normalizePhone(document.getElementById("addrBookAltPhone")?.value || "");
+
+  if (!area && !street && !house) {
+    alert("Enter House, Street, or Area.");
+    return;
+  }
+
+  const latRaw = parseFloat(document.getElementById("addrBookLat")?.value);
+  const lngRaw = parseFloat(document.getElementById("addrBookLng")?.value);
+  const list = currentUser.addresses || [];
+  const prevAddr = editingAddrIdx !== null && list[editingAddrIdx] ? list[editingAddrIdx] : list[selectedAddrIdx] || {};
+
+  const addr = {
+    type: newAddrType || "Home",
+    house,
+    street,
+    area,
+    district,
+    pincode,
+    phone: phone || normalizePhone(currentUser.phone || ""),
+    altPhone,
+    lat: isFinite(latRaw) ? latRaw : (prevAddr.lat || shopCoords.lat),
+    lng: isFinite(lngRaw) ? lngRaw : (prevAddr.lng || shopCoords.lng)
+  };
+
+  if (editingAddrIdx !== null && list[editingAddrIdx]) {
+    list[editingAddrIdx] = addr;
+    selectedAddrIdx = editingAddrIdx;
+  } else {
+    list.push(addr);
+    selectedAddrIdx = list.length - 1;
+  }
+
+  currentUser.addresses = list;
+  upsertLocalUser(currentUser);
+  cancelEditAddress();
+  renderAddresses();
+  renderCheckout();
+  alert("Address saved & set as Selected!");
+}
+
+function renderAddressCardHtml(a, i, isSelected) {
+  const ico = a.type === "Work" ? "💼" : a.type === "Other" ? "📍" : "🏠";
+  const line = [a.house, a.street, a.area, a.district, a.pincode].filter(Boolean).join(", ") || "Padiyur, Kangayam Road, Tiruppur";
+  const primaryPhone = normalizePhone(a.phone || currentUser?.phone || "");
+  const altPhone = normalizePhone(a.altPhone || "");
+  const phoneText = altPhone ? `Phone: ${primaryPhone} • Alt: ${altPhone}` : `Phone: ${primaryPhone}`;
+
+  return `
+    <div class="addr-card ${isSelected ? "selected" : ""}" style="border:${isSelected ? "2px solid #16a34a" : "1px solid #e5e7eb"};background:${isSelected ? "#f0fdf4" : "#fff"};border-radius:12px;padding:11px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <strong style="font-size:13.5px">${ico} ${a.type || "Home"}</strong>
+        ${isSelected
+          ? `<span class="pill" style="background:#16a34a;color:#fff;font-size:10.5px">✓ SELECTED</span>`
+          : `<span style="width:18px;height:18px;border-radius:50%;border:1.5px solid #cbd5e1;display:inline-block"></span>`
+        }
+      </div>
+      <div style="font-size:12px;color:#374151;margin-top:4px">${line}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px">${phoneText}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;align-items:center">
+        ${!isSelected ? `<button type="button" class="btn btn-outline btn-sm" style="margin:0;border-color:#ea580c;color:#c2410c" onclick="selectAddr(${i})">Use this Address</button>` : ""}
+        <button type="button" class="btn btn-outline btn-sm" style="margin:0" onclick="startEditAddress(${i})">✏️ Edit</button>
+        <button type="button" class="btn btn-outline btn-sm" style="margin:0;color:#b91c1c;border-color:#fecaca" onclick="deleteSavedAddress(${i})">🗑 Delete</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderAddresses() {
+  if (!currentUser) return;
+  ensureAddressBookUI();
+  const list = currentUser.addresses || [];
+  if (selectedAddrIdx >= list.length) selectedAddrIdx = 0;
+
+  const selBox = document.getElementById("chasoSelectedAddrCard");
+  const otherBox = document.getElementById("chasoOtherAddrList");
+  if (!selBox || !otherBox) return;
+
+  if (!list.length) {
+    selBox.innerHTML = `<div class="card" style="padding:10px"><small style="color:var(--muted)">No saved addresses yet. Add one below.</small></div>`;
+    otherBox.innerHTML = "";
+    return;
+  }
+
+  selBox.innerHTML = renderAddressCardHtml(list[selectedAddrIdx], selectedAddrIdx, true);
+  const others = list.map((a, i) => (i === selectedAddrIdx ? "" : renderAddressCardHtml(a, i, false))).filter(Boolean).join("");
+  otherBox.innerHTML = others || `<div style="font-size:11.5px;color:var(--muted)">No other saved addresses.</div>`;
+
+  const phoneEl = document.getElementById("addrBookPhone");
+  if (phoneEl && editingAddrIdx === null && !phoneEl.value) {
+    phoneEl.value = normalizePhone(currentUser.phone || "");
+  }
+  setNewAddrType(editingAddrIdx !== null ? newAddrType : "Home");
 }
 
 function selectAddr(i) {
@@ -690,7 +939,6 @@ function selectAddr(i) {
   renderAddresses();
   renderCheckout();
 }
-
 function saveNewAddress() {
   if (!currentUser) return;
   const shopCoords = getShopCoords();
@@ -703,6 +951,8 @@ function saveNewAddress() {
     area: (document.getElementById("addrArea")?.value || "").trim(),
     district: (document.getElementById("addrDistrict")?.value || "").trim(),
     pincode: (document.getElementById("addrPincode")?.value || "").trim(),
+    phone: normalizePhone(currentUser.phone || ""),
+    altPhone: "",
     lat: isFinite(latRaw) ? latRaw : shopCoords.lat,
     lng: isFinite(lngRaw) ? lngRaw : shopCoords.lng
   };
@@ -711,6 +961,7 @@ function saveNewAddress() {
   selectedAddrIdx = currentUser.addresses.length - 1;
   upsertLocalUser(currentUser);
   renderAddresses();
+  renderCheckout();
   alert("Address saved!");
 }
 
@@ -859,6 +1110,8 @@ function renderCheckout() {
   if (!currentUser) return;
   const shopCoords = getShopCoords();
   const addrs = currentUser.addresses || [];
+  if (selectedAddrIdx >= addrs.length) selectedAddrIdx = 0;
+
   const sel = document.getElementById("addrSelect");
   if (sel) {
     sel.innerHTML = addrs.map((a, i) => `<option value="${i}" ${i === selectedAddrIdx ? "selected" : ""}>${a.type || "Addr"} - ${a.area || a.street || "Saved"}</option>`).join("");
@@ -866,7 +1119,10 @@ function renderCheckout() {
   const addr = addrs[selectedAddrIdx] || { lat: shopCoords.lat, lng: shopCoords.lng };
   document.getElementById("chkNamePhone").textContent = `Delivering to: ${addr.type || "Home"} • ${currentUser.name}`;
   const compactAddr = [addr.house, addr.street, addr.area, addr.pincode].filter(Boolean).join(", ") || "Padiyur, Kangayam Road, Tiruppur";
-  document.getElementById("chkAddrText").textContent = `${compactAddr} (${currentUser.phone})`;
+  const addrPhone = normalizePhone(addr.phone || currentUser.phone || "");
+  const addrAlt = normalizePhone(addr.altPhone || "");
+  const phoneLine = addrAlt ? `${addrPhone} / Alt: ${addrAlt}` : addrPhone;
+  document.getElementById("chkAddrText").textContent = `${compactAddr} (${phoneLine})`;
 
   const km = haversineKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
   document.getElementById("distInfo").textContent = `Distance: ${km.toFixed(1)} km`;
@@ -891,7 +1147,6 @@ function onSelectAddress() {
   selectedAddrIdx = parseInt(sel?.value || "0", 10) || 0;
   renderCheckout();
 }
-
 function calcSummary(kmOverride) {
   if (!currentUser) return;
   const shopCoords = getShopCoords();
@@ -980,7 +1235,8 @@ function placeOrder() {
   const order = {
     id,
     customerName: currentUser.name,
-    customerPhone: normalizePhone(currentUser.phone),
+    customerPhone: normalizePhone(addr.phone || currentUser.phone),
+    customerAltPhone: normalizePhone(addr.altPhone || ""),
     address: addr,
     items,
     plates,
@@ -1012,9 +1268,11 @@ function placeOrder() {
   const locLink = `https://maps.google.com/?q=${lat},${lng}`;
   const lines = items.map((x) => `${x.name} x${x.qty} = Rs ${x.subtotal}`).join("\n");
   const waNumber = (window.CHASO_CONFIG && window.CHASO_CONFIG.ownerWhatsApp) || `91${SHOP.phone}`;
+  const contactPhone = normalizePhone(addr.phone || currentUser.phone);
+  const contactAlt = normalizePhone(addr.altPhone || "");
   const msg = [
     `CHASO MOMOS Order #${id}`,
-    `Customer: ${currentUser.name} (${currentUser.phone})`,
+    `Customer: ${currentUser.name} (${contactPhone}${contactAlt ? ` / Alt: ${contactAlt}` : ""})`,
     `Type: ${orderType} | Payment: ${payMode}`,
     lines,
     cookingInstruction ? `Cooking Note: ${cookingInstruction}` : "",
@@ -1035,6 +1293,7 @@ function placeOrder() {
   renderMenuCards();
   showScreen("track");
 }
+
 function initTrackMap(order, showLiveRider) {
   const el = document.getElementById("map");
   if (!el || typeof L === "undefined") return;
