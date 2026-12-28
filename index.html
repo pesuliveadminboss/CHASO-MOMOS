@@ -698,6 +698,9 @@
       const info = document.getElementById("drawerUserInfo");
       if (info) info.textContent = currentUser ? `${currentUser.name} • ${currentUser.phone}` : "Customer";
     }
+    if (window.CHASO_TRACKING_LIVE && typeof window.CHASO_TRACKING_LIVE.syncMapLayering === "function") {
+      window.CHASO_TRACKING_LIVE.syncMapLayering();
+    }
   }
   function editProfilePrompt() {
     toggleDrawer(false);
@@ -862,3 +865,4 @@
 </script>
 </body>
 </html>
+        
