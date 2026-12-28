@@ -467,13 +467,20 @@ document.addEventListener("DOMContentLoaded", () => {
   renderMenuCards();
 
   const savedPhone = normalizePhone(localStorage.getItem(K.session));
+  const splashSeen = (function () {
+    try { return sessionStorage.getItem("chaso_splash_seen_v115") === "1"; } catch (_) { return false; }
+  })();
+  const loggedOut = localStorage.getItem("chaso_logged_out_v117") === "1";
+
   if (savedPhone) {
     const users = readJ(K.users, []);
     const found = users.find((u) => normalizePhone(u.phone) === savedPhone);
     if (found) {
       currentUser = found;
       window.currentUser = found;
-      showScreen("menu");
+      if (splashSeen && !loggedOut) {
+        showScreen("menu");
+      }
     }
   }
 
