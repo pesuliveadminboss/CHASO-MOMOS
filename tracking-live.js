@@ -159,6 +159,14 @@
     if (!el || typeof global.L === "undefined") return;
     syncMapLayering();
 
+    const mountHost = document.getElementById("chasoTrackMapMount");
+    if (mountHost && el.parentElement !== mountHost) {
+      mountHost.appendChild(el);
+    }
+    el.style.height = "210px";
+    el.style.margin = "0";
+    el.style.borderRadius = "12px";
+
     if (!trackMap) {
       trackMap = global.L.map("map", {
         zoomControl: true,
@@ -189,7 +197,7 @@
         [shop.lat, shop.lng],
         [dest.lat, dest.lng]
       ],
-      { color: "#8e1616", weight: 4 }
+      { color: "#ea580c", weight: 4 }
     ).addTo(trackMap);
 
     if (customerLiveCoords && trackMap) {
@@ -210,6 +218,7 @@
       [dest.lat, dest.lng]
     ]);
     trackMap.fitBounds(bounds, { padding: [24, 24] });
+    setTimeout(() => { if (trackMap) trackMap.invalidateSize(); }, 120);
   }
 
   function startRiderAnimation(order, shop, dest) {
@@ -373,15 +382,15 @@
       const mark = s.done ? "✓" : "•";
       return `
         <div style="flex:1;min-width:0;text-align:center">
-          <div style="width:30px;height:30px;margin:0 auto 4px;border-radius:50%;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px">${mark}</div>
-          <div style="font-size:10.5px;font-weight:800;line-height:1.2">${s.label}</div>
-          <div style="font-size:9.5px;color:var(--muted);margin-top:2px">${s.sub}</div>
+          <div style="width:32px;height:32px;margin:0 auto 4px;border-radius:50%;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;box-shadow:${s.active ? "0 0 0 4px rgba(234,88,12,.18)" : "none"}">${mark}</div>
+          <div style="font-size:10px;font-weight:800;line-height:1.2">${s.label}</div>
+          <div style="font-size:9px;color:var(--muted);margin-top:2px">${s.sub}</div>
         </div>
       `;
     }).join("");
 
     return `
-      <div class="card" style="padding:12px">
+      <div class="card" style="padding:12px;border-radius:14px">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:4px">${cells}</div>
       </div>
     `;
@@ -423,15 +432,12 @@
       : [10, 20, 30, 50];
     const currentTip = Number(order.deliveryTip || 0);
     const totalAmt = Number(order.total || 0);
-    const itemsTotal = Number(order.itemsTotal || 0);
-    const plates = Number(order.plates || (order.items || []).reduce((s, x) => s + (Number(x.qty) || 0), 0));
-    const delFee = Number(order.deliveryFee || 0);
     const code = order.deliveryCode || "1234";
 
     const tipButtonsHtml = tipPresets
       .map((amt) => {
         const href = eng ? eng.buildUpiPayUrl(amt, "Delivery Tip") : "#";
-        return `<a class="btn btn-outline btn-sm" href="${href}">₹${amt}</a>`;
+        return `<a class="btn btn-outline btn-sm" style="border-radius:9px" href="${href}">₹${amt}</a>`;
       })
       .join("");
 
@@ -439,71 +445,51 @@
       ? eng.buildUpiPayUrl(Math.max(50, currentTip || 50), "Delivery Tip")
       : "#";
 
-    const itemRowsHtml = (order.items || [])
-      .map(
-        (x) =>
-          `<div class="summary-line"><span>${x.name} x${x.qty}</span><strong>₹${x.subtotal}</strong></div>`
-      )
-      .join("");
-
-    const noteRowHtml = order.cookingInstruction
-      ? `<div class="summary-line"><span>Cooking Note</span><strong>${order.cookingInstruction}</strong></div>`
-      : "";
-
     const upiPayHref = eng
       ? eng.buildUpiPayUrl(totalAmt, `Order #${order.id}`)
       : `upi://pay?pa=${encodeURIComponent(DEFAULT_SHOP.upi)}&pn=${encodeURIComponent(DEFAULT_SHOP.name)}&am=${totalAmt}&cu=INR`;
 
     const switchToUpiButtonHtml = !isPaid
-      ? `
-        <div class="card" style="padding:10px;margin-top:8px">
-          <a class="btn btn-primary" style="margin:0;display:block;text-align:center" href="${upiPayHref}" onclick="window.CHASO_TRACKING_LIVE.switchCodToPaid('${order.id}')">⚡ Switch to UPI Payment (Pay ₹${totalAmt})</a>
-        </div>
-      `
+      ? `<a class="btn btn-primary" style="margin:8px 0 0;border-radius:12px;background:linear-gradient(90deg,#ea580c,#c2410c)" href="${upiPayHref}" onclick="window.CHASO_TRACKING_LIVE.switchCodToPaid('${order.id}')">⚡ Switch to UPI Payment (Pay ₹${totalAmt})</a>`
       : `<div class="locked-box" style="margin-top:8px;color:#166534;font-weight:800">✅ Payment Confirmed: Paid (UPI)</div>`;
 
-    const cancelBannerHtml = cancel.active
+    const cancelRowHtml = cancel.active
       ? `
-        <div class="banner" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">
-          <div>
-            <strong>Cancel Order Window: ${cancel.countdownText}</strong>
-            <div style="font-size:11px">Cancel available before timer ends.</div>
-          </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)">
+          <div style="font-size:12px;font-weight:800;color:#991b1b">Cancel Order Window: ${cancel.countdownText}</div>
           <button type="button" class="btn btn-outline btn-sm" onclick="if(typeof customerCancelOrder==='function')customerCancelOrder('${order.id}')">Cancel Order</button>
         </div>
       `
       : cancel.expiredText
-        ? `<div class="locked-box" style="margin-top:8px;font-size:12px;color:var(--muted)">Cancel Order Window: ${cancel.expiredText}</div>`
+        ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);font-size:12px;color:var(--muted)"><span>Cancel Order Window</span><strong>${cancel.expiredText}</strong></div>`
         : "";
 
     const codeBoxHtml = rules.requireDeliveryCode !== false
       ? `
-        <div class="locked-box" style="margin-top:10px;text-align:center;border:2px solid var(--red);background:#fff7ed">
-          <div style="font-size:11px;font-weight:800;color:var(--muted)">VERIFY DELIVERY CODE</div>
-          <div style="font-size:26px;font-weight:900;letter-spacing:4px;color:var(--red)">${code}</div>
-          <div style="font-size:11px;color:var(--muted)">Share with ${DEFAULT_SHOP.riderLabel} at delivery</div>
+        <div class="card" style="padding:12px;border-radius:14px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div>
+            <div style="font-size:12px;font-weight:800">Delivery Verification Code</div>
+            <div style="font-size:11px;color:var(--muted)">Share with ${DEFAULT_SHOP.riderLabel} at doorstep</div>
+          </div>
+          <span class="pill" style="background:#dc2626;color:#fff;font-size:15px;padding:5px 12px">${code}</span>
         </div>
       `
       : "";
 
-    const mapControlsHtml = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-          <button type="button" class="btn btn-outline btn-sm" style="margin:0" onclick="window.CHASO_TRACKING_LIVE.refreshLiveMap(false)">↻ Refresh</button>
-          <button type="button" class="btn btn-outline btn-sm" style="margin:0;${autoRefreshSec === 10 ? "border-color:#ea580c;color:#c2410c;font-weight:800" : ""}" onclick="window.CHASO_TRACKING_LIVE.setAutoRefreshInterval(10)">10s</button>
-          <button type="button" class="btn btn-outline btn-sm" style="margin:0;${autoRefreshSec === 30 ? "border-color:#ea580c;color:#c2410c;font-weight:800" : ""}" onclick="window.CHASO_TRACKING_LIVE.setAutoRefreshInterval(30)">30s</button>
-        </div>
-        <button type="button" class="btn btn-outline btn-sm" style="margin:0;${customerLiveGpsEnabled ? "border-color:#2563eb;color:#1d4ed8;font-weight:800" : ""}" onclick="window.CHASO_TRACKING_LIVE.toggleShareLiveGps()">${customerLiveGpsEnabled ? "📍 Live GPS On" : "📍 Share My Live GPS"}</button>
-      </div>
-    `;
-
     host.innerHTML = `
-      <div class="card" style="padding:10px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="card" style="padding:12px;border-radius:14px;background:linear-gradient(90deg,#8e1616,#5e0c0c);color:#fff;border:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
           <div>
-            <div style="font-size:11px;color:var(--muted)">Delivery Partner</div>
-            <strong style="font-size:14px">${DEFAULT_SHOP.riderLabel}</strong>
+            <div style="font-size:15px;font-weight:900">Track Order — #${order.id}</div>
+            <div style="font-size:11px;color:#fef3c7">Chaso Momos • Padiyur, Kangayam Rd</div>
           </div>
+          <button type="button" class="btn btn-outline btn-sm" style="background:#fff;color:#8e1616;border:0" onclick="if(typeof showScreen==='function')showScreen('menu')">← Menu</button>
+        </div>
+      </div>
+
+      <div class="card" style="padding:10px 12px;border-radius:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div style="font-size:12.5px"><strong>Delivery Partner:</strong> ${DEFAULT_SHOP.riderLabel}</div>
           <div style="display:flex;gap:6px">
             <a class="btn btn-outline btn-sm" href="tel:${contact.phone}">Call Rider</a>
             <a class="btn btn-green btn-sm" href="${buildRiderChatUrl(order)}" target="_blank" rel="noopener">WhatsApp Chat</a>
@@ -513,46 +499,49 @@
 
       ${renderHorizontalStepper(order, now)}
 
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div>
-            <strong style="font-size:15px">${eta.heading}</strong>
-            <div style="font-size:12px;color:var(--muted)">${eta.etaText} • ${distKm.toFixed(1)} km</div>
+      <div class="card" style="padding:12px;border-radius:14px;background:#fff7ed;border-color:#fed7aa;text-align:center">
+      <div style="font-size:13px;font-weight:900;color:#9a3412">Estimated Arrival: ${eta.heading}</div>
+        <div style="margin-top:6px"><span class="pill" style="background:#ea580c;color:#fff;font-size:11.5px;padding:5px 12px">${eta.etaText} • ${distKm.toFixed(1)} km</span></div>
+      </div>
+
+      <div class="card" style="padding:10px;border-radius:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+          <span class="pill" style="background:#fff7ed;color:#c2410c">Rider ${distKm.toFixed(1)} km away</span>
+          <div style="display:flex;gap:5px;align-items:center">
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.CHASO_TRACKING_LIVE.refreshLiveMap(false)">↻ Refresh</button>
+            <button type="button" class="btn btn-outline btn-sm" style="${autoRefreshSec === 10 ? "background:#ea580c;color:#fff;border-color:#ea580c" : ""}" onclick="window.CHASO_TRACKING_LIVE.setAutoRefreshInterval(10)">10s</button>
+            <button type="button" class="btn btn-outline btn-sm" style="${autoRefreshSec === 30 ? "background:#ea580c;color:#fff;border-color:#ea580c" : ""}" onclick="window.CHASO_TRACKING_LIVE.setAutoRefreshInterval(30)">30s</button>
           </div>
-          <span class="pill">${payLabel}</span>
         </div>
-        ${cancelBannerHtml}
-        <div style="margin-top:10px">
-          ${mapControlsHtml}
-        </div>
-        <div class="locked-box" style="margin-top:8px">
-          <div style="margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-            <span style="font-size:11px;font-weight:800">Tip ${DEFAULT_SHOP.riderLabel} (UPI):</span>
-            ${tipButtonsHtml}
-            ${rules.allowCustomTip !== false ? `<a class="btn btn-outline btn-sm" href="${customTipHref}">+ Custom Tip</a>` : ""}
-          </div>
+        <div id="chasoTrackMapMount"></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:8px">
+          <button type="button" class="btn btn-outline btn-sm" style="${customerLiveGpsEnabled ? "background:#2563eb;color:#fff;border-color:#2563eb" : ""}" onclick="window.CHASO_TRACKING_LIVE.toggleShareLiveGps()">${customerLiveGpsEnabled ? "📍 Live GPS On" : "📍 Share My Live GPS"}</button>
         </div>
       </div>
 
-      <div class="card">
-        <strong style="font-size:13px">Order Summary</strong>
-        <div style="margin-top:6px">
-          ${itemRowsHtml}
-          ${noteRowHtml}
-          <div class="summary-line"><span>Item Subtotal (${plates} Plates)</span><strong>₹${itemsTotal}</strong></div>
-          <div class="summary-line"><span>Delivery Charge</span><strong>${delFee === 0 ? "FREE" : `₹${delFee}`}</strong></div>
-          <div class="summary-line"><span>Restaurant Packaging Fee</span><strong>₹0</strong></div>
-          <div class="summary-line"><span>Delivery Tip (UPI)</span><strong>₹${currentTip}</strong></div>
-          <div class="summary-line total-line"><span>Grand Total</span><strong>₹${totalAmt}</strong></div>
-          <div class="summary-line"><span>Payment Mode</span><strong>${payLabel}</strong></div>
+      <div class="card" style="padding:12px;border-radius:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong style="font-size:13px">Payment: ${payLabel}</strong>
+          <strong style="font-size:13px">₹${totalAmt}</strong>
         </div>
-        ${codeBoxHtml}
+        ${cancelRowHtml}
         ${switchToUpiButtonHtml}
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
-          <a class="btn btn-outline btn-sm" style="flex:1;text-align:center" href="tel:${contact.phone}">Call Rider</a>
-          <a class="btn btn-green btn-sm" style="flex:1;text-align:center" href="${buildRiderChatUrl(order)}" target="_blank" rel="noopener">WhatsApp Rider</a>
-          <a class="btn btn-outline btn-sm" style="flex:1;text-align:center" href="${buildWhatsAppSupportUrl(order)}" target="_blank" rel="noopener">Support Chat</a>
+      </div>
+
+      <div class="card" style="padding:12px;border-radius:14px">
+        <strong style="font-size:12.5px">Tip Your ${DEFAULT_SHOP.riderLabel} (UPI)</strong>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          ${tipButtonsHtml}
+          ${rules.allowCustomTip !== false ? `<a class="btn btn-outline btn-sm" style="border-radius:9px" href="${customTipHref}">+ Custom Tip</a>` : ""}
         </div>
+      </div>
+
+      ${codeBoxHtml}
+
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <a class="btn btn-outline btn-sm" style="flex:1;padding:10px" href="tel:${contact.phone}">Call Rider</a>
+        <a class="btn btn-green btn-sm" style="flex:1;padding:10px" href="${buildRiderChatUrl(order)}" target="_blank" rel="noopener">WhatsApp Rider</a>
+        <a class="btn btn-outline btn-sm" style="flex:1;padding:10px" href="${buildWhatsAppSupportUrl(order)}" target="_blank" rel="noopener">Support Chat</a>
       </div>
     `;
 
