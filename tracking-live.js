@@ -11,6 +11,8 @@
   };
 
   let trackMap = null;
+  let baseTileLayer = null;
+  let mapLayerMode = "normal"; // "normal" | "satellite"
   let routeLayer = null;
   let riderMarker = null;
   let stallMarker = null;
@@ -24,6 +26,7 @@
   let animProgress = 0.15;
   let activeOrderRef = null;
   let lastMapSignature = "";
+  let lastRefreshLabel = "Live";
 
   function getEngine() {
     return global.CHASO_DELIVERY_ENGINE || null;
@@ -179,6 +182,38 @@
     el.style.zIndex = drawerOpen ? "0" : "1";
   }
 
+  function applyBaseTileLayer() {
+    if (!trackMap || typeof global.L === "undefined") return;
+    if (baseTileLayer) {
+      trackMap.removeLayer(baseTileLayer);
+      baseTileLayer = null;
+    }
+    if (mapLayerMode === "satellite") {
+      baseTileLayer = global.L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19 }
+      );
+    } else {
+      baseTileLayer = global.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19
+      });
+    }
+    baseTileLayer.addTo(trackMap);
+  }
+
+  function toggleMapLayerMode() {
+    mapLayerMode = mapLayerMode === "satellite" ? "normal" : "satellite";
+    if (trackMap) {
+      applyBaseTileLayer();
+      if (routeLayer && routeLayer.bringToFront) routeLayer.bringToFront();
+    }
+    if (typeof global.renderTrack === "function") {
+      global.renderTrack();
+    } else if (activeOrderRef) {
+      renderTrackingPanel(activeOrderRef, Date.now());
+    }
+  }
+
   function ensureMap(order, shop, dest, forceFit) {
     const el = document.getElementById("map");
     if (!el || typeof global.L === "undefined") return;
@@ -202,9 +237,7 @@
         touchZoom: true
       }).setView([shop.lat, shop.lng], 13);
 
-      global.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19
-      }).addTo(trackMap);
+      applyBaseTileLayer();
     }
 
     const sig = `${order && order.id}|${shop.lat},${shop.lng}|${dest.lat},${dest.lng}`;
@@ -389,12 +422,16 @@
   function refreshLiveMap(silent) {
     const order = (typeof global.getActiveOrder === "function" && global.getActiveOrder()) || activeOrderRef;
     if (!order) return;
+    lastRefreshLabel = `Updated ${formatTimeShort(Date.now())}`;
     const shop = getShopCoords();
     const addr = (order && order.address) || shop;
     const dest = {
       lat: Number.isFinite(Number(addr.lat)) ? Number(addr.lat) : shop.lat + 0.01,
       lng: Number.isFinite(Number(addr.lng)) ? Number(addr.lng) : shop.lng + 0.01
     };
+    if (trackMap && baseTileLayer) {
+      baseTileLayer.redraw();
+    }
     ensureMap(order, shop, dest, true);
     startRiderAnimation(order, shop, dest);
     if (!silent && typeof global.renderTrack === "function") {
@@ -535,7 +572,7 @@
           <div>
             <div style="font-size:12px;font-weight:800">Delivery Verification Code</div>
             <div style="font-size:11px;color:var(--muted)">Share with ${DEFAULT_SHOP.riderLabel} at doorstep</div>
-            </div>
+          </div>
           <span class="pill" style="background:#dc2626;color:#fff;font-size:15px;padding:5px 12px">${code}</span>
         </div>
       `
@@ -580,8 +617,9 @@
 
       <div class="card" style="padding:10px;border-radius:14px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-          <span class="pill" style="background:#fff7ed;color:#c2410c">${riderStatusBadge}</span>
-          <div style="display:flex;gap:5px;align-items:center">
+          <span class="pill" style="background:#fff7ed;color:#c2410c">${riderStatusBadge} • ${lastRefreshLabel}</span>
+          <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.CHASO_TRACKING_LIVE.toggleMapLayerMode()">${mapLayerMode === "satellite" ? "🗺 Normal" : "🛰 Satellite"}</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="window.CHASO_TRACKING_LIVE.refreshLiveMap(false)">↻ Refresh</button>
             <button type="button" class="btn btn-outline btn-sm" style="${autoRefreshSec === 10 ? "background:#ea580c;color:#fff;border-color:#ea580c" : ""}" onclick="window.CHASO_TRACKING_LIVE.setAutoRefreshInterval(10)">10s</button>
             <button type="button" class="btn btn-outline btn-sm" style="${autoRefreshSec === 30 ? "background:#ea580c;color:#fff;border-color:#ea580c" : ""}" onclick="window.CHASO_TRACKING_LIVE.setAutoRefreshInterval(30)">30s</button>
@@ -631,6 +669,7 @@
     buildWhatsAppSupportUrl,
     buildRiderChatUrl,
     switchCodToPaid,
+    toggleMapLayerMode,
     refreshLiveMap,
     setAutoRefreshInterval,
     toggleShareLiveGps,
@@ -638,4 +677,3 @@
     renderTrackingPanel
   };
 })(window);
-
