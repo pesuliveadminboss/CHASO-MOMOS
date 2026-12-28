@@ -156,7 +156,39 @@ function renderTrack() {
     return;
   }
 
-  if (topCard) topCard.style.display = "block";
+  const hasLivePanel = Boolean(window.CHASO_TRACKING_LIVE && typeof window.CHASO_TRACKING_LIVE.renderTrackingPanel === "function");
+
+  if (hasLivePanel) {
+    if (topCard) {
+      topCard.style.display = "block";
+      Array.from(topCard.children).forEach((child) => {
+        child.style.display = child.id === "map" ? "block" : "none";
+      });
+    }
+    if (panel) panel.style.display = "block";
+    if (riderSlot) {
+      riderSlot.innerHTML = "";
+      riderSlot.style.display = "none";
+    }
+    if (codeSlot) {
+      codeSlot.innerHTML = "";
+      codeSlot.style.display = "none";
+    }
+    if (billCard) billCard.style.display = "none";
+    if (cancelArea) {
+      cancelArea.innerHTML = "";
+      cancelArea.style.display = "none";
+    }
+    window.CHASO_TRACKING_LIVE.renderTrackingPanel(order, Date.now());
+    return;
+  }
+
+  if (topCard) {
+    topCard.style.display = "block";
+    Array.from(topCard.children).forEach((child) => {
+      child.style.display = "";
+    });
+  }
   if (panel) panel.style.display = "block";
   if (riderSlot) riderSlot.style.display = "block";
   if (codeSlot) codeSlot.style.display = "block";
@@ -222,11 +254,7 @@ function renderTrack() {
     cancelArea.innerHTML = html;
   }
 
-  if (window.CHASO_TRACKING_LIVE && typeof window.CHASO_TRACKING_LIVE.renderTrackingPanel === "function") {
-    window.CHASO_TRACKING_LIVE.renderTrackingPanel(order, Date.now());
-  } else {
-    initTrackMap(order, info.showLiveMap);
-  }
+  initTrackMap(order, info.showLiveMap);
 }
 
 function markTrackOrderPaid(orderId) {
