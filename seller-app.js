@@ -227,6 +227,20 @@ function saveDailyExpenses() {
   alert("Investment & expenses confirmed!");
 }
 
+function saveTipPresetsFromSeller(presetsCsv) {
+  if (!window.CHASO_DELIVERY_ENGINE) return null;
+  const list = String(presetsCsv || "")
+    .split(",")
+    .map((x) => Math.max(1, parseInt(x.trim(), 10) || 0))
+    .filter(Boolean);
+  return window.CHASO_DELIVERY_ENGINE.updateTipPresets(list.length ? list : [10, 20, 30, 50]);
+}
+
+function addTipPresetFromSeller(amount) {
+  if (!window.CHASO_DELIVERY_ENGINE) return null;
+  return window.CHASO_DELIVERY_ENGINE.addCustomTipPreset(amount);
+}
+
 function handleMenuPhotoUpload(input) {
   const file = input && input.files && input.files[0];
   if (!file) return;
@@ -396,6 +410,8 @@ function renderSummaryAndOrders() {
   setText("periodDaysList", period.days.map((d) => `${d.label}: ₹${d.income}`).join(" | ") || "No data");
   setText("yourIncomeVal", `₹${sum.grossIncome}`);
   setText("totalMomosSoldVal", `${sum.totalMomos} Momos`);
+  setText("confirmedDeliveriesVal", String(sum.confirmedDeliveryCount));
+  setText("cancelledOrdersVal", String(sum.cancelledOrders));
   setText("bikeDeliveryFeeVal", `₹${sum.deliveryFees}`);
   setText("totalExpensesVal", `₹${sum.expenses.total}`);
   setText("remainingNetProfitVal", `₹${sum.remainingNetProfit}`);
@@ -418,7 +434,7 @@ function renderSummaryAndOrders() {
   if (logBox) {
     logBox.innerHTML = sum.shiftLog.map((row) => `
       <div class="summary-line" style="font-size:12px">
-        <span>${row.time} • #${row.id} • ${row.momos} pcs • ${row.type}</span>
+        <span>${row.time} • #${row.id} • ${row.momos} pcs • <strong>${row.name || row.label}</strong></span>
         <strong>₹${row.amount}</strong>
       </div>
     `).join("") || '<div class="note">No orders in shift log.</div>';
