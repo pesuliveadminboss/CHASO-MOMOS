@@ -506,8 +506,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (found) {
       currentUser = found;
       window.currentUser = found;
-      if (splashSeen && !loggedOut) {
-        showScreen("menu");
+      if (splashSeen && !loggedOut && typeof showScreen === "function") {
+        const activeScreen = document.querySelector(".screen.active")?.id;
+        if (!activeScreen || activeScreen === "login") {
+          showScreen("menu");
+        }
       }
     }
   }
