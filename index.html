@@ -617,13 +617,7 @@
   function dismissSplashIntro() {
     try { sessionStorage.setItem("chaso_splash_seen_v115", "1"); } catch (_) {}
     hideAllSplashOverlays();
-    const hasSession = Boolean(localStorage.getItem("chaso_session_v1"));
-    const loggedOut = localStorage.getItem("chaso_logged_out_v117") === "1";
-    if (!loggedOut && hasSession && typeof currentUser !== "undefined" && currentUser) {
-      showScreen("menu");
-    } else {
-      showScreen("login");
-    }
+    if (typeof showScreen === "function") showScreen("login");
     syncLoginHeaderState();
   }
   const _origOpenRegFullscreenMap = typeof openRegFullscreenMap === "function" ? openRegFullscreenMap : null;
@@ -788,21 +782,9 @@
       tickerEl.textContent = window.CHASO_DELIVERY_ENGINE.buildTickerText();
     }
 
-    const hasSession = Boolean(localStorage.getItem("chaso_session_v1"));
-    const loggedOut = localStorage.getItem("chaso_logged_out_v117") === "1";
-    const splashSeen = (function () {
-      try { return sessionStorage.getItem("chaso_splash_seen_v115") === "1"; } catch (_) { return false; }
-    })();
-
-    if (splashSeen) {
-      hideAllSplashOverlays();
-      if (!hasSession || loggedOut) {
-        if (typeof showScreen === "function") showScreen("login");
-        syncLoginHeaderState();
-      }
-    } else {
-      showSplashIntro();
-    }
+    if (typeof showScreen === "function") showScreen("login");
+    syncLoginHeaderState();
+    showSplashIntro();
   });
 </script>
 <script type="module">
@@ -865,4 +847,3 @@
 </script>
 </body>
 </html>
-        
