@@ -227,11 +227,31 @@
     return (Number(q.veg) || 0) * 10 + (Number(q.chk5) || 0) * 5 + (Number(q.chk10) || 0) * 10;
   }
 
+  function normalizeOrderStatus(status) {
+    return String(status || "PLACED").toUpperCase().replace(/\s+/g, "_");
+  }
+
+  function isCancelledOrderStatus(status) {
+    return normalizeOrderStatus(status) === "CANCELLED";
+  }
+
+  function isConfirmedDeliveryOrderStatus(status) {
+    return ["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED"].includes(normalizeOrderStatus(status));
+  }
+
+  function buildShiftLogLabel(status) {
+    if (isCancelledOrderStatus(status)) return "Cancel";
+    if (isConfirmedDeliveryOrderStatus(status)) return "Delivery";
+    return normalizeOrderStatus(status);
+  }
+
   function buildDailySummary(orders, dateKey) {
     const targetDate = normalizeDateKey(dateKey);
     const list = Array.isArray(orders) ? orders : [];
     const dayOrders = list.filter((o) => normalizeDateKey(o.createdAt) === targetDate);
-    const activeOrders = dayOrders.filter((o) => String(o.status || "").toUpperCase() !== "CANCELLED");
+    const cancelledOrdersList = dayOrders.filter((o) => isCancelledOrderStatus(o.status));
+    const confirmedDeliveryList = dayOrders.filter((o) => isConfirmedDeliveryOrderStatus(o.status));
+    const activeOrders = dayOrders.filter((o) => !isCancelledOrderStatus(o.status));
 
     let grossIncome = 0;
     let deliveryFees = 0;
@@ -276,7 +296,8 @@
       dateKey: targetDate,
       totalOrders: dayOrders.length,
       confirmedOrders: activeOrders.length,
-      cancelledOrders: dayOrders.length - activeOrders.length,
+      confirmedDeliveryCount: confirmedDeliveryList.length,
+      cancelledOrders: cancelledOrdersList.length,
       grossIncome,
       deliveryFees,
       cashCollected,
@@ -289,16 +310,24 @@
       expenses,
       remainingNetProfit,
       itemBreakdown: Object.values(itemBreakdown),
-      shiftLog: dayOrders.map((o) => ({
-        id: o.id,
-        time: o.createdAt ? new Date(o.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true }) : "-",
-        momos: orderMomosCount(o),
-        type: o.orderType || "Delivery",
-        fee: Number(o.deliveryFee) || 0,
-        amount: Number(o.total) || 0,
-        status: o.status || "PLACED",
-        payMode: o.payMode || "COD"
-      }))
+      shiftLog: dayOrders.map((o) => {
+        const pcs = orderMomosCount(o);
+        const stNorm = normalizeOrderStatus(o.status);
+        const label = buildShiftLogLabel(stNorm);
+        return {
+          id: o.id,
+          time: o.createdAt ? new Date(o.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true }) : "-",
+          momos: pcs,
+          piecesLabel: `${pcs} pcs`,
+          type: o.orderType || "Delivery",
+          name: label,
+          label,
+          fee: Number(o.deliveryFee) || 0,
+          amount: Number(o.total) || 0,
+          status: stNorm,
+          payMode: o.payMode || "COD"
+        };
+      })
     };
   }
 
@@ -336,11 +365,13 @@
 
   function exportSummaryCsv(summary) {
     const rows = [
-      ["Date", "Gross Income", "Total Momos", "Bike Delivery Fees", "Materials", "Fuel", "Expenses", "Remaining Net Profit", "Cash Collected", "UPI Collected"],
+      ["Date", "Gross Income", "Total Momos", "Confirmed Deliveries", "Cancelled Orders", "Bike Delivery Fees", "Materials", "Fuel", "Expenses", "Remaining Net Profit", "Cash Collected", "UPI Collected"],
       [
         summary.dateKey,
         summary.grossIncome,
         summary.totalMomos,
+        summary.confirmedDeliveryCount,
+        summary.cancelledOrders,
         summary.deliveryFees,
         summary.expenses.materials,
         summary.expenses.fuel,
@@ -365,6 +396,7 @@
       "CHASO MOMOS - DAILY SELLER REPORT",
       `Date: ${summary.dateKey}`,
       `Your Income (Gross Sales): Rs ${summary.grossIncome}`,
+      `Confirmed Deliveries: ${summary.confirmedDeliveryCount} | Cancelled Orders: ${summary.cancelledOrders}`,
       `Total Momos Sold: ${summary.totalMomos} / ${summary.targetMomos} (${summary.targetPct}%)`,
       `Per-Piece Rate: Rs ${summary.pieceRate} (Calc: Rs ${summary.rateCalculatedSales})`,
       `Bike Delivery Fees: Rs ${summary.deliveryFees}`,
@@ -385,6 +417,7 @@
     return [
       `*CHASO MOMOS Summary (${summary.dateKey})*`,
       `Your Income: ₹${summary.grossIncome}`,
+      `Delivered: ${summary.confirmedDeliveryCount} | Cancelled: ${summary.cancelledOrders}`,
       `Total Momos Sold: ${summary.totalMomos} / ${summary.targetMomos}`,
       `Bike Delivery Fees: ₹${summary.deliveryFees}`,
       `Investment (Mat ₹${summary.expenses.materials} + Fuel ₹${summary.expenses.fuel}): ₹${summary.expenses.total}`,
@@ -410,6 +443,10 @@
     getDailyExpense,
     saveDailyExpense,
     orderMomosCount,
+    normalizeOrderStatus,
+    isCancelledOrderStatus,
+    isConfirmedDeliveryOrderStatus,
+    buildShiftLogLabel,
     buildDailySummary,
     buildPeriodSummary,
     exportSummaryCsv,
@@ -417,3 +454,4 @@
     buildWhatsAppSummaryText
   };
 })();
+
