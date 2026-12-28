@@ -144,9 +144,20 @@
     };
   }
 
+  function syncMapLayering() {
+    const el = document.getElementById("map");
+    if (!el) return;
+    const drawer = document.getElementById("sideDrawer");
+    const drawerOpen = drawer && drawer.style.display !== "none" && getComputedStyle(drawer).display !== "none";
+    el.style.position = "relative";
+    el.style.isolation = "isolate";
+    el.style.zIndex = drawerOpen ? "0" : "1";
+  }
+
   function ensureMap(shop, dest) {
     const el = document.getElementById("map");
     if (!el || typeof global.L === "undefined") return;
+    syncMapLayering();
 
     if (!trackMap) {
       trackMap = global.L.map("map", {
@@ -505,7 +516,7 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <div>
-          <strong style="font-size:15px">${eta.heading}</strong>
+            <strong style="font-size:15px">${eta.heading}</strong>
             <div style="font-size:12px;color:var(--muted)">${eta.etaText} • ${distKm.toFixed(1)} km</div>
           </div>
           <span class="pill">${payLabel}</span>
@@ -560,7 +571,7 @@
     refreshLiveMap,
     setAutoRefreshInterval,
     toggleShareLiveGps,
+    syncMapLayering,
     renderTrackingPanel
   };
 })(window);
-    
