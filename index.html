@@ -791,7 +791,6 @@
       try { return sessionStorage.getItem("chaso_splash_seen_v115") === "1"; } catch (_) { return false; }
     })();
 
-    // If user already tapped Get Started in this tab/session, keep them on the current page (Login/Register/Menu/Checkout/History)
     if (splashSeen) {
       hideAllSplashOverlays();
       if (!hasSession || loggedOut) {
@@ -799,7 +798,6 @@
         syncLoginHeaderState();
       }
     } else {
-      // Fresh open: always show Get Started splash first (reloading here stays on Get Started)
       showSplashIntro();
     }
   });
