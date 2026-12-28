@@ -195,7 +195,6 @@
     const splashSeen = hasSeenSplashThisSession();
     const saved = getSavedScreen();
 
-    // If splash has not been dismissed yet in this session, keep Login ready behind Get Started
     if (!splashSeen) {
       const target = !loggedOut && loggedIn && AUTH_LOCKED_SCREENS.has(saved)
         ? (saved === "track" && !hasActiveOrderForTrack() ? "menu" : saved)
@@ -204,7 +203,6 @@
       return;
     }
 
-    // After Get Started: if not logged in or logged out, stay on Login or Register
     if (!loggedIn || loggedOut) {
       suppressSplashForReload();
       const target = !loggedOut && saved === "register" ? "register" : "login";
@@ -212,7 +210,6 @@
       return;
     }
 
-    // Logged in reload: stay on exact same page without splash
     suppressSplashForReload();
     let target = AUTH_LOCKED_SCREENS.has(saved) ? saved : "menu";
     if (target === "track" && !hasActiveOrderForTrack()) {
@@ -249,10 +246,6 @@
     wrapShowScreen();
     wrapLogoutUser();
     restoreAfterAuthCheck();
-    setTimeout(() => {
-      hasRestoredInitialScreen = false;
-      restoreAfterAuthCheck();
-    }, 80);
   });
 
   global.CHASO_PAGE_STATE = {
