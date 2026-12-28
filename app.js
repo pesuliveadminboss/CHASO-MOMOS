@@ -12,13 +12,22 @@ let newAddrType = "Home";
 let activeOrderId = null;
 let ratingVal = 0;
 let map, regMap, regPinMarker, regMapTileLayer, riderMarker, routeLine;
+let addrBookMap, addrBookPinMarker, addrBookTileLayer, addrBookMapMode = "normal", addrBookPendingCoords = null;
 let regMapMode = "normal";
 let regPendingCoords = null;
 let countdownTimer = null;
 let riderSimTimer = null;
 let lastOutsideAlertAddrKey = "";
+let pendingCancelOrderId = null;
 
 const AUTH_LOCKED_SCREENS = new Set(["menu", "checkout", "track", "history", "addresses"]);
+const CANCEL_REASONS_5 = [
+  "Ordered by mistake",
+  "Delivery time is too long",
+  "Changed my mind / plans",
+  "Want to change items or address",
+  "Found a better option"
+];
 
 const K = {
   users: "chaso_users_v1",
@@ -64,7 +73,6 @@ function getShopControl() {
 }
 
 function getSelectedAddressForRadiusCheck() {
-  const shopCoords = getShopCoords();
   if (!currentUser || !Array.isArray(currentUser.addresses) || !currentUser.addresses.length) {
     return null;
   }
@@ -393,6 +401,7 @@ function openLogin() { clearLoginFormInputs(); showScreen("login"); }
 
 function saveSession(phone) {
   localStorage.setItem(K.session, normalizePhone(phone));
+  localStorage.removeItem("chaso_logged_out_v117");
 }
 
 function upsertLocalUser(userObj) {
@@ -507,6 +516,7 @@ function logoutUser() {
   currentUser = null;
   window.currentUser = null;
   localStorage.removeItem(K.session);
+  localStorage.setItem("chaso_logged_out_v117", "1");
   if (typeof toggleDrawer === "function") toggleDrawer(false);
   clearLoginFormInputs();
   showScreen("login");
@@ -724,6 +734,103 @@ function fetchAddrTabGPS() {
   });
 }
 
+function ensureAddrBookMapModal() {
+  if (document.getElementById("addrBookMapModal")) return;
+  const modal = document.createElement("div");
+  modal.id = "addrBookMapModal";
+  modal.className = "modal-backdrop reg-map-fullscreen";
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-shrink:0">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeAddrBookMapModal()">← Back</button>
+        <strong>Select Address Location</strong>
+        <button type="button" class="btn btn-outline btn-sm" id="addrBookMapModeBtn" onclick="toggleAddrBookMapMode()">Satellite</button>
+      </div>
+      <div id="addrBookMapCanvas" style="flex:1;min-height:260px;border-radius:12px;border:1px solid var(--border);margin:8px 0"></div>
+      <div id="addrBookMapCoordsText" style="font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:6px">Drag the blue pin to your location</div>
+      <div class="reg-map-footer">
+        <button type="button" class="btn btn-green" style="margin-top:0" onclick="confirmAddrBookMapModal()">Confirm Location</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
+function applyAddrBookTileLayer() {
+  if (!addrBookMap || typeof L === "undefined") return;
+  if (addrBookTileLayer) addrBookMap.removeLayer(addrBookTileLayer);
+  addrBookTileLayer = addrBookMapMode === "satellite"
+    ? L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19 })
+    : L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 });
+  addrBookTileLayer.addTo(addrBookMap);
+}
+
+function toggleAddrBookMapMode() {
+  addrBookMapMode = addrBookMapMode === "satellite" ? "normal" : "satellite";
+  const btn = document.getElementById("addrBookMapModeBtn");
+  if (btn) btn.textContent = addrBookMapMode === "satellite" ? "Normal" : "Satellite";
+  applyAddrBookTileLayer();
+}
+
+function openAddrBookMapModal() {
+  ensureAddrBookMapModal();
+  const modal = document.getElementById("addrBookMapModal");
+  if (!modal) return;
+  modal.classList.add("open");
+
+  const shop = getShopCoords();
+  const latRaw = parseFloat(document.getElementById("addrBookLat")?.value);
+  const lngRaw = parseFloat(document.getElementById("addrBookLng")?.value);
+  const startLat = isFinite(latRaw) ? latRaw : shop.lat;
+  const startLng = isFinite(lngRaw) ? lngRaw : shop.lng;
+  addrBookPendingCoords = { lat: startLat, lng: startLng };
+
+  setTimeout(() => {
+    if (typeof L === "undefined") return;
+    if (addrBookMap) addrBookMap.remove();
+    addrBookMap = L.map("addrBookMapCanvas").setView([startLat, startLng], 15);
+    applyAddrBookTileLayer();
+    addrBookPinMarker = L.marker([startLat, startLng], { draggable: true, icon: createBluePinIcon() }).addTo(addrBookMap);
+
+    const updateCoordTxt = (p) => {
+      addrBookPendingCoords = { lat: Number(p.lat.toFixed(6)), lng: Number(p.lng.toFixed(6)) };
+      const txt = document.getElementById("addrBookMapCoordsText");
+      if (txt) txt.textContent = `Pin: ${addrBookPendingCoords.lat}, ${addrBookPendingCoords.lng}`;
+    };
+    updateCoordTxt({ lat: startLat, lng: startLng });
+
+    addrBookPinMarker.on("dragend", () => updateCoordTxt(addrBookPinMarker.getLatLng()));
+    addrBookMap.on("click", (ev) => {
+      if (!ev || !ev.latlng) return;
+      addrBookPinMarker.setLatLng(ev.latlng);
+      updateCoordTxt(ev.latlng);
+    });
+    addrBookMap.invalidateSize();
+  }, 140);
+}
+
+function closeAddrBookMapModal() {
+  document.getElementById("addrBookMapModal")?.classList.remove("open");
+}
+
+function confirmAddrBookMapModal() {
+  const coords = addrBookPendingCoords || getShopCoords();
+  const latEl = document.getElementById("addrBookLat");
+  const lngEl = document.getElementById("addrBookLng");
+  if (latEl) latEl.value = Number(coords.lat).toFixed(6);
+  if (lngEl) lngEl.value = Number(coords.lng).toFixed(6);
+
+  reverseGeocode(coords.lat, coords.lng, (a) => {
+    const setIfEmpty = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+    setIfEmpty("addrBookHouse", a.house_number || "");
+    setIfEmpty("addrBookStreet", a.road || a.pedestrian || "");
+    setIfEmpty("addrBookArea", a.suburb || a.neighbourhood || a.village || a.town || "Padiyur, Kangayam Road");
+    setIfEmpty("addrBookDistrict", a.state_district || a.county || a.city || "Tiruppur");
+    setIfEmpty("addrBookPincode", String(a.postcode || "638701").replace(/\D/g, "").slice(0, 6));
+    closeAddrBookMapModal();
+  });
+}
+
 function ensureAddressBookUI() {
   const sec = document.getElementById("addresses");
   if (!sec || document.getElementById("chasoAddrBookWrap")) return;
@@ -770,7 +877,10 @@ function ensureAddressBookUI() {
         <div><label>District</label><input id="addrBookDistrict" placeholder="Tiruppur" /></div>
         <div><label>Pincode</label><input id="addrBookPincode" type="tel" maxlength="6" placeholder="6-digit Pincode" /></div>
       </div>
-      <button type="button" class="btn btn-outline" onclick="fetchAddrBookGPS()">📍 Use Live GPS &amp; Auto-Fill</button>
+      <div class="grid-2">
+        <button type="button" class="btn btn-outline" onclick="openAddrBookMapModal()">🗺 Open Full Map</button>
+        <button type="button" class="btn btn-outline" onclick="fetchAddrBookGPS()">📍 Live GPS Auto-Fill</button>
+      </div>
       <div class="grid-2">
         <div><label>Phone Number</label><input id="addrBookPhone" type="tel" maxlength="10" placeholder="10-digit Phone" /></div>
         <div><label>Alternate Phone (Optional)</label><input id="addrBookAltPhone" type="tel" maxlength="10" placeholder="Alternate Phone" /></div>
@@ -802,6 +912,7 @@ function fetchAddrBookGPS() {
     const lngEl = document.getElementById("addrBookLng");
     if (latEl) latEl.value = lat.toFixed(6);
     if (lngEl) lngEl.value = lng.toFixed(6);
+    addrBookPendingCoords = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
     reverseGeocode(lat, lng, (a) => {
       const setIfEmpty = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
       setIfEmpty("addrBookHouse", a.house_number || "");
@@ -926,6 +1037,7 @@ function saveAddressBookEntry() {
   renderCheckout();
   alert("Address saved & set as Selected!");
 }
+
 function renderAddressCardHtml(a, i, isSelected) {
   const ico = a.type === "Work" ? "💼" : a.type === "Other" ? "📍" : "🏠";
   const line = [a.house, a.street, a.area, a.district, a.pincode].filter(Boolean).join(", ") || "Padiyur, Kangayam Road, Tiruppur";
@@ -1334,6 +1446,7 @@ function placeOrder() {
       return;
     }
   }
+
   const km = haversineKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
   const deliveryFee = calcDeliveryFee(km, plates, orderType);
   const total = itemsTotal + deliveryFee + tipAmt;
@@ -1367,6 +1480,7 @@ function placeOrder() {
   writeJ(K.orders, orders);
   activeOrderId = id;
 
+  window.dispatchEvent(new CustomEvent("chaso:new-order", { detail: order }));
   if (window.syncOrderToCloud) {
     window.syncOrderToCloud(order).catch(() => {});
   }
@@ -1401,6 +1515,92 @@ function placeOrder() {
   if (instEl) instEl.value = "";
   renderMenuCards();
   showScreen("track");
+}
+
+function ensureCancelReasonModal() {
+  if (document.getElementById("cancelReasonModal")) return;
+  const modal = document.createElement("div");
+  modal.id = "cancelReasonModal";
+  modal.className = "modal-backdrop";
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong>Cancel Order — Select Reason</strong>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeCancelReasonModal()">✕</button>
+      </div>
+      <div id="cancelReasonRadios"></div>
+      <label style="margin-top:8px">Other Reason (Optional)</label>
+      <input id="cancelOtherReasonInput" placeholder="Type reason if Other..." />
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button type="button" class="btn btn-outline" style="margin-top:0" onclick="closeCancelReasonModal()">Keep Order</button>
+        <button type="button" class="btn btn-primary" style="margin-top:0" onclick="confirmCancelOrderWithReason()">Confirm Cancel</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
+function openCancelOrderModal(orderId) {
+  const orders = readJ(K.orders, []);
+  const order = orders.find((o) => String(o.id) === String(orderId));
+  if (!order) return;
+  const flow = window.CHASO_ORDER_FLOW;
+  if (flow && typeof flow.isCustomerCancelAllowed === "function" && !flow.isCustomerCancelAllowed(order, Date.now())) {
+    alert("Cancel window expired.");
+    if (typeof renderTrack === "function") renderTrack();
+    return;
+  }
+  pendingCancelOrderId = orderId;
+  ensureCancelReasonModal();
+  const listEl = document.getElementById("cancelReasonRadios");
+  const reasons = [...CANCEL_REASONS_5, "Other"];
+  if (listEl) {
+    listEl.innerHTML = reasons.map((r, i) => `
+      <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:6px 0;cursor:pointer">
+        <input type="radio" name="cancelReasonRadio" value="${r}" ${i === 0 ? "checked" : ""} style="width:auto" />
+        <span>${r}</span>
+      </label>
+    `).join("");
+  }
+  const otherInp = document.getElementById("cancelOtherReasonInput");
+  if (otherInp) otherInp.value = "";
+  document.getElementById("cancelReasonModal")?.classList.add("open");
+}
+
+function closeCancelReasonModal() {
+  pendingCancelOrderId = null;
+  document.getElementById("cancelReasonModal")?.classList.remove("open");
+}
+
+function confirmCancelOrderWithReason() {
+  if (!pendingCancelOrderId) return;
+  const chosen = document.querySelector('input[name="cancelReasonRadio"]:checked')?.value || "";
+  const otherText = (document.getElementById("cancelOtherReasonInput")?.value || "").trim();
+  const reason = chosen === "Other" ? (otherText || "Other") : chosen;
+  if (!reason) return alert("Please select a cancellation reason.");
+
+  const orders = readJ(K.orders, []);
+  const idx = orders.findIndex((o) => String(o.id) === String(pendingCancelOrderId));
+  if (idx < 0) return;
+
+  orders[idx].status = "CANCELLED";
+  orders[idx].cancelReason = reason;
+  orders[idx].cancelledAt = new Date().toISOString();
+  const cancelledOrder = orders[idx];
+  writeJ(K.orders, orders);
+
+  window.dispatchEvent(new CustomEvent("chaso:order-cancelled", { detail: cancelledOrder }));
+  if (window.syncOrderToCloud) {
+    window.syncOrderToCloud(cancelledOrder).catch(() => {});
+  }
+
+  const waNumber = (window.CHASO_CONFIG && window.CHASO_CONFIG.ownerWhatsApp) || `91${SHOP.phone}`;
+  const waMsg = `CHASO MOMOS Order #${cancelledOrder.id} CANCELLED by ${cancelledOrder.customerName || "Customer"}\nReason: ${reason}`;
+  window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(waMsg)}`, "_blank");
+
+  closeCancelReasonModal();
+  if (typeof syncTrackDrawerVisibility === "function") syncTrackDrawerVisibility();
+  showScreen("history");
 }
 
 function initTrackMap(order, showLiveRider) {
