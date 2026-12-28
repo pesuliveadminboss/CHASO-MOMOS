@@ -23,6 +23,7 @@
   let customerLiveCoords = null;
   let animProgress = 0.15;
   let activeOrderRef = null;
+  let lastMapSignature = "";
 
   function getEngine() {
     return global.CHASO_DELIVERY_ENGINE || null;
@@ -81,15 +82,39 @@
     return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true });
   }
 
+  function normalizeStatus(order) {
+    return String((order && order.status) || "PLACED").toUpperCase().replace(/\s+/g, "_");
+  }
+
+  function isPickedUpOrOut(status) {
+    return ["PICKED_UP", "OUT_FOR_DELIVERY", "RIDER_PICKED_UP"].includes(status);
+  }
+
+  function isDeliveredStatus(status) {
+    return ["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED"].includes(status);
+  }
+
+  function extractRiderLiveCoords(order) {
+    if (!order) return null;
+    const loc = order.riderLocation || order.riderCoords || null;
+    if (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lng))) {
+      return { lat: Number(loc.lat), lng: Number(loc.lng) };
+    }
+    if (Number.isFinite(Number(order.riderLat)) && Number.isFinite(Number(order.riderLng))) {
+      return { lat: Number(order.riderLat), lng: Number(order.riderLng) };
+    }
+    return null;
+  }
+
   function computeReverseCancelState(order, nowMs) {
     const rules = getRules();
     const windowMs = Math.max(1, Number(rules.cancelWindowMinutes) || 3) * 60 * 1000;
-    const status = String((order && order.status) || "PLACED").toUpperCase();
+    const status = normalizeStatus(order);
     const createdMs = Date.parse((order && order.createdAt) || "") || nowMs;
     const elapsedMs = Math.max(0, nowMs - createdMs);
     const remainingMs = Math.max(0, windowMs - elapsedMs);
 
-    const terminalOrLocked = ["CANCELLED", "DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED", "PICKED_UP"].includes(status);
+    const terminalOrLocked = ["CANCELLED", "DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED", "PICKED_UP", "OUT_FOR_DELIVERY"].includes(status);
     const active = !terminalOrLocked && remainingMs > 0;
     const totalSec = Math.ceil(remainingMs / 1000);
     const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
@@ -105,7 +130,7 @@
 
   function computeEtaInfo(order, distanceKm, nowMs) {
     const now = nowMs || Date.now();
-    const status = String((order && order.status) || "PLACED").toUpperCase();
+    const status = normalizeStatus(order);
     const rules = getRules();
     const prepMin = Math.max(10, Number(order && order.prepMinutes) || Number(rules.prepMinutes) || 45);
     const km = Number.isFinite(Number(distanceKm)) ? Number(distanceKm) : 2.5;
@@ -113,10 +138,10 @@
     const createdMs = Date.parse((order && order.createdAt) || "") || now;
     const elapsedMin = Math.max(0, Math.floor((now - createdMs) / 60000));
 
-    if (["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED"].includes(status)) {
+    if (isDeliveredStatus(status)) {
       return { heading: "Delivered", etaText: "Completed", remainingMin: 0, etaClock: formatTimeShort(now) };
     }
-    if (status === "PICKED_UP") {
+    if (isPickedUpOrOut(status)) {
       const rem = Math.max(1, travelMin);
       return {
         heading: "Out for Delivery",
@@ -154,16 +179,18 @@
     el.style.zIndex = drawerOpen ? "0" : "1";
   }
 
-  function ensureMap(shop, dest) {
+  function ensureMap(order, shop, dest, forceFit) {
     const el = document.getElementById("map");
     if (!el || typeof global.L === "undefined") return;
     syncMapLayering();
 
     const mountHost = document.getElementById("chasoTrackMapMount");
-    if (mountHost && el.parentElement !== mountHost) {
+    const movedParent = mountHost && el.parentElement !== mountHost;
+    if (movedParent) {
       mountHost.appendChild(el);
     }
-    el.style.height = "210px";
+    el.style.height = "215px";
+    el.style.width = "100%";
     el.style.margin = "0";
     el.style.borderRadius = "12px";
 
@@ -180,25 +207,32 @@
       }).addTo(trackMap);
     }
 
-    if (stallMarker) trackMap.removeLayer(stallMarker);
-    if (destMarker) trackMap.removeLayer(destMarker);
-    if (routeLayer) trackMap.removeLayer(routeLayer);
+    const sig = `${order && order.id}|${shop.lat},${shop.lng}|${dest.lat},${dest.lng}`;
+    if (sig !== lastMapSignature) {
+      lastMapSignature = sig;
 
-    stallMarker = global.L.marker([shop.lat, shop.lng])
-      .addTo(trackMap)
-      .bindPopup(DEFAULT_SHOP.stallLabel);
+      if (stallMarker) trackMap.removeLayer(stallMarker);
+      if (destMarker) trackMap.removeLayer(destMarker);
+      if (routeLayer) trackMap.removeLayer(routeLayer);
 
-    destMarker = global.L.marker([dest.lat, dest.lng])
-      .addTo(trackMap)
-      .bindPopup("Delivery Address");
+      stallMarker = global.L.marker([shop.lat, shop.lng])
+        .addTo(trackMap)
+        .bindPopup(DEFAULT_SHOP.stallLabel);
 
-    routeLayer = global.L.polyline(
-      [
-        [shop.lat, shop.lng],
-        [dest.lat, dest.lng]
-      ],
-      { color: "#ea580c", weight: 4 }
-    ).addTo(trackMap);
+      destMarker = global.L.marker([dest.lat, dest.lng])
+        .addTo(trackMap)
+        .bindPopup("Delivery Address");
+
+      routeLayer = global.L.polyline(
+        [
+          [shop.lat, shop.lng],
+          [dest.lat, dest.lng]
+        ],
+        { color: "#ea580c", weight: 4 }
+      ).addTo(trackMap);
+
+      forceFit = true;
+    }
 
     if (customerLiveCoords && trackMap) {
       if (customerLiveMarker) trackMap.removeLayer(customerLiveMarker);
@@ -211,14 +245,29 @@
       })
         .addTo(trackMap)
         .bindPopup("Customer Live GPS");
+    } else if (customerLiveMarker && trackMap) {
+      trackMap.removeLayer(customerLiveMarker);
+      customerLiveMarker = null;
     }
 
-    const bounds = global.L.latLngBounds([
-      [shop.lat, shop.lng],
-      [dest.lat, dest.lng]
-    ]);
-    trackMap.fitBounds(bounds, { padding: [24, 24] });
-    setTimeout(() => { if (trackMap) trackMap.invalidateSize(); }, 120);
+    if (forceFit || movedParent) {
+      const points = [
+        [shop.lat, shop.lng],
+        [dest.lat, dest.lng]
+      ];
+      if (customerLiveCoords) {
+        points.push([customerLiveCoords.lat, customerLiveCoords.lng]);
+      }
+      const liveRider = extractRiderLiveCoords(order);
+      if (liveRider) {
+        points.push([liveRider.lat, liveRider.lng]);
+      }
+      trackMap.fitBounds(global.L.latLngBounds(points), { padding: [24, 24] });
+    }
+
+    requestAnimationFrame(() => {
+      if (trackMap) trackMap.invalidateSize();
+    });
   }
 
   function startRiderAnimation(order, shop, dest) {
@@ -228,9 +277,36 @@
     }
     if (!trackMap || typeof global.L === "undefined") return;
 
-    const status = String((order && order.status) || "PLACED").toUpperCase();
-    const isMoving = status === "PICKED_UP";
-    const isDelivered = ["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED"].includes(status);
+    const status = normalizeStatus(order);
+    const isMoving = isPickedUpOrOut(status);
+    const isDelivered = isDeliveredStatus(status);
+    const liveRider = extractRiderLiveCoords(order);
+
+    function placeRiderAt(lat, lng, label) {
+      if (!trackMap) return;
+      if (!riderMarker) {
+        riderMarker = global.L.circleMarker([lat, lng], {
+          radius: 9,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: "#ea580c",
+          fillOpacity: 1
+        }).addTo(trackMap);
+      } else {
+        riderMarker.setLatLng([lat, lng]);
+      }
+      riderMarker.bindPopup(label);
+    }
+
+    if (liveRider) {
+      const label = isDelivered
+        ? "Delivered"
+        : isMoving
+          ? `${DEFAULT_SHOP.riderLabel} (Live GPS)`
+          : DEFAULT_SHOP.stallLabel;
+      placeRiderAt(liveRider.lat, liveRider.lng, label);
+      return;
+    }
 
     if (isDelivered) {
       animProgress = 1;
@@ -238,32 +314,23 @@
       animProgress = 0.08;
     }
 
-    function placeRider(t) {
+    function placeByProgress(t) {
       const lat = shop.lat + (dest.lat - shop.lat) * t;
       const lng = shop.lng + (dest.lng - shop.lng) * t;
-      if (riderMarker) trackMap.removeLayer(riderMarker);
       const label = isDelivered
         ? "Delivered"
         : isMoving
-          ? `${DEFAULT_SHOP.riderLabel} (Live)`
+          ? `${DEFAULT_SHOP.riderLabel} (Out for Delivery)`
           : DEFAULT_SHOP.stallLabel;
-      riderMarker = global.L.circleMarker([lat, lng], {
-        radius: 9,
-        color: "#ffffff",
-        weight: 2,
-        fillColor: "#ea580c",
-        fillOpacity: 1
-      })
-        .addTo(trackMap)
-        .bindPopup(label);
+      placeRiderAt(lat, lng, label);
     }
 
-    placeRider(animProgress);
+    placeByProgress(animProgress);
 
     if (isMoving) {
       riderAnimTimer = setInterval(() => {
         animProgress = animProgress >= 0.96 ? 0.25 : animProgress + 0.04;
-        placeRider(animProgress);
+        placeByProgress(animProgress);
       }, 1500);
     }
   }
@@ -274,8 +341,8 @@
       autoRefreshTimer = null;
     }
     if (!order) return;
-    const status = String(order.status || "").toUpperCase();
-    if (["DELIVERED", "CONFIRMED", "DELIVERY_CONFIRMED", "CANCELLED"].includes(status)) return;
+    const status = normalizeStatus(order);
+    if (isDeliveredStatus(status) || status === "CANCELLED") return;
 
     autoRefreshTimer = setInterval(() => {
       refreshLiveMap(true);
@@ -296,10 +363,6 @@
     if (customerLiveGpsEnabled) {
       customerLiveGpsEnabled = false;
       customerLiveCoords = null;
-      if (customerLiveMarker && trackMap) {
-        trackMap.removeLayer(customerLiveMarker);
-        customerLiveMarker = null;
-      }
       refreshLiveMap(false);
       return;
     }
@@ -332,9 +395,8 @@
       lat: Number.isFinite(Number(addr.lat)) ? Number(addr.lat) : shop.lat + 0.01,
       lng: Number.isFinite(Number(addr.lng)) ? Number(addr.lng) : shop.lng + 0.01
     };
-    ensureMap(shop, dest);
+    ensureMap(order, shop, dest, true);
     startRiderAnimation(order, shop, dest);
-    if (trackMap) trackMap.invalidateSize();
     if (!silent && typeof global.renderTrack === "function") {
       global.renderTrack();
     }
@@ -362,17 +424,17 @@
   }
 
   function renderHorizontalStepper(order, nowMs) {
-    const status = String((order && order.status) || "PLACED").toUpperCase();
+    const status = normalizeStatus(order);
     const createdTs = Date.parse((order && order.createdAt) || "") || nowMs;
-    const isConfirmed = ["CONFIRMED", "PREPARING", "PICKED_UP", "DELIVERED", "DELIVERY_CONFIRMED"].includes(status);
-    const isPreparing = ["PREPARING", "PICKED_UP", "DELIVERED", "DELIVERY_CONFIRMED"].includes(status);
-    const isOut = ["PICKED_UP", "DELIVERED", "DELIVERY_CONFIRMED"].includes(status);
-    const isDelivered = ["DELIVERED", "DELIVERY_CONFIRMED"].includes(status);
+    const isConfirmed = ["CONFIRMED", "PREPARING", "PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERED", "DELIVERY_CONFIRMED"].includes(status);
+    const isPreparing = ["PREPARING", "PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERED", "DELIVERY_CONFIRMED"].includes(status);
+    const isOut = isPickedUpOrOut(status) || isDeliveredStatus(status);
+    const isDelivered = isDeliveredStatus(status);
 
     const steps = [
       { label: "Order Confirmed", sub: formatTimeShort(createdTs), done: isConfirmed || status === "PLACED", active: status === "PLACED" || status === "CONFIRMED" },
       { label: "Preparing Fresh Momos", sub: isPreparing ? "Steaming" : "Queued", done: isOut, active: status === "PREPARING" },
-      { label: "Out for Delivery", sub: isOut ? "Live Rider" : "Pending", done: isDelivered, active: status === "PICKED_UP" },
+      { label: "Out for Delivery", sub: isOut ? "Live Rider" : "Pending", done: isDelivered, active: isPickedUpOrOut(status) },
       { label: "Delivered", sub: isDelivered ? "Completed" : "Final", done: isDelivered, active: isDelivered }
     ];
 
@@ -400,6 +462,7 @@
     const host = document.getElementById("liveTrackingPanel");
     if (!host || !order) return;
 
+    const prevOrderId = activeOrderRef && activeOrderRef.id;
     activeOrderRef = order;
     const now = nowMs || Date.now();
     const shop = getShopCoords();
@@ -414,6 +477,8 @@
       ? eng.haversineKm(shop.lat, shop.lng, dest.lat, dest.lng)
       : 2.5;
 
+    const status = normalizeStatus(order);
+    const liveRider = extractRiderLiveCoords(order);
     const eta = computeEtaInfo(order, distKm, now);
     const cancel = computeReverseCancelState(order, now);
     const rules = getRules();
@@ -470,11 +535,20 @@
           <div>
             <div style="font-size:12px;font-weight:800">Delivery Verification Code</div>
             <div style="font-size:11px;color:var(--muted)">Share with ${DEFAULT_SHOP.riderLabel} at doorstep</div>
-          </div>
+            </div>
           <span class="pill" style="background:#dc2626;color:#fff;font-size:15px;padding:5px 12px">${code}</span>
         </div>
       `
       : "";
+
+    const riderStatusBadge = isPickedUpOrOut(status)
+      ? (liveRider ? "Rider Live GPS Moving" : "Rider Out for Delivery")
+      : `Rider ${distKm.toFixed(1)} km away`;
+
+    const mapEl = document.getElementById("map");
+    if (mapEl && mapEl.parentElement && mapEl.parentElement.id === "chasoTrackMapMount") {
+      document.body.appendChild(mapEl);
+    }
 
     host.innerHTML = `
       <div class="card" style="padding:12px;border-radius:14px;background:linear-gradient(90deg,#8e1616,#5e0c0c);color:#fff;border:0">
@@ -500,13 +574,13 @@
       ${renderHorizontalStepper(order, now)}
 
       <div class="card" style="padding:12px;border-radius:14px;background:#fff7ed;border-color:#fed7aa;text-align:center">
-      <div style="font-size:13px;font-weight:900;color:#9a3412">Estimated Arrival: ${eta.heading}</div>
+        <div style="font-size:13px;font-weight:900;color:#9a3412">Estimated Arrival: ${eta.heading}</div>
         <div style="margin-top:6px"><span class="pill" style="background:#ea580c;color:#fff;font-size:11.5px;padding:5px 12px">${eta.etaText} • ${distKm.toFixed(1)} km</span></div>
       </div>
 
       <div class="card" style="padding:10px;border-radius:14px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
-          <span class="pill" style="background:#fff7ed;color:#c2410c">Rider ${distKm.toFixed(1)} km away</span>
+          <span class="pill" style="background:#fff7ed;color:#c2410c">${riderStatusBadge}</span>
           <div style="display:flex;gap:5px;align-items:center">
             <button type="button" class="btn btn-outline btn-sm" onclick="window.CHASO_TRACKING_LIVE.refreshLiveMap(false)">↻ Refresh</button>
             <button type="button" class="btn btn-outline btn-sm" style="${autoRefreshSec === 10 ? "background:#ea580c;color:#fff;border-color:#ea580c" : ""}" onclick="window.CHASO_TRACKING_LIVE.setAutoRefreshInterval(10)">10s</button>
@@ -545,7 +619,7 @@
       </div>
     `;
 
-    ensureMap(shop, dest);
+    ensureMap(order, shop, dest, prevOrderId !== order.id);
     startRiderAnimation(order, shop, dest);
     scheduleAutoRefresh(order);
   }
@@ -564,3 +638,4 @@
     renderTrackingPanel
   };
 })(window);
+
