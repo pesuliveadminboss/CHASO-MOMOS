@@ -266,21 +266,9 @@
     });
     toggleSellerDrawer(false);
   }
-  function handleSellerDpUpload(input) {
-    const file = input?.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result || "");
-      localStorage.setItem("chaso_seller_dp_v1", dataUrl);
-      const btn = document.getElementById("sellerDpBtn");
-      if (btn) btn.innerHTML = `<img src="${dataUrl}" alt="DP" />`;
-    };
-    reader.readAsDataURL(file);
-  }
   function triggerOrderDingVoice() {
-    if (window.ChasoShell && typeof window.ChasoShell.triggerNewOrderAlert === "function") {
-      window.ChasoShell.triggerNewOrderAlert();
+    if (typeof speakSellerAlert === "function") {
+      speakSellerAlert("Your order is coming");
       return;
     }
     try {
@@ -300,7 +288,7 @@
     try {
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance("You have a new order coming");
+        const u = new SpeechSynthesisUtterance("Your order is coming");
         u.lang = "en-US";
         window.speechSynthesis.speak(u);
       }
@@ -317,11 +305,6 @@
     }
   });
   window.addEventListener("DOMContentLoaded", function () {
-    const dp = localStorage.getItem("chaso_seller_dp_v1");
-    if (dp) {
-      const btn = document.getElementById("sellerDpBtn");
-      if (btn) btn.innerHTML = `<img src="${dp}" alt="DP" />`;
-    }
     if (window.CHASO_SELLER_LIVE_CONFIG) {
       window.CHASO_SELLER_LIVE_CONFIG.renderLiveConfigCard("sellerLiveConfigPanel");
     }
