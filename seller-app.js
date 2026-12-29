@@ -574,12 +574,13 @@ function renderOrdersList(orders) {
   wrap.innerHTML = filtered.map((o) => {
     const st = String(o.status || "PLACED").toUpperCase();
     const isDelivered = st === "DELIVERED";
+    const isCancelled = st === "CANCELLED";
     const remMs = getOrderCancelRemainingMs(o, Date.now());
     const remText = formatSellerCountdown(remMs);
-    const canConfirm = st === "PLACED" && remMs > 0;
-    const canPickup = st === "PREPARING" || st === "CONFIRMED";
-    const canDeliver = st === "PICKED_UP" || st === "OUT_FOR_DELIVERY";
-    const canCancel = flow ? flow.canSellerCancelOrder(o) : !isDelivered;
+    const canConfirm = !isDelivered && !isCancelled;
+    const canPickup = !isDelivered && !isCancelled;
+    const canDeliver = !isDelivered && !isCancelled;
+    const canCancel = !isDelivered && !isCancelled;
     const code = o.deliveryCode || (flow ? flow.generateDeliveryCode(o.id) : "1234");
     const isOpen = expandedOrderId === o.id;
     const tipLine = Number(o.deliveryTip || 0) > 0 ? `<div>🛵 Delivery Tip (UPI): <strong>₹${o.deliveryTip}</strong></div>` : "";
