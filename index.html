@@ -11,6 +11,18 @@
   <meta property="og:image" content="https://pesuliveadminboss.github.io/CHASO-MOMOS/logo.png?v=120" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="./chaso-styles.css?v=120" />
+  <script>
+    (function () {
+      try {
+        var hasSess = Boolean(localStorage.getItem("chaso_session_v1"));
+        var loggedOut = localStorage.getItem("chaso_logged_out_v117") === "1";
+        if (hasSess && !loggedOut) {
+          sessionStorage.setItem("chaso_splash_seen_v115", "1");
+          document.documentElement.classList.add("chaso-skip-splash");
+        }
+      } catch (_) {}
+    })();
+  </script>
   <style>
     /* Full-Bleed Splash Screen — No Green Borders */
     .chaso-splash-overlay {
@@ -26,6 +38,7 @@
       margin: 0 !important;
       overflow: hidden !important;
     }
+    html.chaso-skip-splash .chaso-splash-overlay,
     .chaso-splash-overlay.hidden { display: none !important; }
     .chaso-splash-img {
       position: absolute !important;
@@ -420,14 +433,13 @@
       </div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong style="font-size:13px">🛵 Tip Your Delivery Partner</strong>
+         <strong style="font-size:13px">🛵 Tip Your Delivery Partner</strong>
           <span class="pill" id="tipActiveBadge">₹0</span>
         </div>
         <div class="tip-pills">
           <button type="button" class="tip-chip" data-tip="10" onclick="selectDeliveryTip(10)">₹10</button>
           <button type="button" class="tip-chip" data-tip="20" onclick="selectDeliveryTip(20)">₹20</button>
-          
-        <button type="button" class="tip-chip" data-tip="30" onclick="selectDeliveryTip(30)">₹30</button>
+          <button type="button" class="tip-chip" data-tip="30" onclick="selectDeliveryTip(30)">₹30</button>
           <button type="button" class="tip-chip" data-tip="50" onclick="selectDeliveryTip(50)">₹50</button>
           <button type="button" class="tip-chip" id="tipAddMoreBtn" onclick="toggleCustomTipInput()">+ Add More</button>
         </div>
@@ -605,6 +617,7 @@
   }
 
   function showSplashIntro() {
+    document.documentElement.classList.remove("chaso-skip-splash");
     try { sessionStorage.removeItem("chaso_splash_seen_v115"); } catch (_) {}
     if (window.ChasoSplash && typeof window.ChasoSplash.hide === "function") {
       window.ChasoSplash.hide();
@@ -616,6 +629,7 @@
     }
   }
   function hideAllSplashOverlays() {
+    document.documentElement.classList.add("chaso-skip-splash");
     const overlay = document.getElementById("chasoSplashOverlay");
     if (overlay) {
       overlay.classList.add("hidden");
@@ -746,7 +760,6 @@
     } else if (currentUser) {
       currentUser.name = name || currentUser.name;
     }
-
     if (currentUser) {
       currentUser.email = email;
       currentUser.altPhone = altPhone;
