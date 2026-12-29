@@ -1,5 +1,6 @@
 const SHOP = { lat: 11.08515, lng: 77.47680, name: "Chaso Momos", phone: "6381528154", upi: "cchandran63332@ybl" };
 const DEFAULT_PRICES = { veg: 70, chk5: 70, chk10: 140, prepMin: 60 };
+const ROAD_DISTANCE_FACTOR = 1.28;
 
 let currentLang = "en";
 let currentUser = null;
@@ -13,6 +14,7 @@ let activeOrderId = null;
 let ratingVal = 0;
 let map, regMap, regPinMarker, regMapTileLayer, riderMarker, routeLine;
 let addrBookMap, addrBookPinMarker, addrBookTileLayer, addrBookMapMode = "normal", addrBookPendingCoords = null;
+let addrPreviewMap, addrPreviewPin, addrPreviewTile;
 let regMapMode = "normal";
 let regPendingCoords = null;
 let countdownTimer = null;
@@ -99,11 +101,18 @@ function getActiveRadiusQuote(orderTypeOverride) {
   const items = getSelectedCartItems();
   const plates = items.reduce((s, x) => s + x.qty, 0);
   const itemsTotal = items.reduce((s, x) => s + x.subtotal, 0);
-  return eng.calculateDeliveryQuote({
+  const quote = eng.calculateDeliveryQuote({
     address: addr,
     plates,
     itemsTotal,
     orderType
+  });
+  const shopCoords = getShopCoords();
+  const estKm = estimateRoadKm(shopCoords.lat, shopCoords.lng, addr.lat, addr.lng);
+  const distKm = Math.max(Number(quote && quote.distanceKm) || 0, estKm);
+  return Object.assign({}, quote, {
+    distanceKm: distKm,
+    outsideRadius: distKm > (Number(quote && quote.maxRadiusKm) || 20)
   });
 }
 
@@ -827,11 +836,38 @@ function confirmAddrBookMapModal() {
     setIfEmpty("addrBookArea", a.suburb || a.neighbourhood || a.village || a.town || "Padiyur, Kangayam Road");
     setIfEmpty("addrBookDistrict", a.state_district || a.county || a.city || "Tiruppur");
     setIfEmpty("addrBookPincode", String(a.postcode || "638701").replace(/\D/g, "").slice(0, 6));
+    renderAddrPreviewMap();
     closeAddrBookMapModal();
   });
 }
 
-function ensureAddressBookUI() {
+function renderAddrPreviewMap() {
+  const box = document.getElementById("addrPreviewMapBox");
+  if (!box || typeof L === "undefined") return;
+  const shop = getShopCoords();
+  const list = (currentUser && currentUser.addresses) || [];
+  const curAddr = list[selectedAddrIdx] || {};
+  const latRaw = parseFloat(document.getElementById("addrBookLat")?.value);
+  const lngRaw = parseFloat(document.getElementById("addrBookLng")?.value);
+  const lat = isFinite(latRaw) ? latRaw : (isFinite(Number(curAddr.lat)) ? Number(curAddr.lat) : shop.lat);
+  const lng = isFinite(lngRaw) ? lngRaw : (isFinite(Number(curAddr.lng)) ? Number(curAddr.lng) : shop.lng);
+  const km = estimateRoadKm(shop.lat, shop.lng, lat, lng);
+
+  const kmBadge = document.getElementById("addrPreviewKmText");
+  if (kmBadge) kmBadge.textContent = `Est. Distance: ${km.toFixed(1)} km`;
+
+  setTimeout(() => {
+    if (addrPreviewMap) {
+      addrPreviewMap.remove();
+      addrPreviewMap = null;
+    }
+    addrPreviewMap = L.map("addrPreviewMapBox", { zoomControl: false, attributionControl: false }).setView([lat, lng], 14);
+    addrPreviewTile = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(addrPreviewMap);
+    addrPreviewPin = L.marker([lat, lng], { icon: createBluePinIcon() }).addTo(addrPreviewMap);
+    addrPreviewMap.invalidateSize();
+  }, 120);
+}
+ function ensureAddressBookUI() {
   const sec = document.getElementById("addresses");
   if (!sec || document.getElementById("chasoAddrBookWrap")) return;
 
@@ -846,7 +882,7 @@ function ensureAddressBookUI() {
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
         <div>
           <strong style="font-size:14px">Saved Delivery Addresses</strong>
-          <div style="font-size:11px;color:var(--muted)">Manage your delivery locations</div>
+          <div style="font-size:11px;color:var(--muted)">Tap any address card to select</div>
         </div>
         <button type="button" class="btn btn-outline btn-sm" onclick="showScreen('checkout')">← Checkout</button>
       </div>
@@ -867,6 +903,13 @@ function ensureAddressBookUI() {
         <button type="button" class="mode-pill" data-addr-type="Work" onclick="setNewAddrType('Work')">💼 Work</button>
         <button type="button" class="mode-pill" data-addr-type="Other" onclick="setNewAddrType('Other')">📍 Other</button>
       </div>
+      <div style="margin-top:10px;border:1px solid var(--border);border-radius:12px;overflow:hidden">
+        <div id="addrPreviewMapBox" style="height:150px;width:100%"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#faf7f2;gap:8px">
+          <span id="addrPreviewKmText" style="font-size:11.5px;font-weight:800;color:var(--red)">Est. Distance: 0.0 km</span>
+          <button type="button" class="btn btn-outline btn-sm" style="margin:0" onclick="openAddrBookMapModal()">Open Full Map</button>
+        </div>
+      </div>
       <div class="grid-2">
         <div><label>House / Building No.</label><input id="addrBookHouse" placeholder="Door / House No." /></div>
         <div><label>Street / Road</label><input id="addrBookStreet" placeholder="Street / Road" /></div>
@@ -877,17 +920,14 @@ function ensureAddressBookUI() {
         <div><label>District</label><input id="addrBookDistrict" placeholder="Tiruppur" /></div>
         <div><label>Pincode</label><input id="addrBookPincode" type="tel" maxlength="6" placeholder="6-digit Pincode" /></div>
       </div>
-      <div class="grid-2">
-        <button type="button" class="btn btn-outline" onclick="openAddrBookMapModal()">🗺 Open Full Map</button>
-        <button type="button" class="btn btn-outline" onclick="fetchAddrBookGPS()">📍 Live GPS Auto-Fill</button>
-      </div>
+      <button type="button" class="btn btn-outline" onclick="fetchAddrBookGPS()">📍 Live GPS Auto-Fill</button>
       <div class="grid-2">
         <div><label>Phone Number</label><input id="addrBookPhone" type="tel" maxlength="10" placeholder="10-digit Phone" /></div>
         <div><label>Alternate Phone (Optional)</label><input id="addrBookAltPhone" type="tel" maxlength="10" placeholder="Alternate Phone" /></div>
       </div>
       <input id="addrBookLat" type="hidden" />
       <input id="addrBookLng" type="hidden" />
-      <button type="button" class="btn btn-primary" id="addrBookSaveBtn" onclick="saveAddressBookEntry()">Save Address &amp; Set as Selected</button>
+      <button type="button" class="btn btn-primary" id="addrBookSaveBtn" onclick="saveAddressBookEntry()">Save Address</button>
     </div>
   `;
   sec.appendChild(wrap);
@@ -920,6 +960,7 @@ function fetchAddrBookGPS() {
       setIfEmpty("addrBookArea", a.suburb || a.neighbourhood || a.village || a.town || "Padiyur, Kangayam Road");
       setIfEmpty("addrBookDistrict", a.state_district || a.county || a.city || "Tiruppur");
       setIfEmpty("addrBookPincode", String(a.postcode || "638701").replace(/\D/g, "").slice(0, 6));
+      renderAddrPreviewMap();
     });
   }, () => alert("GPS signal delayed. Enter address manually."), {
     enableHighAccuracy: true,
@@ -938,7 +979,7 @@ function startEditAddress(idx) {
   setNewAddrType(addr.type || "Home");
   document.getElementById("addrFormTitle").textContent = "✏️ Edit Saved Address";
   document.getElementById("addrCancelEditBtn").style.display = "inline-block";
-  document.getElementById("addrBookSaveBtn").textContent = "Update & Set as Selected";
+  document.getElementById("addrBookSaveBtn").textContent = "Update Address";
   document.getElementById("addrBookHouse").value = addr.house || "";
   document.getElementById("addrBookStreet").value = addr.street || "";
   document.getElementById("addrBookArea").value = addr.area || "";
@@ -948,6 +989,7 @@ function startEditAddress(idx) {
   document.getElementById("addrBookAltPhone").value = normalizePhone(addr.altPhone || "");
   document.getElementById("addrBookLat").value = addr.lat || "";
   document.getElementById("addrBookLng").value = addr.lng || "";
+  renderAddrPreviewMap();
   document.getElementById("chasoAddrFormCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -959,7 +1001,7 @@ function cancelEditAddress() {
   const saveBtn = document.getElementById("addrBookSaveBtn");
   if (titleEl) titleEl.textContent = "+ Add New Address";
   if (cancelBtn) cancelBtn.style.display = "none";
-  if (saveBtn) saveBtn.textContent = "Save Address & Set as Selected";
+  if (saveBtn) saveBtn.textContent = "Save Address";
   ["addrBookHouse", "addrBookStreet", "addrBookArea", "addrBookPincode", "addrBookAltPhone", "addrBookLat", "addrBookLng"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.value = "";
@@ -973,19 +1015,16 @@ function cancelEditAddress() {
 function deleteSavedAddress(idx) {
   if (!currentUser) return;
   const list = currentUser.addresses || [];
-  if (list.length <= 1) {
-    alert("At least one address must stay saved.");
-    return;
-  }
+  if (!list[idx]) return;
   if (!confirm("Delete this saved address?")) return;
   list.splice(idx, 1);
   currentUser.addresses = list;
-  if (selectedAddrIdx >= list.length) selectedAddrIdx = 0;
-  if (selectedAddrIdx === idx) selectedAddrIdx = 0;
+  selectedAddrIdx = list.length ? Math.min(selectedAddrIdx, list.length - 1) : 0;
   if (editingAddrIdx === idx) cancelEditAddress();
   upsertLocalUser(currentUser);
   renderAddresses();
   renderCheckout();
+  applyLiveShopControl(getShopControl());
 }
 
 function saveAddressBookEntry() {
@@ -1035,7 +1074,7 @@ function saveAddressBookEntry() {
   cancelEditAddress();
   renderAddresses();
   renderCheckout();
-  alert("Address saved & set as Selected!");
+  alert("Address saved!");
 }
 
 function renderAddressCardHtml(a, i, isSelected) {
@@ -1046,25 +1085,23 @@ function renderAddressCardHtml(a, i, isSelected) {
   const phoneText = altPhone ? `Phone: ${primaryPhone} • Alt: ${altPhone}` : `Phone: ${primaryPhone}`;
 
   return `
-    <div class="addr-card ${isSelected ? "selected" : ""}" style="border:${isSelected ? "2px solid #16a34a" : "1px solid #e5e7eb"};background:${isSelected ? "#f0fdf4" : "#fff"};border-radius:12px;padding:11px;margin-bottom:8px">
+    <div class="addr-card ${isSelected ? "selected" : ""}" onclick="selectAddr(${i})" style="cursor:pointer;border:${isSelected ? "2px solid #16a34a" : "1px solid #e5e7eb"};background:${isSelected ? "#f0fdf4" : "#fff"};border-radius:12px;padding:11px;margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <strong style="font-size:13.5px">${ico} ${a.type || "Home"}</strong>
         ${isSelected
           ? `<span class="pill" style="background:#16a34a;color:#fff;font-size:10.5px">✓ SELECTED</span>`
-          : `<span style="width:18px;height:18px;border-radius:50%;border:1.5px solid #cbd5e1;display:inline-block"></span>`
+          : `<span style="font-size:11px;color:var(--muted);font-weight:700">Tap to select</span>`
         }
       </div>
       <div style="font-size:12px;color:#374151;margin-top:4px">${line}</div>
       <div style="font-size:11px;color:var(--muted);margin-top:3px">${phoneText}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;align-items:center">
-        ${!isSelected ? `<button type="button" class="btn btn-outline btn-sm" style="margin:0;border-color:#ea580c;color:#c2410c" onclick="selectAddr(${i})">Use this Address</button>` : ""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;align-items:center" onclick="event.stopPropagation()">
         <button type="button" class="btn btn-outline btn-sm" style="margin:0" onclick="startEditAddress(${i})">✏️ Edit</button>
         <button type="button" class="btn btn-outline btn-sm" style="margin:0;color:#b91c1c;border-color:#fecaca" onclick="deleteSavedAddress(${i})">🗑 Delete</button>
       </div>
     </div>
   `;
 }
-
 function renderAddresses() {
   if (!currentUser) return;
   ensureAddressBookUI();
@@ -1076,20 +1113,20 @@ function renderAddresses() {
   if (!selBox || !otherBox) return;
 
   if (!list.length) {
-    selBox.innerHTML = `<div class="card" style="padding:10px"><small style="color:var(--muted)">No saved addresses yet. Add one below.</small></div>`;
+    selBox.innerHTML = `<div class="card" style="padding:10px"><small style="color:var(--muted)">No saved addresses. Add a new address below.</small></div>`;
     otherBox.innerHTML = "";
-    return;
+  } else {
+    selBox.innerHTML = renderAddressCardHtml(list[selectedAddrIdx], selectedAddrIdx, true);
+    const others = list.map((a, i) => (i === selectedAddrIdx ? "" : renderAddressCardHtml(a, i, false))).filter(Boolean).join("");
+    otherBox.innerHTML = others || `<div style="font-size:11.5px;color:var(--muted)">No other saved addresses.</div>`;
   }
-
-  selBox.innerHTML = renderAddressCardHtml(list[selectedAddrIdx], selectedAddrIdx, true);
-  const others = list.map((a, i) => (i === selectedAddrIdx ? "" : renderAddressCardHtml(a, i, false))).filter(Boolean).join("");
-  otherBox.innerHTML = others || `<div style="font-size:11.5px;color:var(--muted)">No other saved addresses.</div>`;
 
   const phoneEl = document.getElementById("addrBookPhone");
   if (phoneEl && editingAddrIdx === null && !phoneEl.value) {
     phoneEl.value = normalizePhone(currentUser.phone || "");
   }
   setNewAddrType(editingAddrIdx !== null ? newAddrType : "Home");
+  renderAddrPreviewMap();
 }
 
 function selectAddr(i) {
@@ -1145,6 +1182,11 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+function estimateRoadKm(lat1, lon1, lat2, lon2) {
+  const straight = haversineKm(lat1, lon1, lat2, lon2);
+  return Number((straight * ROAD_DISTANCE_FACTOR).toFixed(2));
+}
+
 function calcDeliveryFee(km, plates, orderType) {
   if (orderType === "Pickup" || plates <= 0) return 0;
   if (km <= 5) return 0;
@@ -1157,6 +1199,12 @@ function goCheckout() {
   if (getShopControl().mode !== "OPEN") return alert("Shop is currently closed.");
   const items = getSelectedCartItems();
   if (!items.length) return alert("Select at least 1 plate.");
+  const addrs = (currentUser && currentUser.addresses) || [];
+  if (!addrs.length) {
+    alert("Please add a delivery address first.");
+    showScreen("addresses");
+    return;
+  }
   const radiusCheck = getActiveRadiusQuote("Delivery");
   if (radiusCheck.outsideRadius) {
     return alert(radiusCheck.alertMessage || "Neenga delivery radius ah thaandi irukkeenga");
@@ -1322,7 +1370,7 @@ function renderCheckout() {
   const phoneLine = addrAlt ? `${addrPhone} / Alt: ${addrAlt}` : addrPhone;
   document.getElementById("chkAddrText").textContent = `${compactAddr} (${phoneLine})`;
 
-  const km = haversineKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
+  const km = estimateRoadKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
   document.getElementById("distInfo").textContent = `Distance: ${km.toFixed(1)} km`;
 
   const ctrl = getShopControl();
@@ -1361,12 +1409,10 @@ function calcSummary(kmOverride) {
     ? eng.calculateDeliveryQuote({ address: addr, plates, itemsTotal, orderType })
     : null;
 
-  let km = kmOverride;
-  if (typeof km !== "number") {
-    km = quote ? quote.distanceKm : haversineKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
-  }
+  const estKm = estimateRoadKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
+  let km = typeof kmOverride === "number" ? kmOverride : Math.max(Number(quote && quote.distanceKm) || 0, estKm);
 
-  const outsideRadius = Boolean(quote && quote.outsideRadius);
+  const outsideRadius = km > 20 || Boolean(quote && quote.outsideRadius);
   const deliveryFee = outsideRadius ? 0 : (quote ? quote.fee : calcDeliveryFee(km, plates, orderType));
   const tipAmt = Number(deliveryTip) || 0;
   const grandTotal = itemsTotal + deliveryFee + tipAmt;
@@ -1375,7 +1421,7 @@ function calcSummary(kmOverride) {
   if (perkEl) {
     if (outsideRadius) {
       perkEl.className = "delivery-perk-banner paid";
-      perkEl.textContent = `Mangala: ${quote.alertMessage || "Neenga delivery radius ah thaandi irukkeenga"}`;
+      perkEl.textContent = `Mangala: ${(quote && quote.alertMessage) || "Neenga delivery radius ah thaandi irukkeenga"}`;
     } else if (orderType === "Pickup" || deliveryFee === 0) {
       perkEl.className = "delivery-perk-banner";
       perkEl.textContent = "🎉 Yay! Free Delivery applied on this order!";
@@ -1384,7 +1430,6 @@ function calcSummary(kmOverride) {
       perkEl.textContent = `🛵 Delivery charge ₹${deliveryFee} (${km.toFixed(1)} km)`;
     }
   }
-
   const ctrl = getShopControl();
   const timing = computeSellerSyncedTimingText(ctrl, orderType);
   const timingEl = document.getElementById("deliveryTimingText");
@@ -1426,6 +1471,13 @@ function placeOrder() {
   const items = getSelectedCartItems();
   if (!items.length) return alert("Cart is empty.");
 
+  const addrs = currentUser.addresses || [];
+  if (!addrs.length) {
+    alert("Please add a delivery address before confirming your order.");
+    showScreen("addresses");
+    return;
+  }
+
   const shopCoords = getShopCoords();
   const plates = items.reduce((s, x) => s + x.qty, 0);
   const itemsTotal = items.reduce((s, x) => s + x.subtotal, 0);
@@ -1433,7 +1485,7 @@ function placeOrder() {
   const payMode = document.getElementById("payMode")?.value || "COD";
   const cookingInstruction = (document.getElementById("cookingInstruction")?.value || "").trim();
   const tipAmt = Number(deliveryTip) || 0;
-  const addr = (currentUser.addresses || [])[selectedAddrIdx] || { lat: shopCoords.lat, lng: shopCoords.lng };
+  const addr = addrs[selectedAddrIdx] || { lat: shopCoords.lat, lng: shopCoords.lng };
 
   const eng = window.CHASO_DELIVERY_ENGINE;
   if (eng && typeof eng.validateDeliveryRadius === "function") {
@@ -1447,7 +1499,7 @@ function placeOrder() {
     }
   }
 
-  const km = haversineKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
+  const km = estimateRoadKm(shopCoords.lat, shopCoords.lng, addr.lat || shopCoords.lat, addr.lng || shopCoords.lng);
   const deliveryFee = calcDeliveryFee(km, plates, orderType);
   const total = itemsTotal + deliveryFee + tipAmt;
 
