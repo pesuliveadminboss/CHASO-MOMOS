@@ -156,45 +156,6 @@ function renderTrack() {
     return;
   }
 
-  const hasLivePanel = Boolean(window.CHASO_TRACKING_LIVE && typeof window.CHASO_TRACKING_LIVE.renderTrackingPanel === "function");
-
-  if (hasLivePanel) {
-    if (topCard) {
-      topCard.style.display = "block";
-      Array.from(topCard.children).forEach((child) => {
-        child.style.display = child.id === "map" ? "block" : "none";
-      });
-    }
-    if (panel) panel.style.display = "block";
-    if (riderSlot) {
-      riderSlot.innerHTML = "";
-      riderSlot.style.display = "none";
-    }
-    if (codeSlot) {
-      codeSlot.innerHTML = "";
-      codeSlot.style.display = "none";
-    }
-    if (billCard) billCard.style.display = "none";
-    if (cancelArea) {
-      cancelArea.innerHTML = "";
-      cancelArea.style.display = "none";
-    }
-    window.CHASO_TRACKING_LIVE.renderTrackingPanel(order, Date.now());
-    return;
-  }
-
-  if (topCard) {
-    topCard.style.display = "block";
-    Array.from(topCard.children).forEach((child) => {
-      child.style.display = "";
-    });
-  }
-  if (panel) panel.style.display = "block";
-  if (riderSlot) riderSlot.style.display = "block";
-  if (codeSlot) codeSlot.style.display = "block";
-  if (billCard) billCard.style.display = "block";
-  if (cancelArea) cancelArea.style.display = "block";
-
   const flow = window.CHASO_ORDER_FLOW;
   const info = flow ? flow.getCustomerStageDisplay(order, currentLang, Date.now()) : {
     statusText: order.status,
@@ -205,12 +166,27 @@ function renderTrack() {
     timerText: ""
   };
 
+  if (topCard) {
+    topCard.style.display = "block";
+    Array.from(topCard.children).forEach((child) => {
+      child.style.display = "";
+    });
+  }
+  if (panel) panel.style.display = window.CHASO_TRACKING_LIVE && typeof window.CHASO_TRACKING_LIVE.renderTrackingPanel === "function" ? "block" : "none";
+  if (riderSlot) riderSlot.style.display = "block";
+  if (codeSlot) codeSlot.style.display = "block";
+  if (billCard) billCard.style.display = "block";
+  if (cancelArea) cancelArea.style.display = "block";
+
   if (idEl) idEl.textContent = `Order #${order.id}`;
   if (stEl) stEl.textContent = info.showPreparingLoading ? `⏳ ${info.statusText}` : info.statusText;
   if (tmEl) tmEl.textContent = info.timerText;
 
+  if (window.CHASO_TRACKING_LIVE && typeof window.CHASO_TRACKING_LIVE.renderTrackingPanel === "function") {
+    window.CHASO_TRACKING_LIVE.renderTrackingPanel(order, Date.now());
+  }
+
   const upiId = (window.CHASO_CONFIG && window.CHASO_CONFIG.upiId) || SHOP.upi;
-  renderTrackRiderAndTip(order, upiId);
 
   if (codeSlot) {
     codeSlot.innerHTML = `
@@ -229,6 +205,8 @@ function renderTrack() {
     const paidTag = String(order.paymentStatus || "").toUpperCase() === "PAID" ? "PAID (UPI)" : (order.payMode || "COD");
     billEl.textContent = `Order #${order.id}\n${itemLines}\n${noteLine}Delivery: ${order.deliveryFee ? `₹${order.deliveryFee}` : "FREE"}\nPackaging: ₹0\n${tipLine}Total: ₹${order.total || 0}\nPayment: ${paidTag}\nStatus: ${info.statusText}`;
   }
+
+  renderTrackRiderAndTip(order, upiId);
 
   if (cancelArea) {
     const totalAmt = Number(order.total || 0);
