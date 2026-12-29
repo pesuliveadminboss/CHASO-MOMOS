@@ -11,6 +11,7 @@
     maxRadiusKm: 20,
     freeRadiusKm: 5,
     midRadiusKm: 10,
+    roadFactor: 1.28,
     blockOutsideMaxRadius: true,
     midRatePerKm: 10,
     farRatePerKm: 15,
@@ -70,6 +71,7 @@
       maxRadiusKm: Number(cfgDel.maxRadiusKm) || DEFAULT_RULES.maxRadiusKm,
       freeRadiusKm: Number(cfgDel.freeRadiusKm) || DEFAULT_RULES.freeRadiusKm,
       midRadiusKm: Number(cfgDel.comfortMaxKm) || DEFAULT_RULES.midRadiusKm,
+      roadFactor: Number(cfgDel.roadFactor) || DEFAULT_RULES.roadFactor,
       prepMinutes: Number(cfg.prepMinutes) || DEFAULT_RULES.prepMinutes
     }, saved || {});
   }
@@ -122,6 +124,7 @@
   function calculateDeliveryQuote(params) {
     const rules = getDeliveryRules();
     const maxKm = Math.max(1, Number(rules.maxRadiusKm) || 20);
+    const roadFactor = Math.max(1, Number(rules.roadFactor) || 1.28);
     const shop = getShopCoords();
     const addr = (params && params.address) || shop;
     const plates = Math.max(0, Number(params && params.plates) || 0);
@@ -130,7 +133,8 @@
 
     const destLat = Number.isFinite(Number(addr.lat)) ? Number(addr.lat) : shop.lat;
     const destLng = Number.isFinite(Number(addr.lng)) ? Number(addr.lng) : shop.lng;
-    const distanceKm = haversineKm(shop.lat, shop.lng, destLat, destLng);
+    const straightKm = haversineKm(shop.lat, shop.lng, destLat, destLng);
+    const distanceKm = Number((straightKm * roadFactor).toFixed(2));
 
     const outsideRadius =
       orderType === "Delivery" &&
@@ -164,6 +168,7 @@
     }
 
     return {
+      straightKm,
       distanceKm,
       fee,
       tierLabel,
