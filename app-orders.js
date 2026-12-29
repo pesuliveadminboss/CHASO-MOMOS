@@ -156,6 +156,8 @@ function renderTrack() {
     return;
   }
 
+  const hasLivePanel = Boolean(window.CHASO_TRACKING_LIVE && typeof window.CHASO_TRACKING_LIVE.renderTrackingPanel === "function");
+
   const flow = window.CHASO_ORDER_FLOW;
   const info = flow ? flow.getCustomerStageDisplay(order, currentLang, Date.now()) : {
     statusText: order.status,
@@ -166,13 +168,38 @@ function renderTrack() {
     timerText: ""
   };
 
+  if (hasLivePanel) {
+    if (topCard) {
+      topCard.style.display = "block";
+      Array.from(topCard.children).forEach((child) => {
+        child.style.display = child.id === "map" ? "block" : "none";
+      });
+    }
+    if (panel) panel.style.display = "block";
+    if (riderSlot) {
+      riderSlot.innerHTML = "";
+      riderSlot.style.display = "none";
+    }
+    if (codeSlot) {
+      codeSlot.innerHTML = "";
+      codeSlot.style.display = "none";
+    }
+    if (billCard) billCard.style.display = "none";
+    if (cancelArea) {
+      cancelArea.innerHTML = "";
+      cancelArea.style.display = "none";
+    }
+    window.CHASO_TRACKING_LIVE.renderTrackingPanel(order, Date.now());
+    return;
+  }
+
   if (topCard) {
     topCard.style.display = "block";
     Array.from(topCard.children).forEach((child) => {
       child.style.display = "";
     });
   }
-  if (panel) panel.style.display = window.CHASO_TRACKING_LIVE && typeof window.CHASO_TRACKING_LIVE.renderTrackingPanel === "function" ? "block" : "none";
+  if (panel) panel.style.display = "none";
   if (riderSlot) riderSlot.style.display = "block";
   if (codeSlot) codeSlot.style.display = "block";
   if (billCard) billCard.style.display = "block";
@@ -181,10 +208,6 @@ function renderTrack() {
   if (idEl) idEl.textContent = `Order #${order.id}`;
   if (stEl) stEl.textContent = info.showPreparingLoading ? `⏳ ${info.statusText}` : info.statusText;
   if (tmEl) tmEl.textContent = info.timerText;
-
-  if (window.CHASO_TRACKING_LIVE && typeof window.CHASO_TRACKING_LIVE.renderTrackingPanel === "function") {
-    window.CHASO_TRACKING_LIVE.renderTrackingPanel(order, Date.now());
-  }
 
   const upiId = (window.CHASO_CONFIG && window.CHASO_CONFIG.upiId) || SHOP.upi;
 
@@ -214,11 +237,8 @@ function renderTrack() {
     let html = "";
 
     if (info.canCancel) {
-      const dict = (window.CHASO_I18N && (window.CHASO_I18N[currentLang] || window.CHASO_I18N.en)) || {};
-      const reasons = dict.cancelReasons || ["Changed my mind"];
       html += `
         <div class="card" style="margin-top:10px">
-          <select id="custCancelReason">${reasons.map((r) => `<option value="${r}">${r}</option>`).join("")}</select>
           <button type="button" class="btn btn-outline" onclick="customerCancelOrder('${order.id}')">Cancel Order</button>
         </div>
       `;
@@ -246,6 +266,10 @@ function markTrackOrderPaid(orderId) {
 }
 
 function customerCancelOrder(orderId) {
+  if (typeof openCancelOrderModal === "function") {
+    openCancelOrderModal(orderId);
+    return;
+  }
   const orders = readJ(K.orders, []);
   const idx = orders.findIndex((o) => o.id === orderId);
   if (idx < 0) return;
