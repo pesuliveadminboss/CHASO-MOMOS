@@ -21,14 +21,14 @@ let countdownTimer = null;
 let riderSimTimer = null;
 let lastOutsideAlertAddrKey = "";
 let pendingCancelOrderId = null;
+let cancelDraftStars = 0;
 
 const AUTH_LOCKED_SCREENS = new Set(["menu", "checkout", "track", "history", "addresses"]);
-const CANCEL_REASONS_5 = [
+const CUSTOMER_CANCEL_REASONS_4 = [
   "Ordered by mistake",
   "Delivery time is too long",
-  "Changed my mind / plans",
-  "Want to change items or address",
-  "Found a better option"
+  "Don't want now / later",
+  "Chose wrong item"
 ];
 
 const K = {
@@ -840,7 +840,6 @@ function confirmAddrBookMapModal() {
     closeAddrBookMapModal();
   });
 }
-
 function renderAddrPreviewMap() {
   const box = document.getElementById("addrPreviewMapBox");
   if (!box || typeof L === "undefined") return;
@@ -867,7 +866,8 @@ function renderAddrPreviewMap() {
     addrPreviewMap.invalidateSize();
   }, 120);
 }
- function ensureAddressBookUI() {
+
+function ensureAddressBookUI() {
   const sec = document.getElementById("addresses");
   if (!sec || document.getElementById("chasoAddrBookWrap")) return;
 
@@ -1068,7 +1068,6 @@ function saveAddressBookEntry() {
     list.push(addr);
     selectedAddrIdx = list.length - 1;
   }
-
   currentUser.addresses = list;
   upsertLocalUser(currentUser);
   cancelEditAddress();
@@ -1102,6 +1101,7 @@ function renderAddressCardHtml(a, i, isSelected) {
     </div>
   `;
 }
+
 function renderAddresses() {
   if (!currentUser) return;
   ensureAddressBookUI();
@@ -1387,7 +1387,6 @@ function renderCheckout() {
   calcSummary(km);
   toggleUpiBox();
 }
-
 function onSelectAddress() {
   const sel = document.getElementById("addrSelect");
   selectedAddrIdx = parseInt(sel?.value || "0", 10) || 0;
@@ -1430,6 +1429,7 @@ function calcSummary(kmOverride) {
       perkEl.textContent = `🛵 Delivery charge ₹${deliveryFee} (${km.toFixed(1)} km)`;
     }
   }
+
   const ctrl = getShopControl();
   const timing = computeSellerSyncedTimingText(ctrl, orderType);
   const timingEl = document.getElementById("deliveryTimingText");
@@ -1569,6 +1569,19 @@ function placeOrder() {
   showScreen("track");
 }
 
+function setCancelDraftStar(n) {
+  cancelDraftStars = n;
+  document.querySelectorAll("#cancelStarsBox button").forEach((b, i) => {
+    b.style.color = i < n ? "#f59e0b" : "#cbd5e1";
+  });
+}
+
+function toggleCancelOtherInput() {
+  const isOther = document.querySelector('input[name="cancelReasonRadio"]:checked')?.value === "Others";
+  const box = document.getElementById("cancelOtherBox");
+  if (box) box.style.display = isOther ? "block" : "none";
+}
+
 function ensureCancelReasonModal() {
   if (document.getElementById("cancelReasonModal")) return;
   const modal = document.createElement("div");
@@ -1581,8 +1594,16 @@ function ensureCancelReasonModal() {
         <button type="button" class="btn btn-outline btn-sm" onclick="closeCancelReasonModal()">✕</button>
       </div>
       <div id="cancelReasonRadios"></div>
-      <label style="margin-top:8px">Other Reason (Optional)</label>
-      <input id="cancelOtherReasonInput" placeholder="Type reason if Other..." />
+      <div id="cancelOtherBox" style="display:none;margin-top:8px">
+        <label style="margin-top:0">Other Reason</label>
+        <input id="cancelOtherReasonInput" placeholder="Type your reason..." />
+      </div>
+      <div style="margin-top:10px;border-top:1px solid #f1f5f9;padding-top:8px">
+        <div style="font-size:12px;font-weight:800;margin-bottom:4px">Rate your experience (Optional)</div>
+        <div id="cancelStarsBox" style="display:flex;gap:6px">
+          ${[1, 2, 3, 4, 5].map((n) => `<button type="button" onclick="setCancelDraftStar(${n})" style="border:0;background:transparent;font-size:22px;cursor:pointer;color:#cbd5e1">★</button>`).join("")}
+        </div>
+      </div>
       <div style="display:flex;gap:8px;margin-top:10px">
         <button type="button" class="btn btn-outline" style="margin-top:0" onclick="closeCancelReasonModal()">Keep Order</button>
         <button type="button" class="btn btn-primary" style="margin-top:0" onclick="confirmCancelOrderWithReason()">Confirm Cancel</button>
@@ -1603,19 +1624,22 @@ function openCancelOrderModal(orderId) {
     return;
   }
   pendingCancelOrderId = orderId;
+  cancelDraftStars = 0;
   ensureCancelReasonModal();
   const listEl = document.getElementById("cancelReasonRadios");
-  const reasons = [...CANCEL_REASONS_5, "Other"];
+  const reasons = [...CUSTOMER_CANCEL_REASONS_4, "Others"];
   if (listEl) {
     listEl.innerHTML = reasons.map((r, i) => `
       <label style="display:flex;align-items:center;gap:8px;font-weight:700;margin:6px 0;cursor:pointer">
-        <input type="radio" name="cancelReasonRadio" value="${r}" ${i === 0 ? "checked" : ""} style="width:auto" />
+        <input type="radio" name="cancelReasonRadio" value="${r}" ${i === 0 ? "checked" : ""} onchange="toggleCancelOtherInput()" style="width:auto" />
         <span>${r}</span>
       </label>
     `).join("");
   }
   const otherInp = document.getElementById("cancelOtherReasonInput");
   if (otherInp) otherInp.value = "";
+  toggleCancelOtherInput();
+  setCancelDraftStar(0);
   document.getElementById("cancelReasonModal")?.classList.add("open");
 }
 
@@ -1628,8 +1652,8 @@ function confirmCancelOrderWithReason() {
   if (!pendingCancelOrderId) return;
   const chosen = document.querySelector('input[name="cancelReasonRadio"]:checked')?.value || "";
   const otherText = (document.getElementById("cancelOtherReasonInput")?.value || "").trim();
-  const reason = chosen === "Other" ? (otherText || "Other") : chosen;
-  if (!reason) return alert("Please select a cancellation reason.");
+  const reason = chosen === "Others" ? otherText : chosen;
+  if (!reason) return alert("Please select or type a cancellation reason.");
 
   const orders = readJ(K.orders, []);
   const idx = orders.findIndex((o) => String(o.id) === String(pendingCancelOrderId));
@@ -1640,6 +1664,22 @@ function confirmCancelOrderWithReason() {
   orders[idx].cancelledAt = new Date().toISOString();
   const cancelledOrder = orders[idx];
   writeJ(K.orders, orders);
+
+  if (cancelDraftStars > 0) {
+    const reviews = readJ(K.reviews, []);
+    const itemIds = (cancelledOrder.items || []).map((x) => x.id).filter(Boolean);
+    const filtered = reviews.filter((r) => String(r.orderId) !== String(cancelledOrder.id));
+    filtered.unshift({
+      orderId: String(cancelledOrder.id),
+      status: "CANCELLED",
+      itemIds,
+      rating: cancelDraftStars,
+      comment: `Cancelled: ${reason}`,
+      at: new Date().toISOString()
+    });
+    writeJ(K.reviews, filtered);
+    if (typeof refreshDynamicRatingBadges === "function") refreshDynamicRatingBadges();
+  }
 
   window.dispatchEvent(new CustomEvent("chaso:order-cancelled", { detail: cancelledOrder }));
   if (window.syncOrderToCloud) {
