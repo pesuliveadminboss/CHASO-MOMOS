@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chaso Momos — Seller Dashboard</title>
-  <link rel="icon" type="image/png" href="./logo.png?v=8" />
-  <link rel="stylesheet" href="./seller-styles.css?v=108" />
+  <link rel="icon" type="image/png" href="./logo.png?v=121" />
+  <link rel="stylesheet" href="./seller-styles.css?v=121" />
   <style>
     .seller-topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:#fff; border-bottom:1px solid #eadfd6; position:sticky; top:0; z-index:60; border-radius:14px; margin-bottom:12px; }
     .seller-drawer-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:70; }
@@ -28,7 +28,7 @@
 <aside class="seller-drawer" id="sellerDrawer">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #eadfd6">
     <div style="display:flex;align-items:center;gap:8px">
-      <img src="./logo.png?v=8" alt="Chaso Momos" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid #f5b82e" />
+      <img src="./logo.png?v=121" alt="Chaso Momos" style="width:32px;height:32px;border-radius:50%;object-fit:cover;border:1.5px solid #f5b82e" />
       <strong style="color:#8e1616">CHASO SELLER</strong>
     </div>
     <button type="button" class="btn btn-outline" style="width:auto;padding:6px 10px" onclick="toggleSellerDrawer(false)">✕</button>
@@ -49,7 +49,7 @@
   <header class="seller-topbar">
     <div class="hdr-brand" style="display:flex;align-items:center;gap:8px">
       <button type="button" class="btn btn-outline" style="width:auto;padding:6px 10px" onclick="toggleSellerDrawer(true)">☰</button>
-      <img src="./logo.png?v=8" alt="Chaso Momos Logo" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #f5b82e;flex-shrink:0" />
+      <img src="./logo.png?v=121" alt="Chaso Momos Logo" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #f5b82e;flex-shrink:0" />
       <div>
         <strong style="font-size:15px">CHASO MOMOS</strong>
         <div style="font-size:11px;opacity:.92" id="sellerSub">Seller Dashboard • Locked</div>
@@ -240,17 +240,17 @@
   </div>
 </div>
 
-<script src="./config.js?v=108"></script>
-<script src="./i18n-data.js?v=108"></script>
-<script src="./delivery-engine.js?v=108"></script>
-<script src="./seller-live-config.js?v=108"></script>
-<script src="./order-flow.js?v=108"></script>
-<script src="./seller-ops.js?v=108"></script>
-<script src="./app-core.js?v=108"></script>
-<script src="./app-splash.js?v=108"></script>
-<script src="./app-shell.js?v=108"></script>
-<script src="./seller-app.js?v=108"></script>
-<script src="./seller-customer-dp.js?v=108"></script>
+<script src="./config.js?v=121"></script>
+<script src="./i18n-data.js?v=121"></script>
+<script src="./delivery-engine.js?v=121"></script>
+<script src="./seller-live-config.js?v=121"></script>
+<script src="./order-flow.js?v=121"></script>
+<script src="./seller-ops.js?v=121"></script>
+<script src="./app-core.js?v=121"></script>
+<script src="./app-splash.js?v=121"></script>
+<script src="./app-shell.js?v=121"></script>
+<script src="./seller-app.js?v=121"></script>
+<script src="./seller-customer-dp.js?v=121"></script>
 <script>
   function toggleSellerDrawer(open) {
     document.getElementById("sellerDrawer")?.classList.toggle("open", !!open);
@@ -305,6 +305,9 @@
     }
   });
   window.addEventListener("DOMContentLoaded", function () {
+    if (typeof verifySellerWiringIntegrity === "function") {
+      verifySellerWiringIntegrity();
+    }
     if (window.CHASO_SELLER_LIVE_CONFIG) {
       window.CHASO_SELLER_LIVE_CONFIG.renderLiveConfigCard("sellerLiveConfigPanel");
     }
@@ -314,7 +317,7 @@
           if (localStorage.getItem("chaso_seller_unlocked_v1") === "1" && typeof showDashboard === "function") {
             showDashboard();
           }
-        }
+          }
       });
     }
   });
@@ -353,3 +356,4 @@
 </script>
 </body>
 </html>
+      
