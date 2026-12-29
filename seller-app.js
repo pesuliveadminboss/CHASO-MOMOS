@@ -1,5 +1,5 @@
-const SELLER_AUTH = { phone: "6381528154", pin: "7237", name: "CHANDRAN" };
-const SK = {
+const SELLER_AUTH = Object.freeze({ phone: "6381528154", pin: "7237", name: "CHANDRAN" });
+const SK = Object.freeze({
   orders: "chaso_orders_v1",
   shopCtrl: "chaso_shop_control",
   stall: "chaso_stall_v1",
@@ -9,7 +9,7 @@ const SK = {
   filterDate: "chaso_seller_filter_date",
   periodMode: "chaso_seller_period_mode",
   editingMenuId: "chaso_editing_menu_id"
-};
+});
 
 let selectedStatusMode = "OPEN";
 let expandedOrderId = null;
@@ -127,6 +127,9 @@ function syncOrderVoiceAlerts(orders, initialSeed) {
         speakSellerAlert("Your order is coming");
       }
       continue;
+    }
+    if (st === "CANCELLED" && !alertedCancelledIds.add(idStr) === false) {
+      // handled below
     }
     if (st === "CANCELLED" && !alertedCancelledIds.has(idStr)) {
       alertedCancelledIds.add(idStr);
@@ -576,10 +579,11 @@ function renderOrdersList(orders) {
     const isDelivered = st === "DELIVERED";
     const isCancelled = st === "CANCELLED";
     const remMs = getOrderCancelRemainingMs(o, Date.now());
-    const remText = formatSellerCountdown(remMs);
-    const canConfirm = !isDelivered && !isCancelled;
-    const canPickup = !isDelivered && !isCancelled;
-    const canDeliver = !isDelivered && !isCancelled;
+    const cancelExpired = remMs <= 0;
+    const remText = cancelExpired ? "Expired" : formatSellerCountdown(remMs);
+    const canConfirm = !isDelivered && !isCancelled && st === "PLACED" && cancelExpired;
+    const canPickup = !isDelivered && !isCancelled && (st === "PREPARING" || st === "CONFIRMED");
+    const canDeliver = !isDelivered && !isCancelled && (st === "PICKED_UP" || st === "OUT_FOR_DELIVERY");
     const canCancel = !isDelivered && !isCancelled;
     const code = o.deliveryCode || (flow ? flow.generateDeliveryCode(o.id) : "1234");
     const isOpen = expandedOrderId === o.id;
@@ -643,6 +647,12 @@ function updateSellerOrder(id, patch) {
 }
 
 function sellerConfirmOrder(id) {
+  const orders = getOrders();
+  const o = orders.find((x) => String(x.id) === String(id));
+  if (!o) return;
+  if (getOrderCancelRemainingMs(o, Date.now()) > 0) {
+    return alert("Cancel timer is still running. Confirm unlocks after timer expires.");
+  }
   updateSellerOrder(id, { status: "PREPARING", confirmedAt: new Date().toISOString() });
 }
 
@@ -758,6 +768,29 @@ window.addEventListener("chaso:order-cancelled", (ev) => {
   renderSummaryAndOrders();
 });
 
+function verifySellerWiringIntegrity() {
+  const requiredFns = [
+    "unlockSeller",
+    "saveShopStatus",
+    "renderOrdersList",
+    "sellerConfirmOrder",
+    "sellerPickupOrder",
+    "sellerDeliverOrder",
+    "sellerCancelOrder",
+    "syncOrderVoiceAlerts"
+  ];
+  const missing = requiredFns.filter((fn) => typeof window[fn] !== "function");
+  const valid = missing.length === 0 && SK.orders === "chaso_orders_v1" && SELLER_AUTH.pin === "7237";
+  return { valid, missing };
+}
+
+window.CHASO_SELLER_WIRING_LOCK = Object.freeze({
+  version: "strict-v1",
+  ordersKey: SK.orders,
+  rulesKey: "chaso_delivery_rules_v1",
+  verify: verifySellerWiringIntegrity
+});
+
 function renderAllSeller() {
   renderEditableMenuList();
   renderSummaryAndOrders();
@@ -765,6 +798,7 @@ function renderAllSeller() {
 
 document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("pointerdown", unlockSellerAudioContext, { once: true });
+  verifySellerWiringIntegrity();
   if (localStorage.getItem(SK.unlocked) === "1") {
     showDashboard();
   }
