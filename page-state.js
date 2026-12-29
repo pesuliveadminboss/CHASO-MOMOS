@@ -159,7 +159,7 @@
         normalized = "login";
       }
       if (normalized === "track" && !hasActiveOrderForTrack()) {
-        normalized = "menu";
+        normalized = "history";
       }
 
       original.call(this, normalized, tabBtn);
@@ -197,7 +197,7 @@
 
     if (!splashSeen) {
       const target = !loggedOut && loggedIn && AUTH_LOCKED_SCREENS.has(saved)
-        ? (saved === "track" && !hasActiveOrderForTrack() ? "menu" : saved)
+        ? (saved === "track" && !hasActiveOrderForTrack() ? "history" : saved)
         : "login";
       applyScreenWithoutGlitch(target);
       return;
@@ -213,7 +213,7 @@
     suppressSplashForReload();
     let target = AUTH_LOCKED_SCREENS.has(saved) ? saved : "menu";
     if (target === "track" && !hasActiveOrderForTrack()) {
-      target = "menu";
+      target = "history";
     }
     applyScreenWithoutGlitch(target);
   }
@@ -225,7 +225,7 @@
       target = "login";
     }
     if (target === "track" && !hasActiveOrderForTrack()) {
-      target = "menu";
+      target = "history";
     }
     applyScreenWithoutGlitch(target);
   });
@@ -237,7 +237,7 @@
       target = "login";
     }
     if (target === "track" && !hasActiveOrderForTrack()) {
-      target = "menu";
+      target = "history";
     }
     applyScreenWithoutGlitch(target);
   });
