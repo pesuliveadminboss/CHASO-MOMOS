@@ -426,7 +426,8 @@
         <div class="tip-pills">
           <button type="button" class="tip-chip" data-tip="10" onclick="selectDeliveryTip(10)">₹10</button>
           <button type="button" class="tip-chip" data-tip="20" onclick="selectDeliveryTip(20)">₹20</button>
-          <button type="button" class="tip-chip" data-tip="30" onclick="selectDeliveryTip(30)">₹30</button>
+          
+        <button type="button" class="tip-chip" data-tip="30" onclick="selectDeliveryTip(30)">₹30</button>
           <button type="button" class="tip-chip" data-tip="50" onclick="selectDeliveryTip(50)">₹50</button>
           <button type="button" class="tip-chip" id="tipAddMoreBtn" onclick="toggleCustomTipInput()">+ Add More</button>
         </div>
@@ -480,18 +481,12 @@
         <div id="cancelArea"></div>
       </div>
       <div id="liveTrackingPanel"></div>
-      <div id="trackRiderTipSlot"></div>
       <div id="trackVerifyCodeSlot"></div>
       <div class="card" id="trackBillCard">
         <strong data-i18n="billTitle">Order Bill / Receipt</strong>
         <pre id="billText" style="white-space:pre-wrap;font-size:12px;margin:8px 0 0">Place an order to view bill.</pre>
       </div>
-      <div class="card">
-        <strong data-i18n="rateTitle">Rate Chaso Momos</strong>
-        <div class="stars" id="starBox"><span onclick="setRating(1)">★</span><span onclick="setRating(2)">★</span><span onclick="setRating(3)">★</span><span onclick="setRating(4)">★</span><span onclick="setRating(5)">★</span></div>
-        <textarea id="reviewComment" rows="2" placeholder="Write your feedback..."></textarea>
-        <button type="button" class="btn btn-outline" data-i18n="btnSubmitRating" onclick="saveReview()">Submit Rating</button>
-      </div>
+      <div id="trackRiderTipSlot"></div>
     </section>
 
     <!-- 7. HISTORY -->
@@ -593,6 +588,22 @@
 <script src="./app-orders.js?v=120"></script>
 <script src="./page-state.js?v=120"></script>
 <script>
+  const CHASO_ACTIVE_SCREEN_KEY = "chaso_active_screen_v1";
+  const CHASO_PERSISTABLE_SCREENS = new Set(["menu", "checkout", "track", "history", "addresses"]);
+
+  const _origShowScreen = typeof showScreen === "function" ? showScreen : null;
+  if (_origShowScreen) {
+    window.showScreen = function (id, tabBtn) {
+      _origShowScreen(id, tabBtn);
+      const activeId = document.querySelector(".screen.active")?.id || id;
+      const hasSession = Boolean(localStorage.getItem("chaso_session_v1"));
+      const loggedOut = localStorage.getItem("chaso_logged_out_v117") === "1";
+      if (hasSession && !loggedOut && CHASO_PERSISTABLE_SCREENS.has(activeId)) {
+        try { localStorage.setItem(CHASO_ACTIVE_SCREEN_KEY, activeId); } catch (_) {}
+      }
+    };
+  }
+
   function showSplashIntro() {
     try { sessionStorage.removeItem("chaso_splash_seen_v115"); } catch (_) {}
     if (window.ChasoSplash && typeof window.ChasoSplash.hide === "function") {
@@ -617,7 +628,16 @@
   function dismissSplashIntro() {
     try { sessionStorage.setItem("chaso_splash_seen_v115", "1"); } catch (_) {}
     hideAllSplashOverlays();
-    if (typeof showScreen === "function") showScreen("login");
+    const hasSession = Boolean(localStorage.getItem("chaso_session_v1"));
+    const loggedOut = localStorage.getItem("chaso_logged_out_v117") === "1";
+    const savedScreen = (function () {
+      try { return localStorage.getItem(CHASO_ACTIVE_SCREEN_KEY) || "menu"; } catch (_) { return "menu"; }
+    })();
+    if (hasSession && !loggedOut && typeof showScreen === "function") {
+      showScreen(CHASO_PERSISTABLE_SCREENS.has(savedScreen) ? savedScreen : "menu");
+    } else if (typeof showScreen === "function") {
+      showScreen("login");
+    }
     syncLoginHeaderState();
   }
   const _origOpenRegFullscreenMap = typeof openRegFullscreenMap === "function" ? openRegFullscreenMap : null;
@@ -677,7 +697,7 @@
     } else {
       btn.style.setProperty("display", "none", "important");
       if (document.getElementById("track")?.classList.contains("active")) {
-        showScreen("menu");
+        showScreen("history");
       }
     }
   }
@@ -737,7 +757,6 @@
         window.syncUserToCloud(currentUser).catch(() => {});
       }
     }
-
     const info = document.getElementById("drawerUserInfo");
     if (info && currentUser) info.textContent = `${currentUser.name} • ${currentUser.phone}`;
     closeProfileModal();
@@ -776,15 +795,27 @@
   window.addEventListener("DOMContentLoaded", function () {
     populateRegSecurityQuestions();
     syncTrackDrawerVisibility();
-    syncLoginHeaderState();
     const tickerEl = document.getElementById("chasoTickerText");
     if (tickerEl && window.CHASO_DELIVERY_ENGINE) {
       tickerEl.textContent = window.CHASO_DELIVERY_ENGINE.buildTickerText();
     }
 
-    if (typeof showScreen === "function") showScreen("login");
-    syncLoginHeaderState();
-    showSplashIntro();
+    const hasSession = Boolean(localStorage.getItem("chaso_session_v1"));
+    const loggedOut = localStorage.getItem("chaso_logged_out_v117") === "1";
+    const savedScreen = (function () {
+      try { return localStorage.getItem(CHASO_ACTIVE_SCREEN_KEY) || "menu"; } catch (_) { return "menu"; }
+    })();
+
+    if (hasSession && !loggedOut) {
+      hideAllSplashOverlays();
+      const targetScreen = CHASO_PERSISTABLE_SCREENS.has(savedScreen) ? savedScreen : "menu";
+      if (typeof showScreen === "function") showScreen(targetScreen);
+      syncLoginHeaderState();
+    } else {
+      if (typeof showScreen === "function") showScreen("login");
+      syncLoginHeaderState();
+      showSplashIntro();
+    }
   });
 </script>
 <script type="module">
