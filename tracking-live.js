@@ -495,6 +495,47 @@
     `;
   }
 
+  function renderOrderBillCard(order, payLabel) {
+    const items = Array.isArray(order.items) ? order.items : [];
+    const itemsHtml = items.length
+      ? items.map((x) => `
+          <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0">
+            <span>${x.name} × ${x.qty}</span>
+            <strong>₹${x.subtotal || (Number(x.price || 0) * Number(x.qty || 0))}</strong>
+          </div>
+        `).join("")
+      : `<div style="font-size:12px;color:var(--muted)">Momos Order</div>`;
+
+    const itemsTotal = Number(order.itemsTotal || 0);
+    const deliveryFee = Number(order.deliveryFee || 0);
+    const packagingFee = Number(order.packagingFee || 0);
+    const tipAmt = Number(order.deliveryTip || 0);
+    const totalAmt = Number(order.total || (itemsTotal + deliveryFee + packagingFee + tipAmt));
+    const noteHtml = order.cookingInstruction
+      ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">Note: ${order.cookingInstruction}</div>`
+      : "";
+
+    return `
+      <div class="card" style="padding:12px;border-radius:14px">
+        <strong style="font-size:13px">Order Bill &amp; Details</strong>
+        <div style="margin-top:8px;border-top:1px dashed var(--border);padding-top:8px">
+          ${itemsHtml}
+        </div>
+        ${noteHtml}
+        <div style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px;font-size:12px">
+          <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Item Total</span><strong>₹${itemsTotal}</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Delivery Fee</span><strong>${deliveryFee === 0 ? "FREE" : `₹${deliveryFee}`}</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:2px 0"><span>Packaging Fee</span><strong>₹${packagingFee}</strong></div>
+          ${tipAmt > 0 ? `<div style="display:flex;justify-content:space-between;padding:2px 0"><span>Delivery Tip (UPI)</span><strong>₹${tipAmt}</strong></div>` : ""}
+          <div style="display:flex;justify-content:space-between;padding:6px 0 0;border-top:1px dashed var(--border);font-size:13.5px;font-weight:900">
+            <span>Grand Total (${payLabel})</span>
+            <span>₹${totalAmt}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderTrackingPanel(order, nowMs) {
     const host = document.getElementById("liveTrackingPanel");
     if (!host || !order) return;
@@ -559,7 +600,7 @@
       ? `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)">
           <div style="font-size:12px;font-weight:800;color:#991b1b">Cancel Order Window: ${cancel.countdownText}</div>
-          <button type="button" class="btn btn-outline btn-sm" onclick="if(typeof customerCancelOrder==='function')customerCancelOrder('${order.id}')">Cancel Order</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="if(typeof openCancelOrderModal==='function')openCancelOrderModal('${order.id}');else if(typeof customerCancelOrder==='function')customerCancelOrder('${order.id}')">Cancel Order</button>
         </div>
       `
       : cancel.expiredText
@@ -595,16 +636,6 @@
             <div style="font-size:11px;color:#fef3c7">Chaso Momos • Padiyur, Kangayam Rd</div>
           </div>
           <button type="button" class="btn btn-outline btn-sm" style="background:#fff;color:#8e1616;border:0" onclick="if(typeof showScreen==='function')showScreen('menu')">← Menu</button>
-        </div>
-      </div>
-
-      <div class="card" style="padding:10px 12px;border-radius:14px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div style="font-size:12.5px"><strong>Delivery Partner:</strong> ${DEFAULT_SHOP.riderLabel}</div>
-          <div style="display:flex;gap:6px">
-            <a class="btn btn-outline btn-sm" href="tel:${contact.phone}">Call Rider</a>
-            <a class="btn btn-green btn-sm" href="${buildRiderChatUrl(order)}" target="_blank" rel="noopener">WhatsApp Chat</a>
-          </div>
         </div>
       </div>
 
@@ -649,6 +680,8 @@
       </div>
 
       ${codeBoxHtml}
+
+      ${renderOrderBillCard(order, payLabel)}
 
       <div style="display:flex;gap:6px;margin-top:6px">
         <a class="btn btn-outline btn-sm" style="flex:1;padding:10px" href="tel:${contact.phone}">Call Rider</a>
